@@ -841,7 +841,7 @@
           <div>
             <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">麻醉護理師排班與換班入口網站</h1>
             <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
-              <span id="portalCloudStatusPill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-semibold">💻 本機離線模式</span>
+              <span id="portalCloudStatusPill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">⏳ 連線 Firebase 中…</span>
               <span id="portalUserRolePill" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold"></span>
             </div>
           </div>
@@ -1785,15 +1785,15 @@
           <span class="text-base">🔐</span><span>使用 Google 帳號登入</span>
         </button>
         <div class="text-[11px] text-slate-400">登入後系統將依管理員指派之角色開放權限</div>
-        <button type="button" id="btnCloudUseLocalBypass" class="w-full py-1.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-semibold transition">
-          暫時切換回本機離線模式
+        <button type="button" id="btnCloudBackToPortal" class="w-full py-1.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-semibold transition">
+          ← 返回入口首頁
         </button>
       </div>
       <div id="cloudAuthPendingBox" class="hidden space-y-3">
         <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed">
           <div class="font-bold text-sm mb-1">⏳ 帳號已登入，等待管理員開通權限</div>
           <div id="cloudPendingUserEmail" class="font-mono text-[11px] opacity-80"></div>
-          <div class="mt-1">請通知系統管理員（admin）在「☁️ 雲端連線 / 權限」中將您的角色設定為 <strong>scheduler / staff / viewer</strong>。</div>
+          <div class="mt-1">排班系統需由管理員（admin）將您的角色設為 <strong>admin / scheduler</strong>；換班區塊與預覽班表登入後即可直接進入。</div>
         </div>
         <div class="flex gap-2">
           <button type="button" id="btnCloudRefreshRole" class="flex-1 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold">🔄 重新檢查權限</button>
@@ -1824,15 +1824,17 @@
           </div>
         </div>
 
-        <!-- Step 1: Firebase Config -->
+        <!-- Step 1: Built-in Firebase Connection Status -->
         <div class="p-3 rounded-xl border border-sky-200 bg-sky-50/40 space-y-2">
-          <div class="font-bold text-sky-900">1️⃣ Firebase 連線設定（貼上 firebaseConfig 即可啟用）</div>
-          <p class="text-[11px] text-slate-600">於 Firebase Console 註冊網頁應用程式後，直接將 <code>const firebaseConfig = { ... };</code> 整段貼到下方即可（會自動儲存在瀏覽器中，免改程式碼）：</p>
-          <textarea id="cloudConfigTextarea" rows="5" placeholder='貼上 { apiKey: "...", authDomain: "...", projectId: "...", ... }' class="w-full p-2 border border-slate-300 rounded-xl font-mono text-[11px] bg-white"></textarea>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="btnSaveCloudConfig" class="px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-bold">💾 儲存並連線雲端</button>
-            <button type="button" id="btnDisconnectCloud" class="px-3 py-1.5 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 rounded-xl font-semibold">中斷雲端（回本機模式）</button>
-            <button type="button" id="btnCopyFirestoreRules" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl font-semibold ml-auto">📋 複製 Firestore 安全規則</button>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-sky-900">1️⃣ Firebase 雲端專案已內建連線</div>
+              <div class="text-[11px] text-slate-600 mt-0.5">專案 ID：<code class="px-1 py-0.5 rounded bg-white border border-sky-200 font-mono text-sky-800">anes-duty</code> ｜ 所有電腦開啟網址皆會自動連線同一個資料庫</div>
+            </div>
+            <button type="button" id="btnCopyFirestoreRules" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl font-semibold">📋 複製 Firestore 安全規則</button>
+          </div>
+          <div class="text-[11px] text-slate-500">
+            若登入後出現網域授權錯誤，請至 Firebase Console → Authentication → Settings → 已授權網域新增 <code>yax504.github.io</code>。
           </div>
         </div>
 
@@ -1891,7 +1893,7 @@
       { id: 'ctrl', name: '控台', bg: '#FFFF00', text: '#000000', noBg: false }
     ];
 
-    const DEFAULT_GSHEET_URL = 'https://docs.google.com/spreadsheets/d/12o_N9jF5zxaqhU_TuYE-jFd9dan9oPp9lQn8UQQK67I/edit?gid=803308059#gid=803308059';
+    const DEFAULT_GSHEET_URL = '';
 
     // Built-in Taiwan DGPA 2027 (民國116年) national holidays (weekday holidays & make-up holidays)
     const BUILTIN_TW_HOLIDAYS = {
@@ -2047,57 +2049,8 @@
     };
 
     function createRealStaff() {
-      const raw = [
-        ['吳郁祺', 60.41, false, false, true],
-        ['石琬勤', 30.99, false, false, true],
-        ['陳崴',   20.16, false, false, true],
-        ['林鈴苑', 371.16, true, false, false],
-        ['蕭媚陵', 16.52, true, false, false],
-        ['李晨佑', 13.77, true, false, false],
-        ['趙珮妤', 0, true, false, false],
-        ['張尹薰', 34.4, false, true, false],
-        ['李珮君', 190.12, false, true, false],
-        ['蘭玉璇', 173.76, false, true, false],
-        ['林沛萱', 103.5, false, true, false],
-        ['黃秀芳', 29.09, false, false, false],
-        ['許靜怡', 109.22, false, false, false],
-        ['邱慧如', 198.75, false, false, false],
-        ['高惠貞', 2.92, false, false, false],
-        ['簡珮瑜', 7.26, false, false, false],
-        ['廖英敏', 156.19, false, false, false],
-        ['游昱劭', 3.5, false, false, false],
-        ['張資惠', 50.33, false, false, false],
-        ['張季庭', 38.4, false, false, false],
-        ['吳珮甄', 14.65, false, false, false],
-        ['林采欣', 27.17, false, false, false],
-        ['董乃嘉', 9, false, false, false],
-        ['曾曉晴', 24.76, false, false, false],
-        ['許芳綺', 6, false, false, false],
-        ['鄭于宣', -2.83, false, false, false],
-        ['林恩次', 2.41, false, false, false],
-        ['陳映彤', 5.83, false, false, false],
-        ['李宥希', 20.42, false, false, false],
-        ['陳品融', 9.32, false, false, false],
-        ['吳中恩', 20.17, false, false, false],
-        ['黃姿穎', 6.23, false, false, false],
-        ['李雅筑', 4.59, false, false, false],
-        ['林欣怡', 10.32, false, false, false],
-        ['徐惠珠', 25.25, false, false, false],
-        ['張惟枋', 0.13, false, false, false],
-        ['李芯妤', 7.19, false, false, false],
-        ['蔡晨瑄', 2.98, false, false, false]
-      ];
-      return raw.map((r, i) => ({
-        id: 'n_' + (i + 1),
-        name: r[0],
-        cumHours: r[1],
-        fixedE: r[2],
-        fixedN: r[3],
-        noNight: r[4],
-        nameBg: '',
-        nameText: '',
-        histBase: { E: 0, N: 0, R9: 0, R10: 0, holOff: 0 }
-      }));
+      // 已清空公開原始碼預設名單以保護個資；人員資料請由雲端 Firestore 載入，或匯入本機備份檔 (.json) 後上傳至雲端
+      return [];
     }
 
     // =========================================================================
@@ -2168,6 +2121,7 @@
       showDetailStats: false,
       showDailyAlertPanel: false, // Hidden by default so warnings never shift grid cells
       portalMode: 'home',       // 'home' | 'swap' | 'scheduler' | 'preview'
+      _suppressCloudPush: true, // Prevent pushing empty state before cloud sync completes
       editMode: false,          // Enlarged editing mode (original colors preserved)
       editModeUltra: false,     // Ultra-wide full-grid sub-mode (hides top toolbar)
       mode: 'click',            // 'click' | 'brush' | 'select' | 'type'
@@ -4182,6 +4136,11 @@
 
       // Staff Rows
       const stripeColors = ['#14b8a6', '#0ea5e9', '#f59e0b', '#8b5cf6'];
+      if (state.staff.length === 0) {
+        html += `<tr><td colspan="${days + 1 + extraRightCount}" class="p-8 text-center text-slate-500 text-xs bg-slate-50">
+          尚未載入人員名單。若您剛完成部署，請先以 <strong>admin</strong> 登入 → 由「🗂️ 資料庫與版本回朔」匯入舊備份檔 (.json)，再至「☁️ 雲端連線 / 權限」點擊 <strong>「⬆️ 將目前本機全部資料上傳至雲端」</strong>；或至「👥 人員與累積設定」新增人員。
+        </td></tr>`;
+      }
       state.staff.forEach((nurse, rIdx) => {
         const rowParity = rIdx % 2 === 0 ? 'staff-row-even' : 'staff-row-odd';
         const dividerCls = (rIdx + 1) % 5 === 0 ? 'group-divider-row' : '';
@@ -6180,6 +6139,9 @@
       }
       html += '</tr></thead><tbody>';
 
+      if (state.staff.length === 0) {
+        html += `<tr><td colspan="${days + 1 + extraRightCount}" class="p-8 text-center text-slate-500 text-xs bg-slate-50">目前雲端尚未有班表資料，請通知管理員登入並上傳班表。</td></tr>`;
+      }
       state.staff.forEach((nurse, rIdx) => {
         const rowParity = rIdx % 2 === 0 ? 'staff-row-even' : 'staff-row-odd';
         const dividerCls = (rIdx + 1) % 5 === 0 ? 'group-divider-row' : '';
@@ -9316,7 +9278,10 @@
     // SECTION 11: MONTH SWITCHING, INITIALIZATION & GLOBAL EVENTS
     // =========================================================================
     async function switchMonth(newYear, newMonth) {
-      saveStateToStorage();
+      if (!isPreviewMode()) {
+        saveStateToStorage();
+      }
+      state._suppressCloudPush = true;
       state.year = newYear;
       state.month = newMonth;
       document.getElementById('yearSelect').value = newYear;
@@ -9353,15 +9318,25 @@
         state.swapDeadline = `換班至${newMonth === 1 ? 12 : newMonth - 1}/21`;
         await applyGovHolidaysForCurrentMonth(false);
       }
-      applyCrossMonthAutoOff(true);
-      if (!state.isArchived && !state.officialSchedule && !document.getElementById('tab-official').classList.contains('hidden')) {
-        switchActiveTab('schedule');
+      try {
+        if (!isPreviewMode() && state.portalMode !== 'swap') {
+          applyCrossMonthAutoOff(true);
+        }
+        if (!isPreviewMode() && !state.isArchived && !state.officialSchedule && !document.getElementById('tab-official').classList.contains('hidden')) {
+          switchActiveTab('schedule');
+        }
+        renderStaffTable();
+        renderSettingsTab();
+        renderScheduleGrid();
+        renderOfficialTab();
+        renderSwapTab();
+        updatePortalHomeSummary();
+      } finally {
+        state._suppressCloudPush = false;
       }
-      renderStaffTable();
-      renderSettingsTab();
-      renderScheduleGrid();
-      renderOfficialTab();
-      renderSwapTab();
+      if (typeof window.syncCloudMonthSubscription === 'function') {
+        window.syncCloudMonthSubscription();
+      }
     }
 
     function initSelectors() {
@@ -9918,6 +9893,8 @@
         const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
 
+        if (state.portalMode !== 'scheduler') return;
+
         // In keyboard direct-input mode, allow typing or arrow-moving immediately from the active cell
         const schedTabOpen = !document.getElementById('tab-schedule').classList.contains('hidden');
         if (schedTabOpen && state.mode === 'type' && state.selectedCell && !state.isArchived) {
@@ -10013,7 +9990,7 @@
         const check = window.canEnterSchedulerMode();
         if (!check.allowed) {
           if (check.needLogin && typeof window.promptCloudLogin === 'function') {
-            window.promptCloudLogin('排班系統需先登入管理員／排班者帳號');
+            window.promptCloudLogin('排班系統需先登入管理員／排班者帳號', 'scheduler');
           } else {
             showToast(check.reason || '🔒 「排班系統」僅限管理員 (admin) 或協助排班者 (scheduler) 使用');
           }
@@ -10023,7 +10000,8 @@
       if ((mode === 'swap' || mode === 'preview') && typeof window.canEnterGeneralCloudMode === 'function') {
         const check = window.canEnterGeneralCloudMode();
         if (!check.allowed && check.needLogin && typeof window.promptCloudLogin === 'function') {
-          window.promptCloudLogin('雲端同步已啟用，請先登入 Google 帳號後進入');
+          const msg = mode === 'swap' ? '進入「換班區塊」同步作業前，請先登入 Google 帳號' : '進入「預覽班表」檢視前，請先登入 Google 帳號';
+          window.promptCloudLogin(msg, mode);
           return;
         }
       }
@@ -10068,29 +10046,35 @@
         } catch (_) {}
       }
 
-      if (mode === 'home') {
-        const box = document.getElementById('swapStagingFloatBox');
-        if (box) box.classList.add('hidden');
-        closeSwapTokenContextMenu();
-        updatePortalHomeSummary();
-      } else if (mode === 'swap') {
-        switchActiveTab('swap');
-      } else if (mode === 'preview') {
-        updateOfficialTabVisibility();
-        // Default preview to Official Schedule if archived/saved, otherwise Original Schedule
-        const initPreviewTab = (state.officialSchedule || state.isArchived) ? 'official' : 'schedule';
-        renderScheduleGrid();
-        renderOfficialTab();
-        switchActiveTab(initPreviewTab);
-      } else {
-        // Full original scheduler system
-        renderStaffTable();
-        renderSettingsTab();
-        renderColorsTab();
-        updateModeButtons();
-        renderBrushBar();
-        renderScheduleGrid();
-        switchActiveTab('schedule');
+      const prevSuppress = state._suppressCloudPush;
+      state._suppressCloudPush = true;
+      try {
+        if (mode === 'home') {
+          const box = document.getElementById('swapStagingFloatBox');
+          if (box) box.classList.add('hidden');
+          closeSwapTokenContextMenu();
+          updatePortalHomeSummary();
+        } else if (mode === 'swap') {
+          switchActiveTab('swap');
+        } else if (mode === 'preview') {
+          updateOfficialTabVisibility();
+          // Default preview to Official Schedule if archived/saved, otherwise Original Schedule
+          const initPreviewTab = (state.officialSchedule || state.isArchived) ? 'official' : 'schedule';
+          renderScheduleGrid();
+          renderOfficialTab();
+          switchActiveTab(initPreviewTab);
+        } else {
+          // Full original scheduler system
+          renderStaffTable();
+          renderSettingsTab();
+          renderColorsTab();
+          updateModeButtons();
+          renderBrushBar();
+          renderScheduleGrid();
+          switchActiveTab('schedule');
+        }
+      } finally {
+        state._suppressCloudPush = prevSuppress;
       }
     }
     window.enterPortalMode = enterPortalMode;
@@ -10130,26 +10114,28 @@
       });
     }
 
-    // Keep portal selectors synced whenever year/month switches
-    const _origSwitchMonthRef = typeof switchMonth === 'function' ? switchMonth : null;
-
     // Boot Application
     window.addEventListener('DOMContentLoaded', async () => {
-      loadDatabaseFromStorage();
-      initSelectors();
-      bindEvents();
-      bindPortalEvents();
-      if (!dbStore.schedules[monthDocId(state.year, state.month)]) {
-        await applyGovHolidaysForCurrentMonth(false);
+      state._suppressCloudPush = true;
+      try {
+        loadDatabaseFromStorage();
+        initSelectors();
+        bindEvents();
+        bindPortalEvents();
+        if (!dbStore.schedules[monthDocId(state.year, state.month)]) {
+          await applyGovHolidaysForCurrentMonth(false);
+        }
+        applyCrossMonthAutoOff(true);
+        renderStaffTable();
+        renderSettingsTab();
+        renderColorsTab();
+        updateModeButtons();
+        renderBrushBar();
+        renderScheduleGrid();
+        updatePortalHomeSummary();
+      } finally {
+        state._suppressCloudPush = false;
       }
-      applyCrossMonthAutoOff(true);
-      renderStaffTable();
-      renderSettingsTab();
-      renderColorsTab();
-      updateModeButtons();
-      renderBrushBar();
-      renderScheduleGrid();
-      updatePortalHomeSummary();
 
       // Check URL ?mode=swap|scheduler|preview or #swap|#scheduler|#preview
       let startMode = 'home';
@@ -10175,9 +10161,16 @@
       onSnapshot, serverTimestamp, enableIndexedDbPersistence
     } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
-    // Optional: You may paste your firebaseConfig directly here before uploading to GitHub.
-    // Leaving it empty will show the in-app setup modal so anyone can configure it without editing HTML.
-    const DEFAULT_FIREBASE_CONFIG = null;
+    // Built-in Firebase project configuration (anes-duty)
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAEvOufz-bKDg2w2et1ZRP3np09jbz9Erg",
+      authDomain: "anes-duty.firebaseapp.com",
+      projectId: "anes-duty",
+      storageBucket: "anes-duty.firebasestorage.app",
+      messagingSenderId: "454126519504",
+      appId: "1:454126519504:web:88c73cf109b90aef1fcad5",
+      measurementId: "G-NZDDZ95210"
+    };
 
     const CLOUD_CFG_KEY = 'anesthesia_firebase_config_v1';
     const FIRESTORE_RULES_TEXT = `rules_version = '2';
@@ -10243,6 +10236,9 @@ service cloud.firestore {
       unsubSettings: null,
       unsubMonth: null,
       activeMonthKey: '',
+      settingsLoaded: false,
+      monthLoadedKeys: new Set(),
+      pendingPortalMode: null,
       isApplyingRemote: false,
       pushTimer: null
     };
@@ -10367,6 +10363,8 @@ service cloud.firestore {
       if (cloud.unsubSettings) { cloud.unsubSettings(); cloud.unsubSettings = null; }
       if (cloud.unsubMonth) { cloud.unsubMonth(); cloud.unsubMonth = null; }
       cloud.activeMonthKey = '';
+      cloud.settingsLoaded = false;
+      cloud.monthLoadedKeys.clear();
     }
 
     function refreshAllViews() {
@@ -10390,7 +10388,11 @@ service cloud.firestore {
 
       // 1. Settings listener
       cloud.unsubSettings = onSnapshot(doc(cloud.db, 'settings', 'global'), snap => {
-        if (!snap.exists()) return;
+        cloud.settingsLoaded = true;
+        if (!snap.exists()) {
+          setBadge('☁️ 雲端已連線（待上傳設定）', 'bg-amber-50 text-amber-800 border-amber-300');
+          return;
+        }
         const data = snap.data();
         if (!data || !data.payload) return;
         cloud.isApplyingRemote = true;
@@ -10429,7 +10431,11 @@ service cloud.firestore {
       cloud.activeMonthKey = mKey;
 
       cloud.unsubMonth = onSnapshot(doc(cloud.db, 'months', mKey), snap => {
-        if (!snap.exists()) return;
+        cloud.monthLoadedKeys.add(mKey);
+        if (!snap.exists()) {
+          setBadge('☁️ 已即時同步', 'bg-emerald-50 text-emerald-700 border-emerald-300');
+          return;
+        }
         const data = snap.data();
         if (!data || !data.payload) return;
         cloud.isApplyingRemote = true;
@@ -10451,11 +10457,13 @@ service cloud.firestore {
 
     function scheduleCloudPush() {
       if (!cloud.enabled || !cloud.db || !cloud.user) return;
-      if (state.portalMode === 'preview') return;
+      if (state._suppressCloudPush || cloud.isApplyingRemote) return;
+      if (state.portalMode === 'preview' || state.portalMode === 'home') return;
       const isSchedRole = ['admin', 'scheduler'].includes(cloud.role);
       const isOpenSwap = state.portalMode === 'swap';
       if (!isSchedRole && !isOpenSwap) return;
-      if (cloud.isApplyingRemote) return;
+      const mKey = monthDocId(state.year, state.month);
+      if (!cloud.monthLoadedKeys.has(mKey)) return;
       if (cloud.pushTimer) clearTimeout(cloud.pushTimer);
       setBadge('⏫ 同步上傳中…', 'bg-amber-50 text-amber-700 border-amber-300');
       cloud.pushTimer = setTimeout(async () => {
@@ -10466,13 +10474,15 @@ service cloud.firestore {
 
     async function pushCurrentMonthAndSettingsToCloud(showMsg = false) {
       if (!cloud.db || !cloud.user) return;
-      if (state.portalMode === 'preview') return;
+      if (state._suppressCloudPush || cloud.isApplyingRemote) return;
+      if (state.portalMode === 'preview' || state.portalMode === 'home') return;
       const isSchedRole = ['admin', 'scheduler'].includes(cloud.role);
       const isOpenSwap = state.portalMode === 'swap';
       if (!isSchedRole && !isOpenSwap) return;
       const mKey = monthDocId(state.year, state.month);
+      if (!cloud.monthLoadedKeys.has(mKey)) return;
       try {
-        if (isSchedRole) {
+        if (isSchedRole && cloud.settingsLoaded) {
           await setDoc(doc(cloud.db, 'settings', 'global'), {
             payload: JSON.stringify(dbStore.settings || {}),
             updatedAt: serverTimestamp(),
@@ -10500,6 +10510,10 @@ service cloud.firestore {
 
     async function pushAllLocalMonthsToCloud() {
       if (!cloud.db || !cloud.user || !['admin', 'scheduler'].includes(cloud.role)) return;
+      if (!Array.isArray(dbStore.settings?.staff) || dbStore.settings.staff.length === 0) {
+        showToast('⚠️ 本機尚無人員名單，為避免覆蓋雲端資料，請先匯入備份檔 (.json) 或新增人員');
+        return;
+      }
       try {
         setBadge('⏫ 正在上傳全部資料…', 'bg-amber-50 text-amber-700 border-amber-300');
         await setDoc(doc(cloud.db, 'settings', 'global'), {
@@ -10517,6 +10531,8 @@ service cloud.firestore {
             updatedBy: cloud.user.displayName || cloud.user.email || ''
           }, { merge: true });
         }
+        cloud.settingsLoaded = true;
+        keys.forEach(k => cloud.monthLoadedKeys.add(k));
         setBadge('☁️ 已即時同步', 'bg-emerald-50 text-emerald-700 border-emerald-300');
         showToast(`✅ 已成功上傳全域設定與 ${keys.length} 個月份班表至雲端！`);
       } catch (err) {
@@ -10626,8 +10642,18 @@ service cloud.firestore {
             if (overlay) overlay.classList.add('hidden');
             attachRealtimeListeners();
             if (role === 'admin') loadAdminUsersTable();
-            // If user had deep-linked ?mode=scheduler without scheduler role, bounce back to portal home
-            if (state.portalMode === 'scheduler' && !['admin', 'scheduler'].includes(role)) {
+
+            const nextMode = cloud.pendingPortalMode;
+            cloud.pendingPortalMode = null;
+
+            if (nextMode) {
+              if (nextMode === 'scheduler' && !['admin', 'scheduler'].includes(role)) {
+                if (typeof window.enterPortalMode === 'function') window.enterPortalMode('home');
+                if (typeof showToast === 'function') showToast('🔒 排班系統僅限 admin / scheduler；您可直接進入「換班區塊」或「預覽班表」');
+              } else if (typeof window.enterPortalMode === 'function') {
+                window.enterPortalMode(nextMode);
+              }
+            } else if (state.portalMode === 'scheduler' && !['admin', 'scheduler'].includes(role)) {
               if (typeof window.enterPortalMode === 'function') window.enterPortalMode('home');
               if (typeof showToast === 'function') showToast('🔒 排班系統僅限 admin / scheduler；您可直接進入「換班區塊」或「預覽班表」');
             }
@@ -10652,7 +10678,7 @@ service cloud.firestore {
     if (typeof origSave === 'function') {
       window.saveStateToStorage = function () {
         origSave.apply(this, arguments);
-        if (cloud.enabled && cloud.user && !cloud.isApplyingRemote) {
+        if (cloud.enabled && cloud.user && !cloud.isApplyingRemote && !state._suppressCloudPush) {
           subscribeActiveMonth();
           scheduleCloudPush();
         }
@@ -10664,36 +10690,13 @@ service cloud.firestore {
       const openBtn = el('btnOpenCloudModal');
       if (openBtn) {
         openBtn.onclick = () => {
-          const saved = getSavedConfig();
-          if (saved && el('cloudConfigTextarea') && !el('cloudConfigTextarea').value.trim()) {
-            el('cloudConfigTextarea').value = JSON.stringify(saved, null, 2);
-          }
           el('cloudAdminModal').classList.remove('hidden');
           if (cloud.role === 'admin') loadAdminUsersTable();
         };
       }
       if (el('btnCloseCloudAdminModal')) el('btnCloseCloudAdminModal').onclick = () => el('cloudAdminModal').classList.add('hidden');
 
-      if (el('btnSaveCloudConfig')) {
-        el('btnSaveCloudConfig').onclick = () => {
-          try {
-            const cfg = parseConfigInput(el('cloudConfigTextarea').value);
-            if (!cfg) return showToast('請先貼上 firebaseConfig');
-            localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cfg));
-            showToast('✅ 已儲存 Firebase 設定，正在重新載入連線…');
-            setTimeout(() => location.reload(), 600);
-          } catch (err) {
-            showToast('⚠️ 格式錯誤：' + err.message);
-          }
-        };
-      }
-      if (el('btnDisconnectCloud')) {
-        el('btnDisconnectCloud').onclick = () => {
-          localStorage.removeItem(CLOUD_CFG_KEY);
-          showToast('💻 已切換回本機模式，正在重新載入…');
-          setTimeout(() => location.reload(), 500);
-        };
-      }
+
       if (el('btnCopyFirestoreRules')) {
         el('btnCopyFirestoreRules').onclick = async () => {
           try {
@@ -10724,36 +10727,42 @@ service cloud.firestore {
         if (cloud.auth) await signOut(cloud.auth);
         detachListeners();
         cloud.user = null;
-        cloud.role = 'local';
+        cloud.role = 'pending';
+        if (typeof window.enterPortalMode === 'function') window.enterPortalMode('home');
         applyRoleUI();
       };
       if (el('btnCloudPendingSignOut')) el('btnCloudPendingSignOut').onclick = doSignOut;
       if (el('btnCloudSignOutFromModal')) el('btnCloudSignOutFromModal').onclick = doSignOut;
 
       if (el('btnCloudRefreshRole')) el('btnCloudRefreshRole').onclick = () => location.reload();
-      if (el('btnCloudUseLocalBypass')) {
-        el('btnCloudUseLocalBypass').onclick = () => {
+      if (el('btnCloudBackToPortal')) {
+        el('btnCloudBackToPortal').onclick = () => {
+          cloud.pendingPortalMode = null;
           el('cloudAuthOverlay').classList.add('hidden');
-          setBadge('💻 本機離線模式', 'bg-slate-100 text-slate-600 border-slate-200');
+          if (typeof window.enterPortalMode === 'function') window.enterPortalMode('home');
         };
       }
 
       if (el('btnPushLocalToCloud')) el('btnPushLocalToCloud').onclick = () => pushAllLocalMonthsToCloud();
-      if (el('btnPullCloudNow')) el('btnPullCloudNow').onclick = () => { cloud.activeMonthKey = ''; subscribeActiveMonth(); showToast('🔄 已向雲端請求最新資料'); };
+      if (el('btnPullCloudNow')) el('btnPullCloudNow').onclick = () => { attachRealtimeListeners(); showToast('🔄 已向雲端重新同步最新設定與本月班表'); };
       if (el('btnReloadCloudUsers')) el('btnReloadCloudUsers').onclick = () => loadAdminUsersTable();
 
+      window.syncCloudMonthSubscription = () => {
+        if (cloud.enabled && cloud.user) subscribeActiveMonth();
+      };
       window.canEnterSchedulerMode = () => {
-        if (!cloud.enabled) return { allowed: true };
+        if (!cloud.enabled) return { allowed: false, needLogin: true };
         if (!cloud.user) return { allowed: false, needLogin: true };
         if (['admin', 'scheduler'].includes(cloud.role)) return { allowed: true };
         return { allowed: false, needLogin: false, reason: '🔒 「排班系統」僅限管理員 (admin) 或協助排班者 (scheduler) 使用；請改由「換班區塊」或「預覽班表」進入' };
       };
       window.canEnterGeneralCloudMode = () => {
-        if (!cloud.enabled) return { allowed: true };
+        if (!cloud.enabled) return { allowed: false, needLogin: true };
         if (!cloud.user) return { allowed: false, needLogin: true };
         return { allowed: true };
       };
-      window.promptCloudLogin = (msg) => {
+      window.promptCloudLogin = (msg, targetMode = null) => {
+        cloud.pendingPortalMode = targetMode;
         const overlay = el('cloudAuthOverlay');
         const loginBox = el('cloudAuthLoginBox');
         const pendBox = el('cloudAuthPendingBox');
