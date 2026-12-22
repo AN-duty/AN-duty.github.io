@@ -764,6 +764,59 @@
     body:not(.portal-home) #portalHomeView {
       display: none !important;
     }
+    @media print {
+      #portalHomeView,
+      #swapMonthBanner {
+        display: none !important;
+      }
+    }
+
+    /* Animated flashing outer border for Swap Zone Button & Portal Swap Card */
+    @keyframes swapZoneBorderFlash {
+      0%, 100% {
+        border-color: #0284c7;
+        box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.72), 0 4px 14px rgba(2, 132, 199, 0.25);
+      }
+      50% {
+        border-color: #f59e0b;
+        box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.45), 0 6px 20px rgba(245, 158, 11, 0.32);
+      }
+    }
+    @keyframes swapZoneBorderAttention {
+      0%, 100% {
+        border-color: #ea580c;
+        box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.78), 0 2px 10px rgba(234, 88, 12, 0.28);
+      }
+      50% {
+        border-color: #0284c7;
+        box-shadow: 0 0 0 6px rgba(2, 132, 199, 0.42), 0 6px 18px rgba(2, 132, 199, 0.35);
+      }
+    }
+    @keyframes portalSwapCardFlash {
+      0%, 100% {
+        border-color: #0ea5e9;
+        box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.55), 0 8px 24px rgba(2, 132, 199, 0.16);
+      }
+      50% {
+        border-color: #f59e0b;
+        box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.32), 0 12px 30px rgba(245, 158, 11, 0.22);
+      }
+    }
+    .swap-zone-btn-pulse {
+      animation: swapZoneBorderFlash 1.5s ease-in-out infinite;
+    }
+    .swap-zone-btn-attention {
+      animation: swapZoneBorderAttention 1.15s ease-in-out infinite;
+    }
+    .portal-swap-card-pulse {
+      animation: portalSwapCardFlash 1.8s ease-in-out infinite;
+    }
+    .portal-img-card:hover .portal-card-svg {
+      transform: translateY(-4px) scale(1.04);
+    }
+    .portal-card-svg {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
 
     /* Mode 1: Standalone Swap Module (換班區塊 - 只能操作換班模組) */
     body.portal-swap #mainNavBar,
@@ -780,15 +833,24 @@
     body.portal-swap #btnRelockSwapBaseline {
       display: none !important;
     }
+    body.portal-swap #headerMonthWrap {
+      background-color: #fffbeb !important;
+      border: 2px solid #f59e0b !important;
+      padding: 4px 10px !important;
+      font-size: 14px !important;
+      color: #92400e !important;
+      box-shadow: 0 2px 8px rgba(245, 158, 11, 0.2);
+    }
+    body.portal-swap #headerMonthLabel {
+      display: inline !important;
+    }
 
-    /* Mode 3: Read-Only Preview Mode (預覽班表 - 僅限原始班表與正式班表，其餘功能全部停用) */
-    body.portal-preview #btnToggleEditMode,
+    /* Mode 3: Read-Only Preview Mode (預覽班表 - 僅限原始班表、正式班表、列印與最大化預覽) */
     body.portal-preview #btnSyncGoogleSheet,
     body.portal-preview #btnUndo,
     body.portal-preview #btnClearSchedule,
     body.portal-preview #btnOpenCloudModal,
     body.portal-preview #btnOpenDbModal,
-    body.portal-preview #btnPrintSchedule,
     body.portal-preview #btnExportExcel,
     body.portal-preview #btnToggleDailyAlerts,
     body.portal-preview #violationSummaryBadge,
@@ -822,25 +884,45 @@
       background-color: transparent !important;
       border-color: transparent !important;
     }
+    /* Full-viewport maximized preview tweaks */
+    body.portal-preview.edit-mode #scheduleScrollWrap,
+    body.portal-preview.edit-mode #officialScrollWrap {
+      max-height: calc(100vh - 46px) !important;
+      height: calc(100vh - 46px) !important;
+    }
+    body.portal-preview.edit-mode #floatingToggleToolbarBtn,
+    body.portal-preview.edit-mode #floatingEditAlertBtn {
+      display: none !important;
+    }
+    body:not(.portal-preview) #floatingPreviewPrintBtn {
+      display: none !important;
+    }
+    body.portal-preview.edit-mode #floatingPreviewPrintBtn {
+      display: inline-flex !important;
+    }
+    /* Hide swapMonthBanner when ultra-expanded inside edit mode */
+    body.edit-mode.edit-mode-ultra #swapMonthBanner {
+      display: none !important;
+    }
   </style>
   <style id="dynamicPrintPageStyle"></style>
 </head>
 <body class="min-h-screen flex flex-col portal-home">
 
   <!-- =========================================================
-       PORTAL LANDING WEBSITE (入口網站首頁)
+       PORTAL LANDING WEBSITE (精簡圖文入口首頁)
        ========================================================= -->
-  <div id="portalHomeView" class="min-h-screen flex flex-col bg-gradient-to-br from-slate-100 via-sky-50/40 to-teal-50/50">
-    <!-- Portal Top Bar -->
+  <div id="portalHomeView" class="min-h-screen flex flex-col bg-gradient-to-br from-slate-100 via-sky-50/50 to-teal-50/60">
+    <!-- Minimal Portal Top Bar -->
     <div class="bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-30">
-      <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
+      <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white font-extrabold flex items-center justify-center shadow-sm text-lg shrink-0">
             麻
           </div>
           <div>
-            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">麻醉護理師排班與換班入口網站</h1>
-            <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">麻醉護理師排班入口</h1>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
               <span id="portalCloudStatusPill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">⏳ 連線 Firebase 中…</span>
               <span id="portalUserRolePill" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold"></span>
             </div>
@@ -848,143 +930,160 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center gap-1 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800">
-            <span class="text-slate-500 font-semibold">月份：</span>
-            <select id="portalYearSelect" class="bg-transparent focus:outline-none cursor-pointer"></select>
-            <span>年</span>
-            <select id="portalMonthSelect" class="bg-transparent focus:outline-none cursor-pointer"></select>
-            <span>月</span>
+          <!-- Prominent Month Selector -->
+          <div class="flex items-center gap-1 bg-amber-50 px-2 py-1 rounded-2xl border-2 border-amber-400 text-sm font-extrabold text-amber-900 shadow-xs">
+            <button type="button" id="btnPortalPrevMonth" class="w-7 h-7 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-amber-800 font-black flex items-center justify-center transition" title="上個月">‹</button>
+            <span class="pl-1 text-xs text-amber-700 font-bold hidden sm:inline">📅</span>
+            <select id="portalYearSelect" class="bg-transparent focus:outline-none cursor-pointer px-0.5"></select>
+            <span class="text-xs font-bold">年</span>
+            <select id="portalMonthSelect" class="bg-transparent focus:outline-none cursor-pointer px-0.5"></select>
+            <span class="text-xs font-bold pr-1">月</span>
+            <button type="button" id="btnPortalNextMonth" class="w-7 h-7 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-amber-800 font-black flex items-center justify-center transition" title="下個月">›</button>
           </div>
-          <button type="button" id="btnPortalOpenCloud" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold shadow-2xs transition flex items-center gap-1">
-            <span>☁️</span><span id="portalCloudBtnText">雲端連線 / 權限</span>
+
+          <button type="button" id="btnPortalOpenCloud" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold shadow-2xs transition flex items-center gap-1">
+            <span>☁️</span><span id="portalCloudBtnText">雲端登入 / 權限</span>
           </button>
         </div>
       </div>
     </div>
 
-    <!-- Portal Main Body -->
-    <div class="flex-1 max-w-6xl w-full mx-auto px-4 py-8 sm:py-12 flex flex-col justify-center gap-8">
-      <!-- Hero Title & Live Month Summary -->
-      <div class="text-center space-y-3 max-w-2xl mx-auto">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-xs font-bold">
-          <span>🏥</span>
-          <span id="portalLiveSummaryText">載入當月班表狀態中…</span>
-        </div>
-        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">請選擇要進入的功能區塊</h2>
-        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-          系統已依使用情境分流：<strong>換班區塊</strong>開放所有人操作獨立換班模組；<strong>排班系統</strong>提供完整排班管理功能；<strong>預覽班表</strong>僅供唯讀檢視原始班表與正式班表。
-        </p>
-      </div>
+    <!-- Clean 3-Card Image + Title Portal Grid -->
+    <div class="flex-1 max-w-5xl w-full mx-auto px-4 py-10 sm:py-14 flex items-center justify-center">
+      <div class="w-full grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7">
 
-      <!-- Three Main Portal Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <!-- Card 1: Shift Swap Module -->
-        <div class="group bg-white rounded-3xl border-2 border-sky-200 hover:border-sky-400 shadow-sm hover:shadow-xl transition-all p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-4">
-            <div class="flex items-start justify-between gap-2">
-              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-teal-500 text-white text-2xl flex items-center justify-center shadow-md">
-                🔄
-              </div>
-              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">
-                🔓 任何人皆可操作
-              </span>
-            </div>
-            <div>
-              <h3 class="text-lg font-extrabold text-slate-900">換班區塊</h3>
-              <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                專為同仁與換班作業打造的<strong>獨立換班模組</strong>，不會誤觸排班設定或其他分頁，並支援多電腦即時同步。
-              </p>
-            </div>
-            <ul class="space-y-1.5 text-xs text-slate-600">
-              <li class="flex items-center gap-2"><span class="text-sky-600 font-bold">✓</span> 僅導入獨立換班模組，畫面簡潔單純</li>
-              <li class="flex items-center gap-2"><span class="text-sky-600 font-bold">✓</span> 單格拖拉、整段互換、多人暫存拆組</li>
-              <li class="flex items-center gap-2"><span class="text-sky-600 font-bold">✓</span> 支援單格編修／新增班別與即時換班帳本</li>
-              <li class="flex items-center gap-2"><span class="text-sky-600 font-bold">✓</span> 支援一鍵撤銷與儲存更新正式班表</li>
-            </ul>
+        <!-- Card 1: 換班區塊 (Prominent pulsing border + clear month badge) -->
+        <button type="button" id="btnPortalEnterSwap"
+          class="portal-img-card portal-swap-card-pulse group bg-white rounded-3xl border-[3px] border-sky-400 p-7 sm:p-8 flex flex-col items-center justify-center gap-5 cursor-pointer transition-all hover:-translate-y-1.5 hover:shadow-2xl focus:outline-none">
+          <div class="w-full flex items-center justify-between gap-2">
+            <span id="portalSwapMonthChip" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold">📅 2027年1月</span>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">🔓 開放操作</span>
           </div>
-          <div class="space-y-2 pt-2 border-t border-slate-100">
-            <button type="button" id="btnPortalEnterSwap" class="w-full py-2.5 px-4 bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-700 hover:to-teal-700 text-white rounded-xl text-sm font-extrabold shadow-sm transition flex items-center justify-center gap-1.5">
-              <span>進入換班模組</span><span>→</span>
-            </button>
-            <button type="button" data-copy-portal-link="swap" class="w-full py-1.5 px-3 bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl text-[11px] font-semibold transition">
-              🔗 複製「換班區塊」專屬連結
-            </button>
+          <!-- Vector Illustration: Shift Swap -->
+          <div class="portal-card-svg w-36 h-32 flex items-center justify-center">
+            <svg viewBox="0 0 180 150" class="w-full h-full drop-shadow-sm" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="swapBgGrad" x1="0" y1="0" x2="180" y2="150" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#E0F2FE"/>
+                  <stop offset="100%" stop-color="#CCFBF1"/>
+                </linearGradient>
+                <linearGradient id="swapArrowGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#0284C7"/>
+                  <stop offset="100%" stop-color="#0D9488"/>
+                </linearGradient>
+              </defs>
+              <rect x="8" y="8" width="164" height="134" rx="28" fill="url(#swapBgGrad)"/>
+              <!-- Left Shift Card -->
+              <rect x="24" y="28" width="54" height="64" rx="12" fill="#FFFFFF" stroke="#0284C7" stroke-width="3.5"/>
+              <rect x="24" y="28" width="54" height="16" rx="8" fill="#0284C7"/>
+              <rect x="33" y="54" width="36" height="10" rx="5" fill="#BAE6FD"/>
+              <rect x="33" y="70" width="24" height="9" rx="4.5" fill="#E0F2FE"/>
+              <!-- Right Shift Card -->
+              <rect x="102" y="56" width="54" height="64" rx="12" fill="#FFFFFF" stroke="#0D9488" stroke-width="3.5"/>
+              <rect x="102" y="56" width="54" height="16" rx="8" fill="#0D9488"/>
+              <rect x="111" y="82" width="36" height="10" rx="5" fill="#99F6E4"/>
+              <rect x="111" y="98" width="24" height="9" rx="4.5" fill="#CCFBF1"/>
+              <!-- Top Curved Swap Arrow -->
+              <path d="M84 36 C108 22, 130 28, 134 46" stroke="url(#swapArrowGrad)" stroke-width="5" stroke-linecap="round"/>
+              <path d="M126 42 L135 50 L141 39" stroke="#0284C7" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Bottom Curved Swap Arrow -->
+              <path d="M96 112 C72 126, 50 120, 46 102" stroke="#F59E0B" stroke-width="5" stroke-linecap="round"/>
+              <path d="M54 106 L45 98 L39 109" stroke="#F59E0B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
           </div>
-        </div>
+          <div class="w-full pt-1 text-center space-y-2">
+            <div class="text-2xl font-black tracking-tight text-slate-900">換班區塊</div>
+            <div class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-sky-600 to-teal-600 group-hover:from-sky-700 group-hover:to-teal-700 text-white text-sm font-extrabold shadow-md transition">
+              進入換班 →
+            </div>
+          </div>
+        </button>
 
-        <!-- Card 2: Full Scheduling System -->
-        <div class="group bg-white rounded-3xl border-2 border-teal-200 hover:border-teal-500 shadow-sm hover:shadow-xl transition-all p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-4">
-            <div class="flex items-start justify-between gap-2">
-              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white text-2xl flex items-center justify-center shadow-md">
-                📋
-              </div>
-              <span id="portalSchedulerAccessBadge" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold">
-                ⚙️ 完整排班系統
-              </span>
-            </div>
-            <div>
-              <h3 class="text-lg font-extrabold text-slate-900">排班系統</h3>
-              <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                導入<strong>完整原版麻醉護理師輔助排班系統</strong>，供排班主責人員進行排班、封存與系統管理。
-              </p>
-            </div>
-            <ul class="space-y-1.5 text-xs text-slate-600">
-              <li class="flex items-center gap-2"><span class="text-teal-600 font-bold">✓</span> 原始班表排班、快速刷班、拉框與鍵盤輸入</li>
-              <li class="flex items-center gap-2"><span class="text-teal-600 font-bold">✓</span> 同步 Google 預假表、跨月連上檢核與封存</li>
-              <li class="flex items-center gap-2"><span class="text-teal-600 font-bold">✓</span> 班別假別統計圖表、人員名單與人力需求設定</li>
-              <li class="flex items-center gap-2"><span class="text-teal-600 font-bold">✓</span> A4 單頁滿版列印、Excel 匯出與版本快照</li>
-            </ul>
+        <!-- Card 2: 排班系統 -->
+        <button type="button" id="btnPortalEnterScheduler"
+          class="portal-img-card group bg-white rounded-3xl border-2 border-teal-200 hover:border-teal-500 p-7 sm:p-8 flex flex-col items-center justify-center gap-5 cursor-pointer shadow-sm transition-all hover:-translate-y-1.5 hover:shadow-xl focus:outline-none">
+          <div class="w-full flex items-center justify-end">
+            <span id="portalSchedulerAccessBadge" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold">🔒 管理員</span>
           </div>
-          <div class="space-y-2 pt-2 border-t border-slate-100">
-            <button type="button" id="btnPortalEnterScheduler" class="w-full py-2.5 px-4 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white rounded-xl text-sm font-extrabold shadow-sm transition flex items-center justify-center gap-1.5">
-              <span>進入排班系統</span><span>→</span>
-            </button>
-            <button type="button" data-copy-portal-link="scheduler" class="w-full py-1.5 px-3 bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl text-[11px] font-semibold transition">
-              🔗 複製「排班系統」專屬連結
-            </button>
+          <!-- Vector Illustration: Duty Scheduler Grid -->
+          <div class="portal-card-svg w-36 h-32 flex items-center justify-center">
+            <svg viewBox="0 0 180 150" class="w-full h-full drop-shadow-sm" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="schedBgGrad" x1="0" y1="0" x2="180" y2="150" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#CCFBF1"/>
+                  <stop offset="100%" stop-color="#D1FAE5"/>
+                </linearGradient>
+              </defs>
+              <rect x="8" y="8" width="164" height="134" rx="28" fill="url(#schedBgGrad)"/>
+              <!-- Calendar Base -->
+              <rect x="28" y="26" width="116" height="98" rx="14" fill="#FFFFFF" stroke="#0F766E" stroke-width="3.5"/>
+              <path d="M28 40 C28 32.268 34.268 26 42 26 H130 C137.732 26 144 32.268 144 40 V52 H28 V40 Z" fill="#0D9488"/>
+              <!-- Rings -->
+              <rect x="52" y="18" width="8" height="16" rx="4" fill="#0F766E"/>
+              <rect x="112" y="18" width="8" height="16" rx="4" fill="#0F766E"/>
+              <!-- Schedule Colored Cells -->
+              <rect x="42" y="64" width="22" height="13" rx="4" fill="#86EFAC"/>
+              <rect x="70" y="64" width="22" height="13" rx="4" fill="#FDE68A"/>
+              <rect x="98" y="64" width="22" height="13" rx="4" fill="#C7D2FE"/>
+              <rect x="42" y="83" width="22" height="13" rx="4" fill="#BAE6FD"/>
+              <rect x="70" y="83" width="22" height="13" rx="4" fill="#FECDD3"/>
+              <rect x="98" y="83" width="22" height="13" rx="4" fill="#86EFAC"/>
+              <rect x="42" y="102" width="22" height="13" rx="4" fill="#E2E8F0"/>
+              <rect x="70" y="102" width="22" height="13" rx="4" fill="#C7D2FE"/>
+              <!-- Check Badge -->
+              <circle cx="138" cy="108" r="22" fill="#059669" stroke="#FFFFFF" stroke-width="4"/>
+              <path d="M128 108 L135 115 L149 101" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
           </div>
-        </div>
+          <div class="w-full pt-1 text-center space-y-2">
+            <div class="text-2xl font-black tracking-tight text-slate-900">排班系統</div>
+            <div class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-600 group-hover:from-teal-700 group-hover:to-emerald-700 text-white text-sm font-extrabold shadow-sm transition">
+              進入排班 →
+            </div>
+          </div>
+        </button>
 
-        <!-- Card 3: Read-Only Schedule Preview -->
-        <div class="group bg-white rounded-3xl border-2 border-slate-200 hover:border-amber-400 shadow-sm hover:shadow-xl transition-all p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-4">
-            <div class="flex items-start justify-between gap-2">
-              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white text-2xl flex items-center justify-center shadow-md">
-                👀
-              </div>
-              <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-extrabold">
-                🔒 唯讀預覽專用
-              </span>
-            </div>
-            <div>
-              <h3 class="text-lg font-extrabold text-slate-900">預覽班表</h3>
-              <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                純粹檢視<strong>原始班表</strong>與<strong>正式班表</strong>，其餘所有編輯、換班、統計、匯出與設定功能皆已鎖定停用。
-              </p>
-            </div>
-            <ul class="space-y-1.5 text-xs text-slate-600">
-              <li class="flex items-center gap-2"><span class="text-amber-600 font-bold">✓</span> 自由切換月份檢視「原始班表」與「正式班表」</li>
-              <li class="flex items-center gap-2"><span class="text-amber-600 font-bold">✓</span> 完整顯示班別配色、代碼功用對照表與備註</li>
-              <li class="flex items-center gap-2"><span class="text-amber-600 font-bold">✓</span> 完全鎖定儲存格與工具列，防止誤觸修改</li>
-              <li class="flex items-center gap-2"><span class="text-amber-600 font-bold">✓</span> 適合公開查詢、科內公告螢幕或手機檢視</li>
-            </ul>
+        <!-- Card 3: 預覽班表 -->
+        <button type="button" id="btnPortalEnterPreview"
+          class="portal-img-card group bg-white rounded-3xl border-2 border-amber-200 hover:border-amber-500 p-7 sm:p-8 flex flex-col items-center justify-center gap-5 cursor-pointer shadow-sm transition-all hover:-translate-y-1.5 hover:shadow-xl focus:outline-none">
+          <div class="w-full flex items-center justify-end">
+            <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-extrabold">👀 唯讀・可列印</span>
           </div>
-          <div class="space-y-2 pt-2 border-t border-slate-100">
-            <button type="button" id="btnPortalEnterPreview" class="w-full py-2.5 px-4 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-xl text-sm font-extrabold shadow-sm transition flex items-center justify-center gap-1.5">
-              <span>預覽班表</span><span>→</span>
-            </button>
-            <button type="button" data-copy-portal-link="preview" class="w-full py-1.5 px-3 bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl text-[11px] font-semibold transition">
-              🔗 複製「預覽班表」專屬連結
-            </button>
+          <!-- Vector Illustration: Schedule Preview & Magnifier -->
+          <div class="portal-card-svg w-36 h-32 flex items-center justify-center">
+            <svg viewBox="0 0 180 150" class="w-full h-full drop-shadow-sm" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="prevBgGrad" x1="0" y1="0" x2="180" y2="150" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FEF3C7"/>
+                  <stop offset="100%" stop-color="#FFEDD5"/>
+                </linearGradient>
+              </defs>
+              <rect x="8" y="8" width="164" height="134" rx="28" fill="url(#prevBgGrad)"/>
+              <!-- Sheet Paper -->
+              <rect x="34" y="24" width="96" height="102" rx="12" fill="#FFFFFF" stroke="#D97706" stroke-width="3.5"/>
+              <rect x="48" y="40" width="68" height="10" rx="5" fill="#FCD34D"/>
+              <rect x="48" y="58" width="32" height="8" rx="4" fill="#E2E8F0"/>
+              <rect x="84" y="58" width="32" height="8" rx="4" fill="#BAE6FD"/>
+              <rect x="48" y="72" width="32" height="8" rx="4" fill="#BBF7D0"/>
+              <rect x="84" y="72" width="32" height="8" rx="4" fill="#E2E8F0"/>
+              <rect x="48" y="86" width="32" height="8" rx="4" fill="#FECDD3"/>
+              <rect x="84" y="86" width="32" height="8" rx="4" fill="#DDD6FE"/>
+              <rect x="48" y="100" width="46" height="8" rx="4" fill="#FDE68A"/>
+              <!-- Eye / Lens Viewer -->
+              <circle cx="128" cy="100" r="24" fill="#FFFFFF" stroke="#EA580C" stroke-width="4.5"/>
+              <path d="M112 100 C118 90, 138 90, 144 100 C138 110, 118 110, 112 100 Z" stroke="#EA580C" stroke-width="3" fill="#FFF7ED"/>
+              <circle cx="128" cy="100" r="5" fill="#EA580C"/>
+              <line x1="145" y1="118" x2="156" y2="129" stroke="#EA580C" stroke-width="5.5" stroke-linecap="round"/>
+            </svg>
           </div>
-        </div>
-      </div>
+          <div class="w-full pt-1 text-center space-y-2">
+            <div class="text-2xl font-black tracking-tight text-slate-900">預覽班表</div>
+            <div class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 group-hover:from-amber-600 group-hover:to-orange-600 text-white text-sm font-extrabold shadow-sm transition">
+              開啟預覽 →
+            </div>
+          </div>
+        </button>
 
-      <!-- Footer Info -->
-      <div class="text-center text-[11px] text-slate-400 space-y-1">
-        <div>💡 支援專屬網址直連：加上 <code>?mode=swap</code>、<code>?mode=scheduler</code> 或 <code>?mode=preview</code> 可直接開啟對應模組。</div>
-        <div>☁️ 搭配 Firebase 雲端連線後，多台電腦可即時同步排班、換班與最新正式班表。</div>
       </div>
     </div>
   </div>
@@ -1018,7 +1117,8 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-1 bg-slate-100 px-2 py-1 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 ml-1">
+        <div id="headerMonthWrap" class="flex items-center gap-1 bg-slate-100 px-2 py-1 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 ml-1 transition">
+          <span id="headerMonthLabel" class="hidden text-xs font-extrabold mr-0.5">📅 操作月份：</span>
           <select id="yearSelect" class="bg-transparent focus:outline-none cursor-pointer"></select>
           <span>年</span>
           <select id="monthSelect" class="bg-transparent focus:outline-none cursor-pointer"></select>
@@ -1305,14 +1405,31 @@
             🔒 立即封存原始班表並同步
           </button>
         </div>
+        <!-- High-Visibility Swap Month Confirmation Banner -->
+        <div id="swapMonthBanner" class="bg-gradient-to-r from-amber-50 via-yellow-50 to-sky-50 rounded-2xl border-2 border-amber-400 shadow-sm px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="px-2.5 py-1 rounded-xl bg-amber-500 text-white text-xs font-black tracking-wide shadow-xs">📅 目前換班月份</span>
+            <span id="swapMonthBannerText" class="text-lg sm:text-2xl font-black text-slate-900 tracking-tight">2027 年 1 月</span>
+            <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-300 text-[11px] font-extrabold">⚠️ 請先確認月份再操作</span>
+          </div>
+          <div class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-xl border-2 border-amber-300 shadow-2xs text-xs font-extrabold text-slate-800">
+            <button type="button" id="btnSwapPrevMonth" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-900 border border-slate-300 transition">◀ 上月</button>
+            <select id="swapYearSelect" class="bg-transparent focus:outline-none cursor-pointer text-sm font-black px-0.5"></select>
+            <span>年</span>
+            <select id="swapMonthSelect" class="bg-transparent focus:outline-none cursor-pointer text-sm font-black px-0.5"></select>
+            <span>月</span>
+            <button type="button" id="btnSwapNextMonth" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-900 border border-slate-300 transition">下月 ▶</button>
+          </div>
+        </div>
+
         <!-- Top Control Bar -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-2">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-2.5">
             <span id="swapBaselineBadge" class="px-2.5 py-1 rounded-xl bg-teal-50 text-teal-800 border border-teal-200 text-xs font-bold"></span>
-            <div class="inline-flex bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-xs">
-              <button type="button" data-swap-view="original" class="swap-view-btn px-2.5 py-1 rounded-lg font-semibold text-slate-600 transition">📋 原始班表</button>
-              <button type="button" data-swap-view="diff" class="swap-view-btn px-2.5 py-1 rounded-lg font-bold bg-sky-600 text-white shadow-2xs transition">🔄 換班區</button>
-              <button type="button" data-swap-view="final" class="swap-view-btn px-2.5 py-1 rounded-lg font-semibold text-slate-600 transition">✅ 換班後預覽</button>
+            <div class="inline-flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl border border-slate-200 text-xs">
+              <button type="button" data-swap-view="original" class="swap-view-btn px-3 py-1.5 rounded-xl font-semibold text-slate-600 transition">📋 原始班表</button>
+              <button type="button" data-swap-view="diff" class="swap-view-btn swap-zone-btn-pulse px-6 py-2.5 rounded-xl text-sm sm:text-base font-extrabold bg-sky-600 text-white border-2 border-sky-300 shadow-md transition">🔄 換班區</button>
+              <button type="button" data-swap-view="final" class="swap-view-btn px-3 py-1.5 rounded-xl font-semibold text-slate-600 transition">✅ 換班後預覽</button>
             </div>
             <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-semibold cursor-pointer select-none">
               <input id="chkSwapOnlyChanged" type="checkbox" class="accent-sky-600 rounded" />
@@ -1758,6 +1875,9 @@
   <div id="floatingEditControlsBar" class="hidden no-print fixed bottom-3 left-3 z-50 items-center gap-1.5">
     <button type="button" id="floatingExitEditModeBtn" class="inline-flex items-center gap-1 px-3 py-1.5 bg-sky-700 hover:bg-sky-800 text-white rounded-xl shadow-xl border border-sky-400 text-xs font-bold transition">
       ↙ 還原視窗 (ESC)
+    </button>
+    <button type="button" id="floatingPreviewPrintBtn" class="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xl border border-emerald-300 text-xs font-bold transition">
+      🖨️ 列印班表
     </button>
     <button type="button" id="floatingToggleToolbarBtn" class="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl shadow-xl border border-slate-500 text-xs font-bold transition" title="收合或展開上方刷班工具列，獲得最大滿版編輯範圍">
       ⬆️ 收合工具列
@@ -3821,16 +3941,19 @@
         ultraBtn.textContent = state.editModeUltra ? '⬇️ 展開工具列' : '⬆️ 收合工具列';
       }
 
+      const isPrev = state.portalMode === 'preview';
       const editBtn = document.getElementById('btnToggleEditMode');
       if (editBtn) {
-        editBtn.textContent = state.editMode ? '↙ 還原視窗 (ESC)' : '🔍 放大編輯模式';
+        editBtn.textContent = state.editMode ? '↙ 還原視窗 (ESC)' : (isPrev ? '⛶ 最大化預覽' : '🔍 放大編輯模式');
         editBtn.className = state.editMode
           ? 'px-2.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold transition shadow-2xs'
-          : 'px-2.5 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 rounded-xl text-xs font-semibold transition shadow-2xs';
+          : (isPrev
+            ? 'px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-400 rounded-xl text-xs font-bold transition shadow-2xs'
+            : 'px-2.5 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 rounded-xl text-xs font-semibold transition shadow-2xs');
       }
       const editInd = document.getElementById('editModeIndicator');
       if (editInd) {
-        editInd.textContent = '🔍 放大編輯中';
+        editInd.textContent = isPrev ? '⛶ 最大化預覽中' : '🔍 放大編輯中';
         editInd.classList.toggle('hidden', !state.editMode);
       }
       const expandBtn = document.getElementById('btnToggleExpandSheet');
@@ -7191,10 +7314,11 @@
         document.getElementById('swapLocateBanner').classList.add('hidden');
       }
 
+      const mLabel = `${state.year}年${state.month}月`;
       const titleMap = {
-        original: `📋 原始定稿班表（唯讀基準，切回「🔄 換班區」即可拖拉換班）`,
-        diff: `🔄 換班區（原班 ➜ 新班，共 ${Object.keys(eff.cellDiffMap).length} 格異動／${eff.changedStaffIds.size} 人）`,
-        final: `✅ 換班後預覽（僅供檢視、不可修改；已套用 ${state.swapRecords.length} 筆換班單，欲修改請切回「🔄 換班區」）`
+        original: `📋 ${mLabel} 原始定稿班表（唯讀基準，切回「🔄 換班區」即可拖拉換班）`,
+        diff: `🔄 ${mLabel} 換班區（原班 ➜ 新班，共 ${Object.keys(eff.cellDiffMap).length} 格異動／${eff.changedStaffIds.size} 人）`,
+        final: `✅ ${mLabel} 換班後預覽（僅供檢視、不可修改；已套用 ${state.swapRecords.length} 筆換班單，欲修改請切回「🔄 換班區」）`
       };
       document.getElementById('swapGridTitle').textContent = titleMap[viewMode] || '';
 
@@ -7996,11 +8120,19 @@
       updateSwapRangeControlsUI();
 
       document.querySelectorAll('.swap-view-btn').forEach(btn => {
-        const active = btn.dataset.swapView === state.swapUi.viewMode;
-        btn.className = active
-          ? 'swap-view-btn px-2.5 py-1 rounded-lg font-bold bg-sky-600 text-white shadow-2xs transition'
-          : 'swap-view-btn px-2.5 py-1 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition';
+        const v = btn.dataset.swapView;
+        const active = v === state.swapUi.viewMode;
+        if (v === 'diff') {
+          btn.className = active
+            ? 'swap-view-btn swap-zone-btn-pulse px-6 py-2.5 rounded-xl text-sm sm:text-base font-extrabold bg-gradient-to-r from-sky-600 to-teal-600 text-white border-2 border-sky-300 shadow-md transition'
+            : 'swap-view-btn swap-zone-btn-attention px-6 py-2.5 rounded-xl text-sm sm:text-base font-extrabold bg-amber-50 hover:bg-sky-50 text-sky-800 border-2 border-orange-500 shadow-sm transition';
+        } else {
+          btn.className = active
+            ? 'swap-view-btn px-3 py-1.5 rounded-xl font-bold bg-slate-700 text-white shadow-2xs transition'
+            : 'swap-view-btn px-3 py-1.5 rounded-xl font-semibold text-slate-600 hover:text-slate-900 hover:bg-white transition';
+        }
       });
+      syncPortalSelectors();
 
       renderSwapStagingBox();
       renderSwapGrid();
@@ -9343,7 +9475,7 @@
       const ySel = document.getElementById('yearSelect');
       const mSel = document.getElementById('monthSelect');
       ySel.innerHTML = '';
-      for (let y = 2027; y <= 2032; y++) {
+      for (let y = 2026; y <= 2032; y++) {
         ySel.innerHTML += `<option value="${y}">${y}</option>`;
       }
       mSel.innerHTML = '';
@@ -9381,6 +9513,13 @@
         state.editModeUltra = !state.editModeUltra;
         syncEditZoomModeUI();
       };
+      const floatPrevPrintBtn = document.getElementById('floatingPreviewPrintBtn');
+      if (floatPrevPrintBtn) {
+        floatPrevPrintBtn.onclick = () => {
+          const isOffActive = !document.getElementById('tab-official').classList.contains('hidden');
+          openPrintScheduleModal(isOffActive ? 'official' : 'original');
+        };
+      }
       document.getElementById('btnSyncGoogleSheet').onclick = openSyncGoogleSheetModal;
       document.getElementById('btnUndo').onclick = performUndo;
       document.getElementById('btnClearSchedule').onclick = openClearScheduleModal;
@@ -9957,28 +10096,40 @@
     // SECTION 11: PORTAL NAVIGATION CONTROLLER (HOME / SWAP / SCHEDULER / PREVIEW)
     // =========================================================================
     function syncPortalSelectors() {
-      const pY = document.getElementById('portalYearSelect');
-      const pM = document.getElementById('portalMonthSelect');
       const mY = document.getElementById('yearSelect');
       const mM = document.getElementById('monthSelect');
-      if (pY && mY) {
-        if (pY.options.length === 0) pY.innerHTML = mY.innerHTML;
-        pY.value = String(state.year);
-      }
-      if (pM && mM) {
-        if (pM.options.length === 0) pM.innerHTML = mM.innerHTML;
-        pM.value = String(state.month);
-      }
+      [['portalYearSelect', 'portalMonthSelect'], ['swapYearSelect', 'swapMonthSelect']].forEach(([yId, mId]) => {
+        const yEl = document.getElementById(yId);
+        const mEl = document.getElementById(mId);
+        if (yEl && mY) {
+          if (yEl.options.length === 0) yEl.innerHTML = mY.innerHTML;
+          yEl.value = String(state.year);
+        }
+        if (mEl && mM) {
+          if (mEl.options.length === 0) mEl.innerHTML = mM.innerHTML;
+          mEl.value = String(state.month);
+        }
+      });
+      const swapChip = document.getElementById('portalSwapMonthChip');
+      if (swapChip) swapChip.textContent = `📅 ${state.year}年${state.month}月`;
+      const bannerTxt = document.getElementById('swapMonthBannerText');
+      if (bannerTxt) bannerTxt.textContent = `${state.year} 年 ${state.month} 月`;
     }
 
     function updatePortalHomeSummary() {
       syncPortalSelectors();
-      const elSum = document.getElementById('portalLiveSummaryText');
-      if (!elSum) return;
-      const recCnt = (state.swapRecords || []).length;
-      const archTxt = state.isArchived ? '原始班表已封存' : '原始班表排班中';
-      const offTxt = state.officialSavedAt ? '已有正式班表' : '尚未定稿正式班表';
-      elSum.textContent = `${state.year}年${state.month}月 ｜ 團隊 ${state.staff.length} 人 ｜ ${archTxt} ｜ 換班單 ${recCnt} 筆 ｜ ${offTxt}`;
+    }
+
+    async function shiftCurrentMonthBy(delta) {
+      let y = state.year;
+      let m = state.month + delta;
+      if (m < 1) { m = 12; y -= 1; }
+      if (m > 12) { m = 1; y += 1; }
+      if (y < 2026 || y > 2032) return;
+      await switchMonth(y, m);
+      if (state.portalMode === 'swap') {
+        showToast(`📅 已切換至「${state.year} 年 ${state.month} 月」換班區`);
+      }
     }
 
     function enterPortalMode(mode, { updateUrl = true } = {}) {
@@ -10056,6 +10207,7 @@
           updatePortalHomeSummary();
         } else if (mode === 'swap') {
           switchActiveTab('swap');
+          showToast(`📅 已進入「${state.year} 年 ${state.month} 月」換班區，請確認月份後再操作`);
         } else if (mode === 'preview') {
           updateOfficialTabVisibility();
           // Default preview to Official Schedule if archived/saved, otherwise Original Schedule
@@ -10083,8 +10235,21 @@
     function bindPortalEvents() {
       const pY = document.getElementById('portalYearSelect');
       const pM = document.getElementById('portalMonthSelect');
+      const sY = document.getElementById('swapYearSelect');
+      const sM = document.getElementById('swapMonthSelect');
       if (pY) pY.onchange = () => switchMonth(parseInt(pY.value, 10), state.month);
       if (pM) pM.onchange = () => switchMonth(state.year, parseInt(pM.value, 10));
+      if (sY) sY.onchange = () => switchMonth(parseInt(sY.value, 10), state.month);
+      if (sM) sM.onchange = () => switchMonth(state.year, parseInt(sM.value, 10));
+
+      const pPrevM = document.getElementById('btnPortalPrevMonth');
+      const pNextM = document.getElementById('btnPortalNextMonth');
+      const sPrevM = document.getElementById('btnSwapPrevMonth');
+      const sNextM = document.getElementById('btnSwapNextMonth');
+      if (pPrevM) pPrevM.onclick = () => shiftCurrentMonthBy(-1);
+      if (pNextM) pNextM.onclick = () => shiftCurrentMonthBy(1);
+      if (sPrevM) sPrevM.onclick = () => shiftCurrentMonthBy(-1);
+      if (sNextM) sNextM.onclick = () => shiftCurrentMonthBy(1);
 
       const btnSwap = document.getElementById('btnPortalEnterSwap');
       const btnSched = document.getElementById('btnPortalEnterScheduler');
@@ -10097,21 +10262,6 @@
       if (btnPrev) btnPrev.onclick = () => enterPortalMode('preview');
       if (btnBack) btnBack.onclick = () => enterPortalMode('home');
       if (btnPCloud) btnPCloud.onclick = () => document.getElementById('btnOpenCloudModal')?.click();
-
-      document.querySelectorAll('[data-copy-portal-link]').forEach(btn => {
-        btn.onclick = async () => {
-          const m = btn.dataset.copyPortalLink;
-          try {
-            const url = new URL(window.location.href);
-            url.searchParams.set('mode', m);
-            await navigator.clipboard.writeText(url.toString());
-            const names = { swap: '換班區塊', scheduler: '排班系統', preview: '預覽班表' };
-            showToast(`🔗 已複製「${names[m] || m}」專屬連結！`);
-          } catch (_) {
-            showToast(`請分享目前網址並加上 ?mode=${m}`);
-          }
-        };
-      });
     }
 
     // Boot Application
@@ -10317,10 +10467,10 @@ service cloud.firestore {
       }
       if (pSchedBadge) {
         if (!cloud.enabled || canEdit) {
-          pSchedBadge.textContent = cloud.enabled ? '✅ 排班管理員權限' : '⚙️ 完整排班系統';
+          pSchedBadge.textContent = cloud.enabled ? '✅ 管理員' : '🔒 管理員';
           pSchedBadge.className = 'px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold';
         } else {
-          pSchedBadge.textContent = '🔒 僅限 admin / scheduler';
+          pSchedBadge.textContent = '🔒 限管理員';
           pSchedBadge.className = 'px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-extrabold';
         }
       }
