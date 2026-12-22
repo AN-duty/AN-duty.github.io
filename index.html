@@ -249,16 +249,37 @@
     .swap-cell-staged {
       box-shadow: inset 0 0 0 2px #7c3aed !important;
     }
-    /* Official schedule swapped cell small dot in bottom-right corner */
+    /* Swapped pair color-coded dot(s) in bottom-right corner */
     .official-swapped-dot {
       position: absolute;
       right: 2px;
       bottom: 2px;
-      width: 5px;
-      height: 5px;
+      width: 7px;
+      height: 7px;
       border-radius: 9999px;
       background-color: #0284c7;
+      box-shadow: 0 0 0 1.2px #ffffff, 0 1px 2px rgba(0, 0, 0, 0.35);
       pointer-events: none;
+    }
+    .swap-pair-dots {
+      position: absolute;
+      right: 2px;
+      bottom: 2px;
+      display: inline-flex;
+      align-items: center;
+      gap: 1.5px;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .swap-pair-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      box-shadow: 0 0 0 1.2px #ffffff, 0 1px 2px rgba(0, 0, 0, 0.35);
+      display: inline-block;
+    }
+    tr.swap-row-picked td.sticky-col {
+      box-shadow: inset 4px 0 0 #0d9488 !important;
     }
     .swap-cell-staged-empty {
       box-shadow: inset 0 0 0 2px #a855f7 !important;
@@ -818,31 +839,21 @@
       transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* Mode 1: Standalone Swap Module (換班區塊 - 只能操作換班模組) */
-    body.portal-swap #mainNavBar,
-    body.portal-swap #btnToggleEditMode,
-    body.portal-swap #btnSyncGoogleSheet,
-    body.portal-swap #btnUndo,
-    body.portal-swap #btnClearSchedule,
-    body.portal-swap #btnOpenDbModal,
-    body.portal-swap #btnPrintSchedule,
-    body.portal-swap #btnExportExcel,
-    body.portal-swap #btnToggleDailyAlerts,
-    body.portal-swap #violationSummaryBadge,
+    /* Mode 1: Standalone Swap Module (換班區塊 - 移除頂部 Header 釋放最大編輯區) */
+    body.portal-swap > header,
     body.portal-swap #swapUnarchivedSyncBanner,
     body.portal-swap #btnRelockSwapBaseline {
       display: none !important;
     }
-    body.portal-swap #headerMonthWrap {
-      background-color: #fffbeb !important;
-      border: 2px solid #f59e0b !important;
-      padding: 4px 10px !important;
-      font-size: 14px !important;
-      color: #92400e !important;
-      box-shadow: 0 2px 8px rgba(245, 158, 11, 0.2);
+    body.portal-swap main {
+      padding: 6px 10px !important;
+      gap: 6px !important;
     }
-    body.portal-swap #headerMonthLabel {
-      display: inline !important;
+    body.portal-swap #swapWorkspace {
+      gap: 8px !important;
+    }
+    body.portal-swap #swapScrollWrap {
+      max-height: calc(100vh - 215px) !important;
     }
 
     /* Mode 3: Read-Only Preview Mode (預覽班表 - 僅限原始班表、正式班表、列印與最大化預覽) */
@@ -1400,7 +1411,7 @@
           </button>
         </div>
         <!-- High-Visibility Swap Month Confirmation Banner -->
-        <div id="swapMonthBanner" class="bg-gradient-to-r from-amber-50 via-yellow-50 to-sky-50 rounded-2xl border-2 border-amber-400 shadow-sm px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div id="swapMonthBanner" class="bg-gradient-to-r from-amber-50 via-yellow-50 to-sky-50 rounded-2xl border-2 border-amber-400 shadow-sm px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2.5">
             <span class="px-2.5 py-1 rounded-xl bg-amber-500 text-white text-xs font-black tracking-wide shadow-xs">📅 目前換班月份</span>
             <span id="swapMonthBannerText" class="text-lg sm:text-2xl font-black text-slate-900 tracking-tight">2027 年 1 月</span>
@@ -1417,15 +1428,17 @@
         </div>
 
         <!-- Top Control Bar -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 flex flex-wrap items-center justify-between gap-2.5">
-          <div class="flex flex-wrap items-center gap-2.5">
-            <span id="swapBaselineBadge" class="px-2.5 py-1 rounded-xl bg-teal-50 text-teal-800 border border-teal-200 text-xs font-bold"></span>
-            <div class="inline-flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl border border-slate-200 text-xs">
-              <button type="button" data-swap-view="original" class="swap-view-btn px-3 py-1.5 rounded-xl font-semibold text-slate-600 transition">📋 原始班表</button>
-              <button type="button" data-swap-view="diff" class="swap-view-btn swap-zone-btn-pulse px-6 py-2.5 rounded-xl text-sm sm:text-base font-extrabold bg-sky-600 text-white border-2 border-sky-300 shadow-md transition">🔄 換班區</button>
-              <button type="button" data-swap-view="final" class="swap-view-btn px-3 py-1.5 rounded-xl font-semibold text-slate-600 transition">✅ 換班後預覽</button>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnSwapBackToPortal" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-xl text-sm font-extrabold transition flex items-center gap-1.5 shrink-0" title="返回入口網站首頁">
+              <span>🏠</span><span>入口首頁</span>
+            </button>
+            <div class="inline-flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl border border-slate-200">
+              <button type="button" data-swap-view="original" class="swap-view-btn px-5 py-2 rounded-xl text-sm sm:text-base font-extrabold text-slate-700 hover:text-slate-900 hover:bg-white border-2 border-transparent transition">📋 原始班表</button>
+              <button type="button" data-swap-view="diff" class="swap-view-btn swap-zone-btn-pulse px-6 py-2 rounded-xl text-sm sm:text-base font-extrabold bg-sky-600 text-white border-2 border-sky-300 shadow-md transition">🔄 換班區</button>
+              <button type="button" data-swap-view="final" class="swap-view-btn px-5 py-2 rounded-xl text-sm sm:text-base font-extrabold text-slate-700 hover:text-slate-900 hover:bg-white border-2 border-transparent transition">✅ 換班後預覽</button>
             </div>
-            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-semibold cursor-pointer select-none">
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-semibold cursor-pointer select-none">
               <input id="chkSwapOnlyChanged" type="checkbox" class="accent-sky-600 rounded" />
               <span>僅顯示有換班的人員</span>
             </label>
@@ -1488,13 +1501,22 @@
           <div class="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
             <div class="flex flex-wrap items-center gap-3">
               <span class="font-bold text-slate-800" id="swapGridTitle">換班對照總表</span>
-              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-white border-2 border-sky-600 inline-block"></span> 有換班異動 (藍框)</span>
+              <span id="swapLegendDiffItem" class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-white border-2 border-sky-600 inline-block"></span> 有換班異動 (藍框)</span>
+              <span id="swapLegendDotItem" class="hidden inline-flex items-center gap-1 font-semibold text-slate-700"><span class="inline-flex items-center gap-0.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#2563EB;"></span><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#DC2626;"></span><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#16A34A;"></span></span> 右下角同色圓點＝同組互換</span>
               <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-yellow-200 border border-amber-500 inline-block"></span> 控台標記</span>
-              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-white border-2 border-violet-500 inline-block"></span> 多人暫存變動中</span>
+              <span id="swapLegendMultiItem" class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-white border-2 border-violet-500 inline-block"></span> 多人暫存變動中</span>
             </div>
-            <div id="swapLocateBanner" class="hidden flex items-center gap-2">
-              <span id="swapLocateText" class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold"></span>
-              <button type="button" id="btnClearSwapLocate" class="px-2 py-0.5 bg-white hover:bg-slate-100 border border-slate-300 rounded text-slate-700 font-semibold">✕ 取消定位</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <div id="swapPickFocusBar" class="hidden flex flex-wrap items-center gap-1.5">
+                <span id="swapPickStatusPill" class="px-2 py-0.5 rounded-lg bg-teal-100 text-teal-900 border border-teal-300 font-bold"></span>
+                <button type="button" id="btnSwapFocusPickedNow" class="hidden px-2 py-0.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-bold transition">🔍 只顯示勾選者</button>
+                <button type="button" id="btnSwapAddMorePick" class="hidden px-2 py-0.5 bg-white hover:bg-teal-50 text-teal-800 border border-teal-300 rounded-lg font-bold transition">＋ 加選其他人</button>
+                <button type="button" id="btnSwapShowAllStaff" class="px-2.5 py-0.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg font-extrabold shadow-2xs transition">👥 顯示所有人員</button>
+              </div>
+              <div id="swapLocateBanner" class="hidden flex items-center gap-2">
+                <span id="swapLocateText" class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold"></span>
+                <button type="button" id="btnClearSwapLocate" class="px-2 py-0.5 bg-white hover:bg-slate-100 border border-slate-300 rounded text-slate-700 font-semibold">✕ 取消定位</button>
+              </div>
             </div>
           </div>
           <!-- Missing Control Desk Warning in Swap Mode -->
@@ -2258,6 +2280,8 @@
         viewMode: 'diff',       // 'original' | 'diff' | 'final'
         onlyChangedStaff: false,
         showLog: false,
+        checkedStaffIds: [],    // staff IDs checked in name column to focus swap view
+        focusCheckedStaff: false,
         mode: 'direct',         // 'direct' | 'range' | 'multi'
         rangeSel: null,         // { staffId, startDay, endDay }
         rangeAlignDate: true,
@@ -2471,6 +2495,8 @@
       state.swapUi.lastSwappedKeys = [];
       state.swapUi.rangeSel = null;
       state.swapUi.multiDraft = null;
+      state.swapUi.checkedStaffIds = [];
+      state.swapUi.focusCheckedStaff = false;
       state.notes = data.notes ?? DEFAULT_NOTES;
     }
 
@@ -6377,7 +6403,12 @@
               inlineStyle += `background-color:${holCellBg};`;
             }
           }
-          const dotHtml = (showDiff && isChanged) ? '<span class="official-swapped-dot"></span>' : '';
+          const offDots = (eff.cellDiffMap && eff.cellDiffMap[k] && eff.cellDiffMap[k].dots) ? eff.cellDiffMap[k].dots : [];
+          const dotHtml = (showDiff && isChanged)
+            ? (offDots.length > 0
+              ? `<span class="swap-pair-dots">${offDots.slice(-3).map(dt => `<span class="swap-pair-dot" style="background-color:${dt.color};"></span>`).join('')}</span>`
+              : '<span class="official-swapped-dot"></span>')
+            : '';
           const tip = isChanged
             ? `🔄 已換班：原「${origS || '空'}」→ 正式「${s || '空'}」${curTagId !== origTagId ? '（含控台異動）' : ''}`
             : (tagObj ? `🏷️ ${tagObj.name}` : '');
@@ -6450,14 +6481,41 @@
         || { id: 'ctrl', name: '控台', bg: '#FFFF00', text: '#000000', noBg: false };
     }
 
+    const SWAP_DOT_PALETTE = [
+      '#2563EB', // 藍
+      '#DC2626', // 紅
+      '#16A34A', // 綠
+      '#9333EA', // 紫
+      '#EA580C', // 橘
+      '#DB2777', // 桃紅
+      '#0891B2', // 青
+      '#CA8A04', // 琥珀
+      '#4F46E5', // 靛
+      '#059669', // 碧綠
+      '#E11D48', // 玫紅
+      '#7C2D12'  // 棕
+    ];
+
+    function getSwapRecordDotColor(rec, idx = 0) {
+      const n = (rec && typeof rec.seq === 'number' && rec.seq > 0) ? (rec.seq - 1) : idx;
+      return SWAP_DOT_PALETTE[Math.abs(n) % SWAP_DOT_PALETTE.length];
+    }
+
     function computeEffectiveSwapData(baseline, records) {
       const baseSched = (baseline && baseline.schedule) ? baseline.schedule : {};
       const baseTags = (baseline && baseline.cellTags) ? baseline.cellTags : {};
       const effSched = { ...baseSched };
       const effTags = { ...baseTags };
       const cellHistory = {};
+      const cellPairDots = {}; // cellKey -> [{ seq, color, partnersText, type }]
 
-      (records || []).forEach(rec => {
+      (records || []).forEach((rec, rIdx) => {
+        const dotColor = getSwapRecordDotColor(rec, rIdx);
+        const recStaffNames = [...new Set((rec.changes || []).map(c => {
+          const n = state.staff.find(x => x.id === c.staffId);
+          return n ? n.name : c.staffId;
+        }))];
+        const partnersText = recStaffNames.join(' ↔ ');
         (rec.changes || []).forEach(ch => {
           const k = cellKey(ch.staffId, ch.day);
           if (ch.toShift !== undefined) {
@@ -6472,6 +6530,8 @@
           cellHistory[k].push({
             seq: rec.seq,
             swapId: rec.id,
+            color: dotColor,
+            partnersText,
             fromShift: ch.fromShift !== undefined ? ch.fromShift : (effSched[k] || ''),
             toShift: ch.toShift !== undefined ? ch.toShift : (effSched[k] || ''),
             fromTag: ch.fromTag !== undefined ? ch.fromTag : '',
@@ -6479,6 +6539,10 @@
             note: rec.note || '',
             createdAt: rec.createdAt
           });
+          if (!cellPairDots[k]) cellPairDots[k] = [];
+          if (!cellPairDots[k].some(d => d.seq === rec.seq)) {
+            cellPairDots[k].push({ seq: rec.seq, color: dotColor, partnersText, type: rec.type || '' });
+          }
         });
       });
 
@@ -6502,6 +6566,7 @@
             finalShift,
             origTag,
             finalTag,
+            dots: cellPairDots[k] || [{ seq: 0, color: SWAP_DOT_PALETTE[0], partnersText: '', type: '' }],
             history: cellHistory[k] || []
           };
           const sepIdx = k.lastIndexOf('_');
@@ -6614,6 +6679,9 @@
       state.swapRecords.push(newRec);
       autoSyncOfficialFromSwap();
       state.swapUi.locateSwapId = null;
+      // Swap completed -> automatically clear checked staff focus & restore all staff rows
+      state.swapUi.checkedStaffIds = [];
+      state.swapUi.focusCheckedStaff = false;
       if (flashKeys.length > 0) triggerSwapCellFlash(flashKeys);
 
       // Zero-lag UI refresh: auto-saved to official schedule & defer storage/cloud push
@@ -7309,6 +7377,35 @@
       showToast(`↩️ 已還原上一筆資料 #${String(last.seq).padStart(2, '0')}（${last.type}，已自動更新正式班表）`);
     }
 
+    function updateSwapPickFocusUI() {
+      const bar = document.getElementById('swapPickFocusBar');
+      const pill = document.getElementById('swapPickStatusPill');
+      const btnFocus = document.getElementById('btnSwapFocusPickedNow');
+      const btnAddMore = document.getElementById('btnSwapAddMorePick');
+      if (!bar || !pill) return;
+
+      const ids = state.swapUi.checkedStaffIds || [];
+      const isFocused = !!state.swapUi.focusCheckedStaff && ids.length > 0;
+      if (ids.length === 0) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      const names = ids.map(id => {
+        const n = state.staff.find(x => x.id === id);
+        return n ? n.name : id;
+      });
+      if (isFocused) {
+        pill.textContent = `🎯 僅顯示已勾選 ${ids.length} 人（${names.join('、')}）`;
+        if (btnFocus) btnFocus.classList.add('hidden');
+        if (btnAddMore) btnAddMore.classList.remove('hidden');
+      } else {
+        pill.textContent = `☑️ 已勾選 ${ids.length} 人（${names.join('、')}）｜再勾選 1 人即自動隱藏其他人`;
+        if (btnFocus) btnFocus.classList.remove('hidden');
+        if (btnAddMore) btnAddMore.classList.add('hidden');
+      }
+    }
+
     function renderSwapGrid() {
       const table = document.getElementById('swapTable');
       const scrollWrap = document.getElementById('swapScrollWrap');
@@ -7366,11 +7463,30 @@
       };
       document.getElementById('swapGridTitle').textContent = titleMap[viewMode] || '';
 
+      // Update view-specific legend items (藍框 in diff vs 同色圓點 in final)
+      const legDiff = document.getElementById('swapLegendDiffItem');
+      const legDot = document.getElementById('swapLegendDotItem');
+      const legMulti = document.getElementById('swapLegendMultiItem');
+      if (legDiff) legDiff.classList.toggle('hidden', viewMode !== 'diff');
+      if (legDot) legDot.classList.toggle('hidden', viewMode !== 'final');
+      if (legMulti) legMulti.classList.toggle('hidden', viewMode !== 'diff');
+
+      // Sanitize checked staff IDs & update focus bar UI
+      const validIds = new Set(state.staff.map(n => n.id));
+      state.swapUi.checkedStaffIds = (state.swapUi.checkedStaffIds || []).filter(id => validIds.has(id));
+      if (state.swapUi.checkedStaffIds.length === 0) state.swapUi.focusCheckedStaff = false;
+      const pickedSet = new Set(state.swapUi.checkedStaffIds);
+      const isFocusPicked = !!state.swapUi.focusCheckedStaff && pickedSet.size > 0;
+      updateSwapPickFocusUI();
+
       const holColor = state.colors.holiday;
       const holCellBg = !holColor.noBg ? holColor.bg : '#F8CBAD';
-      const staffToRender = onlyChanged
-        ? state.staff.filter(n => eff.changedStaffIds.has(n.id) || stagedChangedStaff.has(n.id))
-        : state.staff;
+      let staffToRender = state.staff;
+      if (isFocusPicked) {
+        staffToRender = staffToRender.filter(n => pickedSet.has(n.id));
+      } else if (onlyChanged) {
+        staffToRender = staffToRender.filter(n => eff.changedStaffIds.has(n.id) || stagedChangedStaff.has(n.id));
+      }
       const canDragCells = isEditableView;
       const rangeSel = (isRange && isEditableView) ? state.swapUi.rangeSel : null;
 
@@ -7425,11 +7541,15 @@
             if (nameStyle.text) nameInlineStyle += `color:${nameStyle.text} !important;`;
           }
           const hasSwap = eff.changedStaffIds.has(nurse.id) || stagedChangedStaff.has(nurse.id);
+          const isPicked = pickedSet.has(nurse.id);
           const swapCrossHints = buildCrossMonthHintBadges(nurse.id, swapPrevCarryover[nurse.id], false);
-          html += `<tr data-swap-row-staff="${nurse.id}" class="${rowParity} ${dividerCls}">`;
+          html += `<tr data-swap-row-staff="${nurse.id}" class="${rowParity} ${dividerCls} ${isPicked ? 'swap-row-picked' : ''}">`;
           html += `<td style="${nameInlineStyle}" class="sticky-col ${swapCrossHints.active ? 'nurse-cross-warn-cell' : ''} px-1.5 py-0.5 font-bold whitespace-nowrap">
             <div class="flex items-center justify-between gap-1">
-              <span>${nurse.name}</span>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input type="checkbox" data-swap-pick-staff="${nurse.id}" ${isPicked ? 'checked' : ''} class="swap-staff-pick-chk w-3.5 h-3.5 accent-teal-600 cursor-pointer shrink-0 rounded" title="打勾以聚焦只顯示換班人員" />
+                <span>${nurse.name}</span>
+              </label>
               <div class="flex items-center gap-0.5">${swapCrossHints.html}${hasSwap ? '<span class="px-1 rounded bg-sky-100 text-sky-700 text-[9px] font-bold">已換</span>' : ''}</div>
             </div>
           </td>`;
@@ -7495,29 +7615,34 @@
                 <div class="text-[8.5px] font-bold text-violet-700">暫存</div>
                 <div class="text-[9px] font-extrabold text-violet-950">原:${prevBeforeDraft || '空'}</div>
               </div>`;
-            } else if (viewMode !== 'original' && hasAnyDiffFromOrig) {
+            } else if (viewMode === 'final' && hasAnyDiffFromOrig) {
+              // 換班後預覽：改以右下角同色圓點標示同組互換對象（不加藍框）
+              const dots = (diffInfo && Array.isArray(diffInfo.dots) && diffInfo.dots.length > 0)
+                ? diffInfo.dots.slice(-3)
+                : [{ seq: 0, color: SWAP_DOT_PALETTE[0], partnersText: '' }];
+              const dotsHtml = `<span class="swap-pair-dots">${dots.map(dt => `<span class="swap-pair-dot" style="background-color:${dt.color};"></span>`).join('')}</span>`;
+              innerHtml = `${curS}${dotsHtml}`;
+            } else if (viewMode === 'diff' && hasAnyDiffFromOrig) {
               // Outline border only; preserve the shift's normal background & text colors
               extraCls += isStagedMod ? ' swap-cell-staged' : ' swap-cell-changed';
-              if (viewMode === 'diff') {
-                const shiftChanged = origS !== curS;
-                const tagAdded = origTagId !== ctrlObj.id && curTagId === ctrlObj.id;
-                const tagRemoved = origTagId === ctrlObj.id && curTagId !== ctrlObj.id;
-                const tagBadgeHtml = tagAdded
-                  ? `<div class="text-[8px] font-extrabold text-amber-800 bg-yellow-200 rounded px-0.5 leading-tight">+控台</div>`
-                  : (tagRemoved ? `<div class="text-[8px] font-bold text-rose-600 line-through leading-tight">控台</div>` : '');
-                const curBoldCls = isBoldShift(curS) ? 'font-bold' : 'font-normal';
-                if (shiftChanged) {
-                  innerHtml = `<div class="leading-none py-0.5 pointer-events-none">
-                    <div class="text-[8.5px] line-through opacity-55 font-normal">${origS || '空'}</div>
-                    <div class="text-[10.5px] ${curBoldCls}">${curS || '空'}</div>
-                    ${tagBadgeHtml}
-                  </div>`;
-                } else {
-                  innerHtml = `<div class="leading-none py-0.5 pointer-events-none">
-                    <div class="text-[10px] ${curBoldCls}">${curS || '空'}</div>
-                    ${tagBadgeHtml}
-                  </div>`;
-                }
+              const shiftChanged = origS !== curS;
+              const tagAdded = origTagId !== ctrlObj.id && curTagId === ctrlObj.id;
+              const tagRemoved = origTagId === ctrlObj.id && curTagId !== ctrlObj.id;
+              const tagBadgeHtml = tagAdded
+                ? `<div class="text-[8px] font-extrabold text-amber-800 bg-yellow-200 rounded px-0.5 leading-tight">+控台</div>`
+                : (tagRemoved ? `<div class="text-[8px] font-bold text-rose-600 line-through leading-tight">控台</div>` : '');
+              const curBoldCls = isBoldShift(curS) ? 'font-bold' : 'font-normal';
+              if (shiftChanged) {
+                innerHtml = `<div class="leading-none py-0.5 pointer-events-none">
+                  <div class="text-[8.5px] line-through opacity-55 font-normal">${origS || '空'}</div>
+                  <div class="text-[10.5px] ${curBoldCls}">${curS || '空'}</div>
+                  ${tagBadgeHtml}
+                </div>`;
+              } else {
+                innerHtml = `<div class="leading-none py-0.5 pointer-events-none">
+                  <div class="text-[10px] ${curBoldCls}">${curS || '空'}</div>
+                  ${tagBadgeHtml}
+                </div>`;
               }
             } else if (isStagedMod) {
               extraCls += ' swap-cell-staged';
@@ -7536,8 +7661,10 @@
               tipLines.push('👆 點一下此格即可把原班從暫存框丟回');
             }
             if (dispTagObj) tipLines.push(`🏷️ ${dispTagObj.name}`);
-            if (diffInfo && diffInfo.origShift !== diffInfo.finalShift) {
-              tipLines.push(`🔄 ${diffInfo.origShift || '空'} → ${diffInfo.finalShift || '空'}`);
+            if (diffInfo && (diffInfo.origShift !== diffInfo.finalShift || diffInfo.origTag !== diffInfo.finalTag)) {
+              const pairNotes = (diffInfo.dots || []).filter(dt => dt.seq).map(dt => `#${String(dt.seq).padStart(2, '0')}${dt.partnersText ? ' ' + dt.partnersText : ''}`);
+              const pairTag = pairNotes.length > 0 ? ` [${pairNotes.join('、')}]` : '';
+              tipLines.push(`🔄 ${diffInfo.origShift || '空'} → ${diffInfo.finalShift || '空'}${pairTag}`);
             }
             if (vList) tipLines.push(`⚠️ ${vList.join('；')}`);
 
@@ -7788,6 +7915,29 @@
       const stagingZone = document.getElementById('swapStagingDropZone');
 
       if (swapTable) {
+        // Staff name checkbox toggle -> focus only checked staff for easy swap identification
+        swapTable.addEventListener('change', e => {
+          const chk = e.target.closest('.swap-staff-pick-chk');
+          if (!chk) return;
+          const sid = chk.dataset.swapPickStaff;
+          if (!sid) return;
+          const list = Array.isArray(state.swapUi.checkedStaffIds) ? [...state.swapUi.checkedStaffIds] : [];
+          if (chk.checked) {
+            if (!list.includes(sid)) list.push(sid);
+            state.swapUi.checkedStaffIds = list;
+            // In single-cell edit mode, 1 person triggers focus immediately; in swap modes, 2+ people auto-focus
+            if (state.swapUi.mode === 'edit' || list.length >= 2) {
+              state.swapUi.focusCheckedStaff = true;
+            }
+          } else {
+            state.swapUi.checkedStaffIds = list.filter(id => id !== sid);
+            if (state.swapUi.checkedStaffIds.length === 0) {
+              state.swapUi.focusCheckedStaff = false;
+            }
+          }
+          renderSwapGrid();
+        });
+
         // Crosshair ruler highlight for swap table
         swapTable.addEventListener('mouseover', e => {
           const cell = e.target.closest('.swap-grid-cell');
@@ -8141,10 +8291,11 @@
       const syncBanner = document.getElementById('swapUnarchivedSyncBanner');
       if (syncBanner) syncBanner.classList.toggle('hidden', !!state.isArchived);
 
-      const lockTime = new Date(state.swapBaseline.lockedAt).toLocaleString('zh-TW', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
-      document.getElementById('swapBaselineBadge').textContent = state.isArchived
-        ? `🔒 已封存同步 (${lockTime})`
-        : `🔄 即時同步原始班表`;
+      const baseBadgeEl = document.getElementById('swapBaselineBadge');
+      if (baseBadgeEl) {
+        const lockTime = new Date(state.swapBaseline.lockedAt).toLocaleString('zh-TW', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+        baseBadgeEl.textContent = state.isArchived ? `🔒 已封存同步 (${lockTime})` : `🔄 即時同步原始班表`;
+      }
       document.getElementById('chkSwapOnlyChanged').checked = !!state.swapUi.onlyChangedStaff;
       syncEditZoomModeUI();
 
@@ -8193,12 +8344,12 @@
         const active = v === state.swapUi.viewMode;
         if (v === 'diff') {
           btn.className = active
-            ? 'swap-view-btn swap-zone-btn-pulse px-6 py-2.5 rounded-xl text-sm sm:text-base font-extrabold bg-gradient-to-r from-sky-600 to-teal-600 text-white border-2 border-sky-300 shadow-md transition'
-            : 'swap-view-btn swap-zone-btn-attention px-6 py-2.5 rounded-xl text-sm sm:text-base font-extrabold bg-amber-50 hover:bg-sky-50 text-sky-800 border-2 border-orange-500 shadow-sm transition';
+            ? 'swap-view-btn swap-zone-btn-pulse px-6 py-2 rounded-xl text-sm sm:text-base font-extrabold bg-gradient-to-r from-sky-600 to-teal-600 text-white border-2 border-sky-300 shadow-md transition'
+            : 'swap-view-btn swap-zone-btn-attention px-6 py-2 rounded-xl text-sm sm:text-base font-extrabold bg-amber-50 hover:bg-sky-50 text-sky-800 border-2 border-orange-500 shadow-sm transition';
         } else {
           btn.className = active
-            ? 'swap-view-btn px-3 py-1.5 rounded-xl font-bold bg-slate-700 text-white shadow-2xs transition'
-            : 'swap-view-btn px-3 py-1.5 rounded-xl font-semibold text-slate-600 hover:text-slate-900 hover:bg-white transition';
+            ? 'swap-view-btn px-5 py-2 rounded-xl text-sm sm:text-base font-extrabold bg-slate-700 text-white border-2 border-slate-700 shadow-sm transition'
+            : 'swap-view-btn px-5 py-2 rounded-xl text-sm sm:text-base font-extrabold text-slate-700 hover:text-slate-900 hover:bg-white border-2 border-transparent transition';
         }
       });
       syncPortalSelectors();
@@ -10351,6 +10502,33 @@
       if (btnSched) btnSched.onclick = () => enterPortalMode('scheduler');
       if (btnPrev) btnPrev.onclick = () => enterPortalMode('preview');
       if (btnBack) btnBack.onclick = () => enterPortalMode('home');
+      const btnSwapBack = document.getElementById('btnSwapBackToPortal');
+      if (btnSwapBack) btnSwapBack.onclick = () => enterPortalMode('home');
+      const btnFocusNow = document.getElementById('btnSwapFocusPickedNow');
+      if (btnFocusNow) {
+        btnFocusNow.onclick = () => {
+          if ((state.swapUi.checkedStaffIds || []).length > 0) {
+            state.swapUi.focusCheckedStaff = true;
+            renderSwapGrid();
+          }
+        };
+      }
+      const btnAddMorePick = document.getElementById('btnSwapAddMorePick');
+      if (btnAddMorePick) {
+        btnAddMorePick.onclick = () => {
+          state.swapUi.focusCheckedStaff = false;
+          renderSwapGrid();
+          showToast('已暫時展開全部人員，請再勾選欲加入換班的同仁');
+        };
+      }
+      const btnShowAllStaff = document.getElementById('btnSwapShowAllStaff');
+      if (btnShowAllStaff) {
+        btnShowAllStaff.onclick = () => {
+          state.swapUi.checkedStaffIds = [];
+          state.swapUi.focusCheckedStaff = false;
+          renderSwapGrid();
+        };
+      }
       if (btnPCloud) btnPCloud.onclick = () => document.getElementById('btnOpenCloudModal')?.click();
     }
 
