@@ -923,8 +923,7 @@
           <div>
             <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">麻醉護理師排班入口</h1>
             <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
-              <span id="portalCloudStatusPill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">⏳ 連線 Firebase 中…</span>
-              <span id="portalUserRolePill" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold"></span>
+              <span id="portalCloudStatusPill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-semibold">⏳ 檢查資料庫連線…</span>
             </div>
           </div>
         </div>
@@ -942,7 +941,7 @@
           </div>
 
           <button type="button" id="btnPortalOpenCloud" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold shadow-2xs transition flex items-center gap-1">
-            <span>☁️</span><span id="portalCloudBtnText">雲端登入 / 權限</span>
+            <span>🔐</span><span id="portalCloudBtnText">管理員登入</span>
           </button>
         </div>
       </div>
@@ -955,9 +954,8 @@
         <!-- Card 1: 換班區塊 (Prominent pulsing border + clear month badge) -->
         <button type="button" id="btnPortalEnterSwap"
           class="portal-img-card portal-swap-card-pulse group bg-white rounded-3xl border-[3px] border-sky-400 p-7 sm:p-8 flex flex-col items-center justify-center gap-5 cursor-pointer transition-all hover:-translate-y-1.5 hover:shadow-2xl focus:outline-none">
-          <div class="w-full flex items-center justify-between gap-2">
+          <div class="w-full h-6 flex items-center justify-start">
             <span id="portalSwapMonthChip" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold">📅 2027年1月</span>
-            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">🔑 密碼進入</span>
           </div>
           <!-- Vector Illustration: Shift Swap -->
           <div class="portal-card-svg w-36 h-32 flex items-center justify-center">
@@ -1002,9 +1000,7 @@
         <!-- Card 2: 排班系統 -->
         <button type="button" id="btnPortalEnterScheduler"
           class="portal-img-card group bg-white rounded-3xl border-2 border-teal-200 hover:border-teal-500 p-7 sm:p-8 flex flex-col items-center justify-center gap-5 cursor-pointer shadow-sm transition-all hover:-translate-y-1.5 hover:shadow-xl focus:outline-none">
-          <div class="w-full flex items-center justify-end">
-            <span id="portalSchedulerAccessBadge" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold">🔒 管理員</span>
-          </div>
+          <div class="w-full h-6"></div>
           <!-- Vector Illustration: Duty Scheduler Grid -->
           <div class="portal-card-svg w-36 h-32 flex items-center justify-center">
             <svg viewBox="0 0 180 150" class="w-full h-full drop-shadow-sm" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -1046,9 +1042,7 @@
         <!-- Card 3: 預覽班表 -->
         <button type="button" id="btnPortalEnterPreview"
           class="portal-img-card group bg-white rounded-3xl border-2 border-amber-200 hover:border-amber-500 p-7 sm:p-8 flex flex-col items-center justify-center gap-5 cursor-pointer shadow-sm transition-all hover:-translate-y-1.5 hover:shadow-xl focus:outline-none">
-          <div class="w-full flex items-center justify-end">
-            <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-extrabold">🔑 密碼・唯讀</span>
-          </div>
+          <div class="w-full h-6"></div>
           <!-- Vector Illustration: Schedule Preview & Magnifier -->
           <div class="portal-card-svg w-36 h-32 flex items-center justify-center">
             <svg viewBox="0 0 180 150" class="w-full h-full drop-shadow-sm" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -1437,8 +1431,12 @@
             </label>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 text-xs">
-            <button type="button" id="btnUndoLastSwap" class="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-xl font-semibold transition disabled:opacity-40" title="快速撤銷最後一筆換班紀錄">
-              ↩️ 撤銷上一筆
+            <button type="button" id="btnUndoLastSwap" class="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-xl font-semibold transition disabled:opacity-40" title="快速還原最後一筆換班異動，並自動同步更新正式班表">
+              ↩️ 還原上一筆資料
+            </button>
+            <button type="button" id="btnToggleSwapLog" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl font-semibold transition flex items-center gap-1" title="顯示或隱藏換班 Log（異動明細）">
+              <span id="swapLogBtnLabel">📜 顯示 Log</span>
+              <span id="swapLogBtnCount" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold">0</span>
             </button>
             <button type="button" id="btnRelockSwapBaseline" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl font-semibold transition" title="以目前原始班表重新覆蓋換班基準">
               🔄 重設基準
@@ -1446,8 +1444,8 @@
             <button type="button" id="btnToggleExpandSwap" class="px-2.5 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 rounded-xl font-semibold transition">
               🔍 放大編輯
             </button>
-            <button type="button" id="btnSaveOfficialSchedule" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow-sm transition flex items-center gap-1">
-              <span>💾 儲存為正式班表</span>
+            <button type="button" id="btnSaveOfficialSchedule" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow-sm transition flex items-center gap-1" title="每次換班皆會自動儲存為正式班表；點擊亦可手動立即確認同步">
+              <span>✅ 已自動儲存正式班表</span>
               <span id="swapUnsavedBadge" class="hidden px-1.5 py-0.2 rounded-full bg-amber-300 text-slate-900 text-[10px]">未儲存</span>
             </button>
           </div>
@@ -1506,14 +1504,17 @@
           </div>
         </div>
 
-        <!-- Swap Ledger History Table -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-2.5">
+        <!-- Swap Log History Table (Hidden by default; toggled via Log button) -->
+        <div id="swapLedgerSection" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-sm font-bold text-slate-800">📝 換班單異動明細表（換班帳本）</h3>
-              <p class="text-[11px] text-slate-500">完整記錄每筆兩人／多人互換明細；點擊「👁️ 定位」可高亮對應格子，點擊「↩️ 整單撤銷」可將該筆換班所有相關人員一次還原。</p>
+              <h3 class="text-sm font-bold text-slate-800">📜 換班 Log（異動明細）</h3>
+              <p class="text-[11px] text-slate-500">換班移動後會自動儲存為正式班表；若有操作錯誤，可點擊「👁️ 定位」檢視或「↩️ 還原」將該筆換班還原並同步更新正式班表。</p>
             </div>
-            <span id="swapLedgerCountBadge" class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">共 0 筆換班單</span>
+            <div class="flex items-center gap-2">
+              <span id="swapLedgerCountBadge" class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">共 0 筆紀錄</span>
+              <button type="button" id="btnHideSwapLog" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-300 rounded-xl text-xs font-semibold transition">✕ 隱藏 Log</button>
+            </div>
           </div>
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
             <table class="w-full text-xs border-collapse">
@@ -1980,24 +1981,20 @@
           </div>
         </div>
 
-        <!-- Step 1: Built-in Firebase Connection Status -->
-        <div class="p-3 rounded-xl border border-sky-200 bg-sky-50/40 space-y-2">
+        <!-- Step 1: Built-in Firebase Connection Status (hidden per user request) -->
+        <div id="cloudBuiltInInfoBox" class="hidden p-3 rounded-xl border border-sky-200 bg-sky-50/40 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div class="font-bold text-sky-900">1️⃣ Firebase 雲端專案已內建連線</div>
-              <div class="text-[11px] text-slate-600 mt-0.5">專案 ID：<code class="px-1 py-0.5 rounded bg-white border border-sky-200 font-mono text-sky-800">anes-duty</code> ｜ 所有電腦開啟網址皆會自動連線同一個資料庫</div>
+              <div class="font-bold text-sky-900">Firebase 雲端專案已內建連線</div>
+              <div class="text-[11px] text-slate-600 mt-0.5">專案 ID：<code class="px-1 py-0.5 rounded bg-white border border-sky-200 font-mono text-sky-800">anes-duty</code></div>
             </div>
             <button type="button" id="btnCopyFirestoreRules" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl font-semibold">📋 複製 Firestore 安全規則</button>
           </div>
-          <div class="text-[11px] text-slate-500 space-y-0.5">
-            <div>• <strong>免 Google 密碼模式（換班／預覽）</strong>：需於 Firebase Console → Authentication → 登入方式 → 啟用 <strong>「匿名 (Anonymous)」</strong>，並發布新版 Firestore 規則。</div>
-            <div>• <strong>Google 網域授權</strong>：若登入出現網域錯誤，請於 Authentication → Settings → 已授權網域新增 <code>yax504.github.io</code>。</div>
-          </div>
         </div>
 
-        <!-- Step 2: Sync Local <-> Cloud -->
+        <!-- Step 1: Sync Local <-> Cloud -->
         <div id="cloudMigrationBox" class="hidden p-3 rounded-xl border border-emerald-200 bg-emerald-50/40 space-y-2">
-          <div class="font-bold text-emerald-900">2️⃣ 本機資料 ⇄ 雲端資料庫同步</div>
+          <div class="font-bold text-emerald-900">1️⃣ 本機資料 ⇄ 雲端資料庫同步</div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="btnPushLocalToCloud" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold">⬆️ 將目前本機全部資料上傳至雲端</button>
             <button type="button" id="btnPullCloudNow" class="px-3 py-1.5 bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl font-semibold">⬇️ 立即從雲端重新載入</button>
@@ -2005,10 +2002,10 @@
           <div class="text-[11px] text-emerald-800">💡 首次搬家請先在原電腦匯入或開啟既有資料，再按「上傳至雲端」；之後其他電腦只要登入即可自動即時同步！</div>
         </div>
 
-        <!-- Step 3: RBAC User Management (Admin only) -->
+        <!-- Step 2: RBAC User Management (Admin only) -->
         <div id="cloudUsersAdminBox" class="hidden p-3 rounded-xl border border-amber-200 bg-amber-50/40 space-y-2">
           <div class="flex items-center justify-between">
-            <div class="font-bold text-amber-900">3️⃣ 使用者權限管理（僅限 admin 管理員）</div>
+            <div class="font-bold text-amber-900">2️⃣ 使用者權限管理（僅限 admin 管理員）</div>
             <button type="button" id="btnReloadCloudUsers" class="px-2 py-0.5 bg-white hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-lg font-semibold">🔄 重新整理名單</button>
           </div>
           <div id="cloudUsersTableWrap" class="overflow-x-auto border border-amber-200 rounded-xl bg-white"></div>
@@ -2260,6 +2257,7 @@
       swapUi: {
         viewMode: 'diff',       // 'original' | 'diff' | 'final'
         onlyChangedStaff: false,
+        showLog: false,
         mode: 'direct',         // 'direct' | 'range' | 'multi'
         rangeSel: null,         // { staffId, startDay, endDay }
         rangeAlignDate: true,
@@ -6202,6 +6200,15 @@
       }
     }
 
+    function autoSyncOfficialFromSwap() {
+      if (!state.swapBaseline) return;
+      const eff = computeEffectiveSwapData(state.swapBaseline, state.swapRecords || []);
+      state.officialSchedule = JSON.parse(JSON.stringify(eff.schedule));
+      state.officialCellTags = JSON.parse(JSON.stringify(eff.cellTags));
+      state.officialSavedAt = Date.now();
+      state.officialDirty = false;
+    }
+
     function saveOfficialFromSwap() {
       if (!state.swapBaseline) {
         showToast('請先封存原始班表');
@@ -6605,11 +6612,11 @@
       };
 
       state.swapRecords.push(newRec);
-      state.officialDirty = true;
+      autoSyncOfficialFromSwap();
       state.swapUi.locateSwapId = null;
       if (flashKeys.length > 0) triggerSwapCellFlash(flashKeys);
 
-      // Zero-lag UI refresh: update swap tab immediately, defer storage write, skip hidden stats tab!
+      // Zero-lag UI refresh: auto-saved to official schedule & defer storage/cloud push
       updateSwapTabBadge();
       updateOfficialTabVisibility();
       renderSwapGrid();
@@ -6645,7 +6652,7 @@
       if (rec) {
         const srcN = state.staff.find(n => n.id === srcStaffId);
         const tgtN = state.staff.find(n => n.id === tgtStaffId);
-        showToast(`⇄ 已交換 #${String(rec.seq).padStart(2, '0')}：${srcN ? srcN.name : ''}(${srcShift || '空'}) ↔ ${tgtN ? tgtN.name : ''}(${tgtShift || '空'})`);
+        showToast(`⇄ 已交換並自動儲存正式班表 #${String(rec.seq).padStart(2, '0')}：${srcN ? srcN.name : ''}(${srcShift || '空'}) ↔ ${tgtN ? tgtN.name : ''}(${tgtShift || '空'})`);
       }
     }
 
@@ -6696,7 +6703,7 @@
         : `${state.month}/${sStart}~${sEnd} ↔ ${state.month}/${tStart}~${tEnd}`;
       const rec = commitCustomSwapChanges(changes, `整段互換 (${len}天)`, `${srcN ? srcN.name : ''} ↔ ${tgtN ? tgtN.name : ''} (${dateDesc})`, flashKeys);
       if (rec) {
-        showToast(`↔️ 整段交換完成 #${String(rec.seq).padStart(2, '0')}：${srcN ? srcN.name : ''} ↔ ${tgtN ? tgtN.name : ''}（${dateDesc}）`);
+        showToast(`↔️ 整段交換完成並自動儲存正式班表 #${String(rec.seq).padStart(2, '0')}：${srcN ? srcN.name : ''} ↔ ${tgtN ? tgtN.name : ''}（${dateDesc}）`);
       }
     }
 
@@ -7258,21 +7265,21 @@
       const rec = state.swapRecords.find(r => r.id === swapId);
       if (!rec) return;
       const seqLabel = '#' + String(rec.seq).padStart(2, '0');
-      showModal(`↩️ 確認撤銷換班單 ${seqLabel}`, `
+      showModal(`↩️ 確認從 Log 還原 ${seqLabel}`, `
         <div class="space-y-2 text-xs">
           <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">
-            確定要整單撤銷 <strong>換班單 ${seqLabel}（${rec.type}）</strong> 嗎？<br>
-            此筆換班涉及的 <strong>${rec.changes.length} 個班格</strong> 將會自動依原始基準與其餘換班單重新計算並還原。
+            確定要還原 <strong>Log ${seqLabel}（${rec.type}）</strong> 嗎？<br>
+            此筆異動涉及的 <strong>${rec.changes.length} 個班格</strong> 將自動還原並同步更新正式班表。
           </div>
         </div>
       `, [
         { text: '取消', className: 'px-3.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-semibold', onClick: closeModal },
         {
-          text: `↩️ 確認撤銷 ${seqLabel}`,
+          text: `↩️ 確認還原 ${seqLabel}`,
           className: 'px-4 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold',
           onClick: () => {
             state.swapRecords = state.swapRecords.filter(r => r.id !== swapId);
-            state.officialDirty = true;
+            autoSyncOfficialFromSwap();
             if (state.swapUi.locateSwapId === swapId) state.swapUi.locateSwapId = null;
             state.swapUi.multiDraft = null;
             scheduleSaveState();
@@ -7280,7 +7287,7 @@
             updateOfficialTabVisibility();
             renderSwapTab();
             closeModal();
-            showToast(`↩️ 已整單撤銷換班單 ${seqLabel}`);
+            showToast(`↩️ 已從 Log 還原 ${seqLabel}（已自動更新正式班表）`);
           }
         }
       ]);
@@ -7289,7 +7296,7 @@
     function undoLastSwapOrderQuick() {
       if (!state.swapRecords || state.swapRecords.length === 0) return;
       const last = state.swapRecords.pop();
-      state.officialDirty = true;
+      autoSyncOfficialFromSwap();
       state.swapUi.multiDraft = null;
       if (state.swapUi.locateSwapId === last.id) state.swapUi.locateSwapId = null;
       const keys = (last.changes || []).map(c => cellKey(c.staffId, c.day));
@@ -7299,7 +7306,7 @@
       updateOfficialTabVisibility();
       renderSwapGrid();
       renderSwapLedger();
-      showToast(`↩️ 已快速撤銷上一筆換班單 #${String(last.seq).padStart(2, '0')}（${last.type}）`);
+      showToast(`↩️ 已還原上一筆資料 #${String(last.seq).padStart(2, '0')}（${last.type}，已自動更新正式班表）`);
     }
 
     function renderSwapGrid() {
@@ -7938,19 +7945,44 @@
       });
     }
 
+    function updateSwapLogVisibility() {
+      const sec = document.getElementById('swapLedgerSection');
+      const btn = document.getElementById('btnToggleSwapLog');
+      const lbl = document.getElementById('swapLogBtnLabel');
+      const cntEl = document.getElementById('swapLogBtnCount');
+      const show = !!(state.swapUi && state.swapUi.showLog);
+      const cnt = (state.swapRecords || []).length;
+      if (sec) sec.classList.toggle('hidden', !show);
+      if (lbl) lbl.textContent = show ? '📜 隱藏 Log' : '📜 顯示 Log';
+      if (cntEl) {
+        cntEl.textContent = cnt;
+        cntEl.className = show
+          ? 'px-1.5 py-0.2 rounded-full bg-white/25 text-white text-[10px] font-bold'
+          : (cnt > 0
+            ? 'px-1.5 py-0.2 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold'
+            : 'px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold');
+      }
+      if (btn) {
+        btn.className = show
+          ? 'px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white border border-indigo-600 rounded-xl font-bold shadow-2xs transition flex items-center gap-1'
+          : 'px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl font-semibold transition flex items-center gap-1';
+      }
+    }
+
     function renderSwapLedger() {
       const tbody = document.getElementById('swapLedgerBody');
       const cntBadge = document.getElementById('swapLedgerCountBadge');
-      if (!tbody) return;
       const recs = state.swapRecords || [];
-      const ctrlObj = getCtrlTagObj();
-      cntBadge.textContent = `共 ${recs.length} 筆換班單`;
-
       const undoBtn = document.getElementById('btnUndoLastSwap');
       if (undoBtn) undoBtn.disabled = recs.length === 0;
+      updateSwapLogVisibility();
+
+      if (!tbody) return;
+      const ctrlObj = getCtrlTagObj();
+      if (cntBadge) cntBadge.textContent = `共 ${recs.length} 筆紀錄`;
 
       if (recs.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-400">尚未建立任何換班單；請直接拖拉上方班表格子進行交換，或切換至「📦 多人互換（暫存小方框）」。</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-400">目前尚無換班 Log 紀錄；拖拉上方班表格子交換後將自動儲存並寫入此處。</td></tr>';
         return;
       }
 
@@ -7988,7 +8020,7 @@
             <td class="p-2 border-r text-slate-600">${rec.note || '<span class="text-slate-300">-</span>'}</td>
             <td class="p-2 text-center whitespace-nowrap">
               <button type="button" data-loc-swap="${rec.id}" class="px-2 py-1 rounded-lg ${isLoc ? 'bg-amber-500 text-white' : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300'} font-semibold mr-1 transition">👁️ 定位</button>
-              <button type="button" data-rev-swap="${rec.id}" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold transition">↩️ 撤銷</button>
+              <button type="button" data-rev-swap="${rec.id}" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold transition">↩️ 還原</button>
             </td>
           </tr>`;
       }).join('');
@@ -8148,10 +8180,10 @@
           hintText.innerHTML = '已開啟「<strong>📦 暫存小方框</strong>」：將班別拖入方框，<strong>右鍵拆掉 a/b/c 加班線或控台</strong>後再拖拉給任意同仁（支援 <strong>8Fa</strong> 等組合）。';
         } else if (mode === 'edit') {
           modeBar.className = 'bg-amber-50/90 rounded-2xl border-2 border-amber-300 shadow-sm px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs';
-          hintText.innerHTML = '已開啟「<strong>✏️ 單格編修／新增</strong>」：直接<strong>點擊班表任一格</strong>即可新增、修改班別或設定控台，變更將自動記錄於換班帳本。';
+          hintText.innerHTML = '已開啟「<strong>✏️ 單格編修／新增</strong>」：直接<strong>點擊班表任一格</strong>即可新增、修改班別或設定控台，變更將自動儲存至正式班表並記錄於 Log。';
         } else {
           modeBar.className = 'bg-teal-50/80 rounded-2xl border-2 border-teal-200 shadow-sm px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs';
-          hintText.innerHTML = '按住班表任一格<strong>直接拖拉到另一格</strong>即可立即交換，最後按「💾 儲存為正式班表」。';
+          hintText.innerHTML = '按住班表任一格<strong>直接拖拉到另一格</strong>即可立即交換並<strong>自動儲存為正式班表</strong>（若有錯誤可開啟「📜 Log」還原）。';
         }
       }
       updateSwapRangeControlsUI();
@@ -9669,6 +9701,23 @@
       document.getElementById('btnRelockSwapBaseline').onclick = () => lockSwapBaseline(true);
       document.getElementById('btnSaveOfficialSchedule').onclick = saveOfficialFromSwap;
       document.getElementById('btnUndoLastSwap').onclick = undoLastSwapOrderQuick;
+      const btnToggleLog = document.getElementById('btnToggleSwapLog');
+      if (btnToggleLog) {
+        btnToggleLog.onclick = () => {
+          state.swapUi.showLog = !state.swapUi.showLog;
+          updateSwapLogVisibility();
+          if (state.swapUi.showLog) {
+            document.getElementById('swapLedgerSection')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        };
+      }
+      const btnHideLog = document.getElementById('btnHideSwapLog');
+      if (btnHideLog) {
+        btnHideLog.onclick = () => {
+          state.swapUi.showLog = false;
+          updateSwapLogVisibility();
+        };
+      }
       document.getElementById('btnSwapModeDirect').onclick = () => {
         state.swapUi.mode = 'direct';
         state.swapUi.rangeSel = null;
@@ -10457,6 +10506,7 @@ service cloud.firestore {
       role: 'locked', // 'locked' | 'passcode' | 'pending' | 'viewer' | 'staff' | 'scheduler' | 'admin'
       passcodeUnlocked: false,
       isVerifyingPasscode: false,
+      dbError: null,
       unsubSettings: null,
       unsubMonth: null,
       activeMonthKey: '',
@@ -10535,51 +10585,29 @@ service cloud.firestore {
       const btnLbl = el('cloudBtnLabel');
       const pCloudBtn = el('portalCloudBtnText');
       const pStatusPill = el('portalCloudStatusPill');
-      const pRolePill = el('portalUserRolePill');
-      const pSchedBadge = el('portalSchedulerAccessBadge');
 
-      let labelText = cloud.enabled ? 'Google 登入 / 權限' : '雲端連線 / 權限';
+      let labelText = cloud.enabled ? '管理員登入' : '雲端連線 / 權限';
       if (isGoogle) {
         labelText = `${cloud.user.displayName || '已登入'} (${cloud.role})`;
       } else if (isPasscode) {
         labelText = '密碼模式 (已解鎖)';
       }
       if (btnLbl) btnLbl.textContent = labelText;
-      if (pCloudBtn) pCloudBtn.textContent = isPasscode ? 'Google 管理員登入' : labelText;
+      if (pCloudBtn) pCloudBtn.textContent = isGoogle ? `${cloud.user.displayName || '管理員'} (${cloud.role})` : '管理員登入';
 
       if (pStatusPill) {
-        if (!cloud.enabled) {
-          pStatusPill.textContent = '💻 本機離線模式';
-          pStatusPill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-semibold';
-        } else if (isGoogle) {
-          pStatusPill.textContent = '🟢 Firebase 雲端即時同步中';
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          pStatusPill.textContent = '🔴 網路離線（無法連線資料庫）';
+          pStatusPill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-semibold';
+        } else if (cloud.dbError) {
+          pStatusPill.textContent = `🔴 資料庫異常：${cloud.dbError}`;
+          pStatusPill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-semibold';
+        } else if (cloud.enabled) {
+          pStatusPill.textContent = '🟢 雲端即時同步中';
           pStatusPill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold';
-        } else if (isPasscode) {
-          pStatusPill.textContent = '🔑 密碼解鎖・雲端即時同步中';
-          pStatusPill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200 font-semibold';
         } else {
-          pStatusPill.textContent = '🟡 Firebase 已連線（換班／預覽免 Google 登入）';
-          pStatusPill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold';
-        }
-      }
-      if (pRolePill) {
-        if (cloud.enabled && isGoogle) {
-          pRolePill.textContent = `👤 ${ROLE_LABELS[cloud.role] || cloud.role}`;
-          pRolePill.classList.remove('hidden');
-        } else if (cloud.enabled && isPasscode) {
-          pRolePill.textContent = '🔓 換班 / 預覽已解鎖';
-          pRolePill.classList.remove('hidden');
-        } else {
-          pRolePill.classList.add('hidden');
-        }
-      }
-      if (pSchedBadge) {
-        if (canEdit) {
-          pSchedBadge.textContent = '✅ 管理員';
-          pSchedBadge.className = 'px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold';
-        } else {
-          pSchedBadge.textContent = '🔒 限管理員';
-          pSchedBadge.className = 'px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-extrabold';
+          pStatusPill.textContent = '🔴 資料庫未連線';
+          pStatusPill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-semibold';
         }
       }
 
@@ -10676,6 +10704,7 @@ service cloud.firestore {
 
       // 1. Settings listener
       cloud.unsubSettings = onSnapshot(doc(cloud.db, 'settings', 'global'), snap => {
+        if (cloud.dbError) { cloud.dbError = null; applyRoleUI(); }
         cloud.settingsLoaded = true;
         if (!snap.exists()) {
           setBadge('☁️ 雲端已連線（待上傳設定）', 'bg-amber-50 text-amber-800 border-amber-300');
@@ -10709,6 +10738,8 @@ service cloud.firestore {
           handlePasscodeRevoked();
           return;
         }
+        cloud.dbError = (err && err.code) ? err.code : '連線或權限錯誤';
+        applyRoleUI();
         setBadge('⚠️ 權限或連線異常', 'bg-rose-50 text-rose-700 border-rose-300');
       });
 
@@ -10723,6 +10754,7 @@ service cloud.firestore {
       cloud.activeMonthKey = mKey;
 
       cloud.unsubMonth = onSnapshot(doc(cloud.db, 'months', mKey), snap => {
+        if (cloud.dbError) { cloud.dbError = null; applyRoleUI(); }
         cloud.monthLoadedKeys.add(mKey);
         if (!snap.exists()) {
           setBadge('☁️ 已即時同步', 'bg-emerald-50 text-emerald-700 border-emerald-300');
@@ -10746,7 +10778,10 @@ service cloud.firestore {
         console.warn('Month snapshot err:', err);
         if (err && err.code === 'permission-denied' && cloud.role === 'passcode') {
           handlePasscodeRevoked();
+          return;
         }
+        cloud.dbError = (err && err.code) ? err.code : '月班表同步錯誤';
+        applyRoleUI();
       });
     }
 
@@ -10795,12 +10830,15 @@ service cloud.firestore {
           updatedBy: actorName
         }, { merge: true });
 
+        if (cloud.dbError) { cloud.dbError = null; applyRoleUI(); }
         setBadge(cloud.role === 'passcode' ? '🔑 密碼模式已同步' : '☁️ 已即時同步', 'bg-emerald-50 text-emerald-700 border-emerald-300');
         if (showMsg && typeof showToast === 'function') {
           showToast(`☁️ 已同步 ${mKey} 班表至 Firebase 雲端`);
         }
       } catch (err) {
         console.error('Cloud push error:', err);
+        cloud.dbError = (err && err.code) ? err.code : '寫入失敗';
+        applyRoleUI();
         setBadge('⚠️ 上傳失敗', 'bg-rose-50 text-rose-700 border-rose-300');
         if (typeof showToast === 'function') {
           if (err && err.code === 'permission-denied' && cloud.role === 'passcode') {
@@ -11026,6 +11064,9 @@ service cloud.firestore {
         });
       } catch (err) {
         console.error('Firebase init error:', err);
+        cloud.enabled = false;
+        cloud.dbError = err.message || '初始化失敗';
+        applyRoleUI();
         setBadge('⚠️ 雲端設定錯誤', 'bg-rose-50 text-rose-700 border-rose-300');
         showToast('⚠️ Firebase 初始化失敗：' + err.message);
       }
@@ -11253,6 +11294,14 @@ service cloud.firestore {
         el('cloudPasscodeOverlay')?.classList.add('hidden');
         if (overlay) overlay.classList.remove('hidden');
       };
+
+      window.addEventListener('online', () => {
+        if (cloud.dbError === '網路已離線') cloud.dbError = null;
+        applyRoleUI();
+      });
+      window.addEventListener('offline', () => {
+        applyRoleUI();
+      });
 
       const savedCfg = getSavedConfig();
       if (savedCfg) {
