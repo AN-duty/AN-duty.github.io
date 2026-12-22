@@ -754,22 +754,256 @@
         display: block !important;
       }
     }
+    /* =========================================================
+       PORTAL HOME & 3-MODE SCOPING (HOME / SWAP / SCHEDULER / PREVIEW)
+       ========================================================= */
+    body.portal-home > header,
+    body.portal-home > main {
+      display: none !important;
+    }
+    body:not(.portal-home) #portalHomeView {
+      display: none !important;
+    }
+
+    /* Mode 1: Standalone Swap Module (換班區塊 - 只能操作換班模組) */
+    body.portal-swap #mainNavBar,
+    body.portal-swap #btnToggleEditMode,
+    body.portal-swap #btnSyncGoogleSheet,
+    body.portal-swap #btnUndo,
+    body.portal-swap #btnClearSchedule,
+    body.portal-swap #btnOpenDbModal,
+    body.portal-swap #btnPrintSchedule,
+    body.portal-swap #btnExportExcel,
+    body.portal-swap #btnToggleDailyAlerts,
+    body.portal-swap #violationSummaryBadge,
+    body.portal-swap #swapUnarchivedSyncBanner,
+    body.portal-swap #btnRelockSwapBaseline {
+      display: none !important;
+    }
+
+    /* Mode 3: Read-Only Preview Mode (預覽班表 - 僅限原始班表與正式班表，其餘功能全部停用) */
+    body.portal-preview #btnToggleEditMode,
+    body.portal-preview #btnSyncGoogleSheet,
+    body.portal-preview #btnUndo,
+    body.portal-preview #btnClearSchedule,
+    body.portal-preview #btnOpenCloudModal,
+    body.portal-preview #btnOpenDbModal,
+    body.portal-preview #btnPrintSchedule,
+    body.portal-preview #btnExportExcel,
+    body.portal-preview #btnToggleDailyAlerts,
+    body.portal-preview #violationSummaryBadge,
+    body.portal-preview #dbStatusBadge,
+    body.portal-preview #mainNavBar [data-tab="swap"],
+    body.portal-preview #mainNavBar [data-tab="stats"],
+    body.portal-preview #mainNavBar [data-tab="staff"],
+    body.portal-preview #mainNavBar [data-tab="settings"],
+    body.portal-preview #mainNavBar [data-tab="colors"],
+    body.portal-preview #scheduleToolbarBox,
+    body.portal-preview #printSheetRoot .edit-subbar .no-print,
+    body.portal-preview #origTopLeftSwitch,
+    body.portal-preview #codeLegendHeaderBar,
+    body.portal-preview #ctrlWarningBanner,
+    body.portal-preview .cross-warn-badge,
+    body.portal-preview #officialPrintSheetRoot .no-print {
+      display: none !important;
+    }
+    body.portal-preview #navTabOfficial {
+      display: inline-flex !important;
+    }
+    body.portal-preview .schedule-cell,
+    body.portal-preview .day-header-btn,
+    body.portal-preview #dayEventsBanner button {
+      cursor: default !important;
+    }
+    body.portal-preview #swapDeadlineInput,
+    body.portal-preview #sheetNotesInput,
+    body.portal-preview .grid-hr-input {
+      pointer-events: none !important;
+      background-color: transparent !important;
+      border-color: transparent !important;
+    }
   </style>
   <style id="dynamicPrintPageStyle"></style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col portal-home">
+
+  <!-- =========================================================
+       PORTAL LANDING WEBSITE (入口網站首頁)
+       ========================================================= -->
+  <div id="portalHomeView" class="min-h-screen flex flex-col bg-gradient-to-br from-slate-100 via-sky-50/40 to-teal-50/50">
+    <!-- Portal Top Bar -->
+    <div class="bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white font-extrabold flex items-center justify-center shadow-sm text-lg shrink-0">
+            麻
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">麻醉護理師排班與換班入口網站</h1>
+            <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+              <span id="portalCloudStatusPill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-semibold">💻 本機離線模式</span>
+              <span id="portalUserRolePill" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800">
+            <span class="text-slate-500 font-semibold">月份：</span>
+            <select id="portalYearSelect" class="bg-transparent focus:outline-none cursor-pointer"></select>
+            <span>年</span>
+            <select id="portalMonthSelect" class="bg-transparent focus:outline-none cursor-pointer"></select>
+            <span>月</span>
+          </div>
+          <button type="button" id="btnPortalOpenCloud" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold shadow-2xs transition flex items-center gap-1">
+            <span>☁️</span><span id="portalCloudBtnText">雲端連線 / 權限</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Portal Main Body -->
+    <div class="flex-1 max-w-6xl w-full mx-auto px-4 py-8 sm:py-12 flex flex-col justify-center gap-8">
+      <!-- Hero Title & Live Month Summary -->
+      <div class="text-center space-y-3 max-w-2xl mx-auto">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-xs font-bold">
+          <span>🏥</span>
+          <span id="portalLiveSummaryText">載入當月班表狀態中…</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">請選擇要進入的功能區塊</h2>
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+          系統已依使用情境分流：<strong>換班區塊</strong>開放所有人操作獨立換班模組；<strong>排班系統</strong>提供完整排班管理功能；<strong>預覽班表</strong>僅供唯讀檢視原始班表與正式班表。
+        </p>
+      </div>
+
+      <!-- Three Main Portal Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Card 1: Shift Swap Module -->
+        <div class="group bg-white rounded-3xl border-2 border-sky-200 hover:border-sky-400 shadow-sm hover:shadow-xl transition-all p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-teal-500 text-white text-2xl flex items-center justify-center shadow-md">
+                🔄
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">
+                🔓 任何人皆可操作
+              </span>
+            </div>
+            <div>
+              <h3 class="text-lg font-extrabold text-slate-900">換班區塊</h3>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                專為同仁與換班作業打造的<strong>獨立換班模組</strong>，不會誤觸排班設定或其他分頁，並支援多電腦即時同步。
+              </p>
+            </div>
+            <ul class="space-y-1.5 text-xs text-slate-600">
+              <li class="flex items-center gap-2"><span class="text-sky-600 font-bold">✓</span> 僅導入獨立換班模組，畫面簡潔單純</li>
+              <li class="flex items-center gap-2"><span class="text-sky-600 font-bold">✓</span> 單格拖拉、整段互換、多人暫存拆組</li>
+              <li class="flex items-center gap-2"><span class="text-sky-600 font-bold">✓</span> 支援單格編修／新增班別與即時換班帳本</li>
+              <li class="flex items-center gap-2"><span class="text-sky-600 font-bold">✓</span> 支援一鍵撤銷與儲存更新正式班表</li>
+            </ul>
+          </div>
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <button type="button" id="btnPortalEnterSwap" class="w-full py-2.5 px-4 bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-700 hover:to-teal-700 text-white rounded-xl text-sm font-extrabold shadow-sm transition flex items-center justify-center gap-1.5">
+              <span>進入換班模組</span><span>→</span>
+            </button>
+            <button type="button" data-copy-portal-link="swap" class="w-full py-1.5 px-3 bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl text-[11px] font-semibold transition">
+              🔗 複製「換班區塊」專屬連結
+            </button>
+          </div>
+        </div>
+
+        <!-- Card 2: Full Scheduling System -->
+        <div class="group bg-white rounded-3xl border-2 border-teal-200 hover:border-teal-500 shadow-sm hover:shadow-xl transition-all p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white text-2xl flex items-center justify-center shadow-md">
+                📋
+              </div>
+              <span id="portalSchedulerAccessBadge" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold">
+                ⚙️ 完整排班系統
+              </span>
+            </div>
+            <div>
+              <h3 class="text-lg font-extrabold text-slate-900">排班系統</h3>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                導入<strong>完整原版麻醉護理師輔助排班系統</strong>，供排班主責人員進行排班、封存與系統管理。
+              </p>
+            </div>
+            <ul class="space-y-1.5 text-xs text-slate-600">
+              <li class="flex items-center gap-2"><span class="text-teal-600 font-bold">✓</span> 原始班表排班、快速刷班、拉框與鍵盤輸入</li>
+              <li class="flex items-center gap-2"><span class="text-teal-600 font-bold">✓</span> 同步 Google 預假表、跨月連上檢核與封存</li>
+              <li class="flex items-center gap-2"><span class="text-teal-600 font-bold">✓</span> 班別假別統計圖表、人員名單與人力需求設定</li>
+              <li class="flex items-center gap-2"><span class="text-teal-600 font-bold">✓</span> A4 單頁滿版列印、Excel 匯出與版本快照</li>
+            </ul>
+          </div>
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <button type="button" id="btnPortalEnterScheduler" class="w-full py-2.5 px-4 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white rounded-xl text-sm font-extrabold shadow-sm transition flex items-center justify-center gap-1.5">
+              <span>進入排班系統</span><span>→</span>
+            </button>
+            <button type="button" data-copy-portal-link="scheduler" class="w-full py-1.5 px-3 bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl text-[11px] font-semibold transition">
+              🔗 複製「排班系統」專屬連結
+            </button>
+          </div>
+        </div>
+
+        <!-- Card 3: Read-Only Schedule Preview -->
+        <div class="group bg-white rounded-3xl border-2 border-slate-200 hover:border-amber-400 shadow-sm hover:shadow-xl transition-all p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white text-2xl flex items-center justify-center shadow-md">
+                👀
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-extrabold">
+                🔒 唯讀預覽專用
+              </span>
+            </div>
+            <div>
+              <h3 class="text-lg font-extrabold text-slate-900">預覽班表</h3>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                純粹檢視<strong>原始班表</strong>與<strong>正式班表</strong>，其餘所有編輯、換班、統計、匯出與設定功能皆已鎖定停用。
+              </p>
+            </div>
+            <ul class="space-y-1.5 text-xs text-slate-600">
+              <li class="flex items-center gap-2"><span class="text-amber-600 font-bold">✓</span> 自由切換月份檢視「原始班表」與「正式班表」</li>
+              <li class="flex items-center gap-2"><span class="text-amber-600 font-bold">✓</span> 完整顯示班別配色、代碼功用對照表與備註</li>
+              <li class="flex items-center gap-2"><span class="text-amber-600 font-bold">✓</span> 完全鎖定儲存格與工具列，防止誤觸修改</li>
+              <li class="flex items-center gap-2"><span class="text-amber-600 font-bold">✓</span> 適合公開查詢、科內公告螢幕或手機檢視</li>
+            </ul>
+          </div>
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <button type="button" id="btnPortalEnterPreview" class="w-full py-2.5 px-4 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-xl text-sm font-extrabold shadow-sm transition flex items-center justify-center gap-1.5">
+              <span>預覽班表</span><span>→</span>
+            </button>
+            <button type="button" data-copy-portal-link="preview" class="w-full py-1.5 px-3 bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl text-[11px] font-semibold transition">
+              🔗 複製「預覽班表」專屬連結
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Info -->
+      <div class="text-center text-[11px] text-slate-400 space-y-1">
+        <div>💡 支援專屬網址直連：加上 <code>?mode=swap</code>、<code>?mode=scheduler</code> 或 <code>?mode=preview</code> 可直接開啟對應模組。</div>
+        <div>☁️ 搭配 Firebase 雲端連線後，多台電腦可即時同步排班、換班與最新正式班表。</div>
+      </div>
+    </div>
+  </div>
 
   <!-- TOP APPLICATION HEADER -->
   <header class="bg-white border-b border-slate-200 shadow-2xs sticky top-0 z-40">
     <div class="max-w-[1920px] mx-auto px-3 py-2 flex flex-wrap items-center justify-between gap-2">
       <!-- Brand & Month Selector -->
       <div class="flex flex-wrap items-center gap-2.5">
+        <button type="button" id="btnBackToPortal" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold transition flex items-center gap-1 shrink-0" title="返回入口網站首頁">
+          <span>🏠</span><span class="hidden sm:inline">入口首頁</span>
+        </button>
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white font-extrabold flex items-center justify-center shadow-sm text-base shrink-0">
           麻
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-slate-900">麻醉護理師輔助排班系統</h1>
+            <h1 id="headerMainTitle" class="text-sm sm:text-base font-extrabold tracking-tight text-slate-900">麻醉護理師輔助排班系統</h1>
+            <span id="portalModeBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold"></span>
             <span id="editModeIndicator" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 text-[10px] font-extrabold">🌙 編輯模式中</span>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 text-[11px] mt-0.5">
@@ -1114,6 +1348,9 @@
               </button>
               <button type="button" id="btnSwapModeMulti" class="px-3 py-1 rounded-lg font-semibold text-slate-600 hover:text-violet-800 transition">
                 📦 多人互換（暫存小方框）
+              </button>
+              <button type="button" id="btnSwapModeEdit" class="px-3 py-1 rounded-lg font-semibold text-slate-600 hover:text-amber-800 transition" title="點擊任一格直接新增或修改班別，並自動寫入換班帳本">
+                ✏️ 單格編修／新增
               </button>
             </div>
             <span id="swapModeHintText" class="text-teal-900">
@@ -1930,6 +2167,7 @@
       detailStatsConfig: JSON.parse(JSON.stringify(DEFAULT_DETAIL_STATS_CONFIG)),
       showDetailStats: false,
       showDailyAlertPanel: false, // Hidden by default so warnings never shift grid cells
+      portalMode: 'home',       // 'home' | 'swap' | 'scheduler' | 'preview'
       editMode: false,          // Enlarged editing mode (original colors preserved)
       editModeUltra: false,     // Ultra-wide full-grid sub-mode (hides top toolbar)
       mode: 'click',            // 'click' | 'brush' | 'select' | 'type'
@@ -2350,7 +2588,15 @@
       showToast('↩️ 已復原上一步操作');
     }
 
+    function isPreviewMode() {
+      return state.portalMode === 'preview';
+    }
+
     function ensureNotArchived(silent = false) {
+      if (isPreviewMode()) {
+        if (!silent) showToast('👀 預覽模式僅供檢視原始班表與正式班表，無法編輯');
+        return false;
+      }
       if (state.isArchived) {
         if (!silent) showToast('🔒 本月班表已封存無法修改，請先取消勾選「封存班表」');
         return false;
@@ -3795,8 +4041,8 @@
     }
 
     function renderScheduleGrid() {
-      // Auto-sync original schedule edits into swap baseline when unarchived
-      if (!state.isArchived) {
+      // Auto-sync original schedule edits into swap baseline when unarchived (skip in preview mode)
+      if (!state.isArchived && !isPreviewMode()) {
         syncOriginalToSwapZone({ updateOfficial: false });
       }
       activeInlineEditor = null;
@@ -3825,11 +4071,11 @@
       document.getElementById('sheetTitlePrefix').textContent = `${state.year}年${state.month}月原始班表`;
       const deadInp = document.getElementById('swapDeadlineInput');
       deadInp.value = state.swapDeadline;
-      deadInp.disabled = !!state.isArchived;
+      deadInp.disabled = !!state.isArchived || isPreviewMode();
 
       const notesInp = document.getElementById('sheetNotesInput');
       notesInp.value = state.notes;
-      notesInp.disabled = !!state.isArchived;
+      notesInp.disabled = !!state.isArchived || isPreviewMode();
 
       document.getElementById('quickToggleHolWorkChk').checked = !!state.showHolidayWorkStat;
       document.getElementById('quickToggleOtStatsChk').checked = !!state.showOvertimeStats;
@@ -4077,7 +4323,7 @@
           html += `<td class="col-extra-stat px-0.5 text-center font-bold ${otCCnt > 0 ? 'text-amber-800 bg-amber-50/50' : 'text-slate-300'}">${otCCnt || ''}${otCCnt ? eTag : ''}</td>`;
         }
         html += `<td class="px-1 text-right bg-slate-50/60">
-          <input type="number" step="0.01" value="${nurse.cumHours}" data-hr-idx="${rIdx}" ${state.isArchived ? 'disabled' : ''}
+          <input type="number" step="0.01" value="${nurse.cumHours}" data-hr-idx="${rIdx}" ${(state.isArchived || isPreviewMode()) ? 'disabled' : ''}
             class="grid-hr-input w-14 text-right bg-transparent text-[11px] font-mono focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-500 rounded px-0.5 disabled:opacity-60" />
         </td>`;
         html += '</tr>';
@@ -4160,12 +4406,30 @@
       updateBoxSelectionVisuals();
       updateTypeEditBar();
       updateSwapTabBadge();
-      saveStateToStorage();
+      if (!isPreviewMode()) {
+        saveStateToStorage();
+      }
+      updatePortalHomeSummary();
     }
 
     function attachGridEvents() {
       const table = document.getElementById('scheduleTable');
       if (!table) return;
+      if (isPreviewMode()) {
+        table.querySelectorAll('.nurse-name-cell').forEach(td => {
+          const sid = td.dataset.nurseHover;
+          td.addEventListener('mouseenter', e => {
+            const nurse = state.staff.find(n => n.id === sid);
+            if (nurse) showNurseTooltip(e, nurse);
+          });
+          td.addEventListener('mousemove', e => {
+            const tip = document.getElementById('nurseTooltip');
+            if (!tip.classList.contains('hidden')) positionNurseTooltip(e);
+          });
+          td.addEventListener('mouseleave', hideNurseTooltip);
+        });
+        return;
+      }
 
       // Editable cumulative hours input
       table.querySelectorAll('.grid-hr-input').forEach(inp => {
@@ -5720,6 +5984,11 @@
     };
 
     function switchActiveTab(tab) {
+      if (state.portalMode === 'swap' && tab !== 'swap') {
+        tab = 'swap';
+      } else if (state.portalMode === 'preview' && tab !== 'schedule' && tab !== 'official') {
+        tab = 'schedule';
+      }
       document.querySelectorAll('.nav-tab-btn').forEach(b => {
         const active = b.dataset.tab === tab;
         const isOffBtn = b.dataset.tab === 'official';
@@ -5758,7 +6027,7 @@
     }
 
     function updateOfficialTabVisibility() {
-      const unlocked = !!state.isArchived || !!state.officialSchedule;
+      const unlocked = isPreviewMode() || !!state.isArchived || !!state.officialSchedule;
       const navOff = document.getElementById('navTabOfficial');
       const quickSw = document.getElementById('origTopLeftSwitch');
       const unsavedDot = document.getElementById('officialUnsavedDot');
@@ -5855,8 +6124,10 @@
       if (state.officialSavedAt) {
         const ts = new Date(state.officialSavedAt).toLocaleString('zh-TW', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
         savedEl.textContent = `✅ 正式版儲存時間：${ts}`;
-      } else {
+      } else if (state.isArchived) {
         savedEl.textContent = '✅ 同步自封存原始班表';
+      } else {
+        savedEl.textContent = 'ℹ️ 本月尚未定稿（目前顯示最新換班／原始班表預覽）';
       }
 
       const holColor = state.colors.holiday;
@@ -7417,6 +7688,12 @@
           const shift = cell.dataset.swapShift || '';
           const mode = state.swapUi.mode || 'direct';
 
+          // Single-cell Edit/Add mode inside Swap module
+          if (mode === 'edit') {
+            openSwapCellEditModal(sid, day);
+            return;
+          }
+
           // Multi-person mode: clicking a staged-empty cell immediately returns its original shift from staging box
           if (mode === 'multi' && cell.dataset.swapStagedEmpty === '1') {
             returnStagedCellToOriginal(sid, day);
@@ -7609,6 +7886,87 @@
       });
     }
 
+    function openSwapCellEditModal(staffId, day) {
+      if (!state.swapBaseline) return;
+      const nurse = state.staff.find(n => n.id === staffId);
+      const eff = computeEffectiveSwapData(state.swapBaseline, state.swapRecords);
+      const k = cellKey(staffId, day);
+      const curShift = eff.schedule[k] || '';
+      const curTag = eff.cellTags[k] || '';
+      const ctrlObj = getCtrlTagObj();
+      const isCtrl = curTag === ctrlObj.id;
+      const allOpts = [...ALL_SHIFTS, ...((state.brushConfig && state.brushConfig.customShifts) || [])];
+
+      const gridHtml = allOpts.map(s => {
+        const st = getShiftColorStyle(s, s === 'OFF(紅)');
+        const styleAttr = st && !st.noBg
+          ? `background-color:${st.bg};color:${st.text};`
+          : `background-color:#ffffff;color:${st ? st.text : '#0f172a'};`;
+        return `<button type="button" data-swap-pick="${s}" style="${styleAttr}"
+          class="swap-pick-btn py-1.5 px-1 rounded-lg border border-slate-300 text-xs font-bold hover:brightness-95 transition">${s}</button>`;
+      }).join('');
+
+      showModal(`✏️ 換班區單格編修／新增：${nurse ? nurse.name : ''} (${state.month}/${day})`, `
+        <div class="space-y-3 text-xs">
+          <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
+            目前班別：<strong>${curShift || '（空白）'}</strong>${isCtrl ? ' ＋ 🏷️控台' : ''}。點選下方班別或自訂輸入後，將自動登記於換班帳本中。
+          </div>
+          <div class="grid grid-cols-5 sm:grid-cols-7 gap-1.5">${gridHtml}</div>
+          <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200">
+            <input id="swapEditCustomShift" type="text" value="${curShift}" placeholder="輸入自訂班別代碼（留空則清空）" class="flex-1 min-w-[140px] px-2.5 py-1.5 border border-slate-300 rounded-xl font-bold" />
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-yellow-100 border border-amber-400 text-slate-900 font-bold cursor-pointer">
+              <input id="swapEditCtrlChk" type="checkbox" ${isCtrl ? 'checked' : ''} class="accent-amber-600" />
+              <span>🏷️ 控台</span>
+            </label>
+          </div>
+          <input id="swapEditNoteInp" type="text" placeholder="備註（選填，例：補排、臨時調整）" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-xl" />
+        </div>
+      `, [
+        {
+          text: '🧹 清空此格',
+          className: 'px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-semibold',
+          onClick: () => {
+            const note = (document.getElementById('swapEditNoteInp')?.value || '').trim();
+            commitCustomSwapChanges([{ staffId, day, fromShift: curShift, toShift: '', fromTag: curTag, toTag: '' }], '單格清空', note, [k]);
+            closeModal();
+          }
+        },
+        { text: '取消', onClick: closeModal },
+        {
+          text: '✅ 套用變更',
+          className: 'px-4 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold',
+          onClick: () => {
+            let newVal = (document.getElementById('swapEditCustomShift')?.value || '').trim();
+            let wantCtrl = !!document.getElementById('swapEditCtrlChk')?.checked;
+            if (newVal === 'OFF(紅)') newVal = 'OFF';
+            const ctrlM = newVal.match(/^(.+?)\(控\)$/);
+            if (ctrlM) { newVal = ctrlM[1].trim(); wantCtrl = true; }
+            const newTag = wantCtrl ? ctrlObj.id : '';
+            const note = (document.getElementById('swapEditNoteInp')?.value || '').trim();
+            const rec = commitCustomSwapChanges([{ staffId, day, fromShift: curShift, toShift: newVal, fromTag: curTag, toTag: newTag }], '單格編修', note, [k]);
+            closeModal();
+            if (rec) showToast(`✏️ 已更新 ${nurse ? nurse.name : ''} (${state.month}/${day})：${curShift || '空'} → ${newVal || '空'}`);
+          }
+        }
+      ]);
+
+      document.querySelectorAll('.swap-pick-btn').forEach(btn => {
+        btn.onclick = () => {
+          let val = btn.dataset.swapPick;
+          let wantCtrl = !!document.getElementById('swapEditCtrlChk')?.checked;
+          if (val === 'OFF(紅)') val = 'OFF';
+          const ctrlM = val.match(/^(.+?)\(控\)$/);
+          if (ctrlM) { val = ctrlM[1].trim(); wantCtrl = true; }
+          else if (LEAVE_SHIFTS.includes(val)) { wantCtrl = false; }
+          const newTag = wantCtrl ? ctrlObj.id : '';
+          const note = (document.getElementById('swapEditNoteInp')?.value || '').trim();
+          const rec = commitCustomSwapChanges([{ staffId, day, fromShift: curShift, toShift: val, fromTag: curTag, toTag: newTag }], '單格編修', note, [k]);
+          closeModal();
+          if (rec) showToast(`✏️ 已更新 ${nurse ? nurse.name : ''} (${state.month}/${day})：${curShift || '空'} → ${val || '空'}`);
+        };
+      });
+    }
+
     function renderSwapTab() {
       updateSwapTabBadge();
       updateOfficialTabVisibility();
@@ -7635,11 +7993,12 @@
       document.getElementById('chkSwapOnlyChanged').checked = !!state.swapUi.onlyChangedStaff;
       syncEditZoomModeUI();
 
-      // Sync 3-mode UI (direct / range / multi)
+      // Sync 4-mode UI (direct / range / multi / edit)
       const mode = state.swapUi.mode || 'direct';
       const btnDirect = document.getElementById('btnSwapModeDirect');
       const btnRange = document.getElementById('btnSwapModeRange');
       const btnMulti = document.getElementById('btnSwapModeMulti');
+      const btnEdit = document.getElementById('btnSwapModeEdit');
       const modeBar = document.getElementById('swapModeBar');
       const hintText = document.getElementById('swapModeHintText');
       if (btnDirect && btnRange && btnMulti && modeBar && hintText) {
@@ -7652,6 +8011,11 @@
         btnMulti.className = mode === 'multi'
           ? 'px-3 py-1 rounded-lg font-bold bg-violet-600 text-white transition'
           : 'px-3 py-1 rounded-lg font-semibold text-slate-600 hover:text-violet-800 transition';
+        if (btnEdit) {
+          btnEdit.className = mode === 'edit'
+            ? 'px-3 py-1 rounded-lg font-bold bg-amber-500 text-white transition'
+            : 'px-3 py-1 rounded-lg font-semibold text-slate-600 hover:text-amber-800 transition';
+        }
 
         if (mode === 'range') {
           modeBar.className = 'bg-indigo-50/90 rounded-2xl border-2 border-indigo-300 shadow-sm px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs';
@@ -7659,6 +8023,9 @@
         } else if (mode === 'multi') {
           modeBar.className = 'bg-violet-50/90 rounded-2xl border-2 border-violet-300 shadow-sm px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs';
           hintText.innerHTML = '已開啟「<strong>📦 暫存小方框</strong>」：將班別拖入方框，<strong>右鍵拆掉 a/b/c 加班線或控台</strong>後再拖拉給任意同仁（支援 <strong>8Fa</strong> 等組合）。';
+        } else if (mode === 'edit') {
+          modeBar.className = 'bg-amber-50/90 rounded-2xl border-2 border-amber-300 shadow-sm px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs';
+          hintText.innerHTML = '已開啟「<strong>✏️ 單格編修／新增</strong>」：直接<strong>點擊班表任一格</strong>即可新增、修改班別或設定控台，變更將自動記錄於換班帳本。';
         } else {
           modeBar.className = 'bg-teal-50/80 rounded-2xl border-2 border-teal-200 shadow-sm px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs';
           hintText.innerHTML = '按住班表任一格<strong>直接拖拉到另一格</strong>即可立即交換，最後按「💾 儲存為正式班表」。';
@@ -9171,6 +9538,16 @@
         ensureMultiDraft();
         renderSwapTab();
       };
+      const btnSwapEdit = document.getElementById('btnSwapModeEdit');
+      if (btnSwapEdit) {
+        btnSwapEdit.onclick = () => {
+          state.swapUi.mode = 'edit';
+          state.swapUi.rangeSel = null;
+          if (state.swapUi.viewMode !== 'diff') state.swapUi.viewMode = 'diff';
+          closeSwapTokenContextMenu();
+          renderSwapTab();
+        };
+      }
       document.getElementById('chkSwapRangeAlignDate').onchange = e => {
         state.swapUi.rangeAlignDate = e.target.checked;
       };
@@ -9599,11 +9976,169 @@
       });
     }
 
+    // =========================================================================
+    // SECTION 11: PORTAL NAVIGATION CONTROLLER (HOME / SWAP / SCHEDULER / PREVIEW)
+    // =========================================================================
+    function syncPortalSelectors() {
+      const pY = document.getElementById('portalYearSelect');
+      const pM = document.getElementById('portalMonthSelect');
+      const mY = document.getElementById('yearSelect');
+      const mM = document.getElementById('monthSelect');
+      if (pY && mY) {
+        if (pY.options.length === 0) pY.innerHTML = mY.innerHTML;
+        pY.value = String(state.year);
+      }
+      if (pM && mM) {
+        if (pM.options.length === 0) pM.innerHTML = mM.innerHTML;
+        pM.value = String(state.month);
+      }
+    }
+
+    function updatePortalHomeSummary() {
+      syncPortalSelectors();
+      const elSum = document.getElementById('portalLiveSummaryText');
+      if (!elSum) return;
+      const recCnt = (state.swapRecords || []).length;
+      const archTxt = state.isArchived ? '原始班表已封存' : '原始班表排班中';
+      const offTxt = state.officialSavedAt ? '已有正式班表' : '尚未定稿正式班表';
+      elSum.textContent = `${state.year}年${state.month}月 ｜ 團隊 ${state.staff.length} 人 ｜ ${archTxt} ｜ 換班單 ${recCnt} 筆 ｜ ${offTxt}`;
+    }
+
+    function enterPortalMode(mode, { updateUrl = true } = {}) {
+      const valid = ['home', 'swap', 'scheduler', 'preview'];
+      if (!valid.includes(mode)) mode = 'home';
+
+      // RBAC gate when Firebase Cloud is active
+      if (mode === 'scheduler' && typeof window.canEnterSchedulerMode === 'function') {
+        const check = window.canEnterSchedulerMode();
+        if (!check.allowed) {
+          if (check.needLogin && typeof window.promptCloudLogin === 'function') {
+            window.promptCloudLogin('排班系統需先登入管理員／排班者帳號');
+          } else {
+            showToast(check.reason || '🔒 「排班系統」僅限管理員 (admin) 或協助排班者 (scheduler) 使用');
+          }
+          return;
+        }
+      }
+      if ((mode === 'swap' || mode === 'preview') && typeof window.canEnterGeneralCloudMode === 'function') {
+        const check = window.canEnterGeneralCloudMode();
+        if (!check.allowed && check.needLogin && typeof window.promptCloudLogin === 'function') {
+          window.promptCloudLogin('雲端同步已啟用，請先登入 Google 帳號後進入');
+          return;
+        }
+      }
+
+      // Clean up any open popovers/overlays/edit-mode before switching
+      document.getElementById('shiftPopover')?.classList.add('hidden');
+      document.getElementById('cellContextMenu')?.classList.add('hidden');
+      document.getElementById('dailyAlertPanel')?.classList.add('hidden');
+      state.showDailyAlertPanel = false;
+      if (state.editMode) {
+        state.editMode = false;
+        syncEditZoomModeUI();
+      }
+
+      state.portalMode = mode;
+      document.body.classList.remove('portal-home', 'portal-swap', 'portal-scheduler', 'portal-preview');
+      document.body.classList.add('portal-' + mode);
+
+      const titleEl = document.getElementById('headerMainTitle');
+      const badgeEl = document.getElementById('portalModeBadge');
+      if (titleEl && badgeEl) {
+        if (mode === 'swap') {
+          titleEl.textContent = '麻醉護理師換班系統';
+          badgeEl.textContent = '🔄 獨立換班模組（開放操作）';
+          badgeEl.className = 'px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-300 text-[10px] font-extrabold';
+        } else if (mode === 'preview') {
+          titleEl.textContent = '麻醉護理師班表預覽';
+          badgeEl.textContent = '👀 唯讀預覽（僅原始／正式班表）';
+          badgeEl.className = 'px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold';
+        } else {
+          titleEl.textContent = '麻醉護理師輔助排班系統';
+          badgeEl.className = 'hidden';
+        }
+      }
+
+      if (updateUrl && window.history && window.history.replaceState) {
+        try {
+          const url = new URL(window.location.href);
+          if (mode === 'home') url.searchParams.delete('mode');
+          else url.searchParams.set('mode', mode);
+          window.history.replaceState({}, '', url.toString());
+        } catch (_) {}
+      }
+
+      if (mode === 'home') {
+        const box = document.getElementById('swapStagingFloatBox');
+        if (box) box.classList.add('hidden');
+        closeSwapTokenContextMenu();
+        updatePortalHomeSummary();
+      } else if (mode === 'swap') {
+        switchActiveTab('swap');
+      } else if (mode === 'preview') {
+        updateOfficialTabVisibility();
+        // Default preview to Official Schedule if archived/saved, otherwise Original Schedule
+        const initPreviewTab = (state.officialSchedule || state.isArchived) ? 'official' : 'schedule';
+        renderScheduleGrid();
+        renderOfficialTab();
+        switchActiveTab(initPreviewTab);
+      } else {
+        // Full original scheduler system
+        renderStaffTable();
+        renderSettingsTab();
+        renderColorsTab();
+        updateModeButtons();
+        renderBrushBar();
+        renderScheduleGrid();
+        switchActiveTab('schedule');
+      }
+    }
+    window.enterPortalMode = enterPortalMode;
+    window.updatePortalHomeSummary = updatePortalHomeSummary;
+
+    function bindPortalEvents() {
+      const pY = document.getElementById('portalYearSelect');
+      const pM = document.getElementById('portalMonthSelect');
+      if (pY) pY.onchange = () => switchMonth(parseInt(pY.value, 10), state.month);
+      if (pM) pM.onchange = () => switchMonth(state.year, parseInt(pM.value, 10));
+
+      const btnSwap = document.getElementById('btnPortalEnterSwap');
+      const btnSched = document.getElementById('btnPortalEnterScheduler');
+      const btnPrev = document.getElementById('btnPortalEnterPreview');
+      const btnBack = document.getElementById('btnBackToPortal');
+      const btnPCloud = document.getElementById('btnPortalOpenCloud');
+
+      if (btnSwap) btnSwap.onclick = () => enterPortalMode('swap');
+      if (btnSched) btnSched.onclick = () => enterPortalMode('scheduler');
+      if (btnPrev) btnPrev.onclick = () => enterPortalMode('preview');
+      if (btnBack) btnBack.onclick = () => enterPortalMode('home');
+      if (btnPCloud) btnPCloud.onclick = () => document.getElementById('btnOpenCloudModal')?.click();
+
+      document.querySelectorAll('[data-copy-portal-link]').forEach(btn => {
+        btn.onclick = async () => {
+          const m = btn.dataset.copyPortalLink;
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.set('mode', m);
+            await navigator.clipboard.writeText(url.toString());
+            const names = { swap: '換班區塊', scheduler: '排班系統', preview: '預覽班表' };
+            showToast(`🔗 已複製「${names[m] || m}」專屬連結！`);
+          } catch (_) {
+            showToast(`請分享目前網址並加上 ?mode=${m}`);
+          }
+        };
+      });
+    }
+
+    // Keep portal selectors synced whenever year/month switches
+    const _origSwitchMonthRef = typeof switchMonth === 'function' ? switchMonth : null;
+
     // Boot Application
     window.addEventListener('DOMContentLoaded', async () => {
       loadDatabaseFromStorage();
       initSelectors();
       bindEvents();
+      bindPortalEvents();
       if (!dbStore.schedules[monthDocId(state.year, state.month)]) {
         await applyGovHolidaysForCurrentMonth(false);
       }
@@ -9614,6 +10149,16 @@
       updateModeButtons();
       renderBrushBar();
       renderScheduleGrid();
+      updatePortalHomeSummary();
+
+      // Check URL ?mode=swap|scheduler|preview or #swap|#scheduler|#preview
+      let startMode = 'home';
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const qm = (params.get('mode') || window.location.hash.replace('#', '') || '').toLowerCase();
+        if (['swap', 'scheduler', 'preview'].includes(qm)) startMode = qm;
+      } catch (_) {}
+      enterPortalMode(startMode, { updateUrl: false });
     });
   </script>
 
@@ -9647,25 +10192,32 @@ service cloud.firestore {
     }
     function isAdmin() { return hasRole(['admin']); }
     function isScheduler() { return hasRole(['admin', 'scheduler']); }
-    function isApproved() { return hasRole(['admin', 'scheduler', 'staff', 'viewer']); }
 
+    // 1. 使用者權限表
     match /users/{uid} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
       allow create: if isSignedIn() && request.auth.uid == uid && request.resource.data.role == 'pending';
       allow update, delete: if isAdmin();
     }
+
+    // 2. 全域設定（所有人登入可讀以顯示班表配色與名單；僅 admin / scheduler 可寫）
     match /settings/{docId} {
-      allow read: if isApproved();
+      allow read: if isSignedIn();
       allow write: if isAdmin() || (isScheduler() && docId != 'security');
     }
+
+    // 3. 每月班表（開放所有登入者進入「預覽班表」與「換班區塊」同步操作；
+    //    建立、刪除與解除封存僅限 admin / scheduler）
     match /months/{monthId} {
-      allow read: if isApproved();
+      allow read: if isSignedIn();
       allow create: if isScheduler();
       allow update: if isAdmin() || (
-        isScheduler() && !(resource.data.isArchived == true && request.resource.data.isArchived == false)
+        isSignedIn() && !(resource.data.isArchived == true && request.resource.data.isArchived == false)
       );
       allow delete: if isAdmin();
     }
+
+    // 4. 歷史版本快照
     match /snapshots/{snapId} {
       allow read, create: if isScheduler();
       allow delete: if isAdmin();
@@ -9736,10 +10288,45 @@ service cloud.firestore {
       const canEdit = ['local', 'admin', 'scheduler'].includes(cloud.role);
       const isAdmin = cloud.role === 'admin';
       const btnLbl = el('cloudBtnLabel');
-      if (btnLbl) {
-        btnLbl.textContent = cloud.user
-          ? `${cloud.user.displayName || '已登入'} (${cloud.role})`
-          : (cloud.enabled ? '雲端登入' : '雲端連線 / 權限');
+      const pCloudBtn = el('portalCloudBtnText');
+      const pStatusPill = el('portalCloudStatusPill');
+      const pRolePill = el('portalUserRolePill');
+      const pSchedBadge = el('portalSchedulerAccessBadge');
+
+      const labelText = cloud.user
+        ? `${cloud.user.displayName || '已登入'} (${cloud.role})`
+        : (cloud.enabled ? '雲端登入' : '雲端連線 / 權限');
+      if (btnLbl) btnLbl.textContent = labelText;
+      if (pCloudBtn) pCloudBtn.textContent = labelText;
+
+      if (pStatusPill) {
+        if (!cloud.enabled) {
+          pStatusPill.textContent = '💻 本機離線模式';
+          pStatusPill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-semibold';
+        } else if (cloud.user) {
+          pStatusPill.textContent = '🟢 Firebase 雲端即時同步中';
+          pStatusPill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold';
+        } else {
+          pStatusPill.textContent = '🟡 Firebase 已連線（尚未登入）';
+          pStatusPill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold';
+        }
+      }
+      if (pRolePill) {
+        if (cloud.enabled && cloud.user) {
+          pRolePill.textContent = `👤 ${ROLE_LABELS[cloud.role] || cloud.role}`;
+          pRolePill.classList.remove('hidden');
+        } else {
+          pRolePill.classList.add('hidden');
+        }
+      }
+      if (pSchedBadge) {
+        if (!cloud.enabled || canEdit) {
+          pSchedBadge.textContent = cloud.enabled ? '✅ 排班管理員權限' : '⚙️ 完整排班系統';
+          pSchedBadge.className = 'px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold';
+        } else {
+          pSchedBadge.textContent = '🔒 僅限 admin / scheduler';
+          pSchedBadge.className = 'px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-extrabold';
+        }
       }
 
       const migBox = el('cloudMigrationBox');
@@ -9791,13 +10378,14 @@ service cloud.firestore {
         if (typeof renderScheduleGrid === 'function') renderScheduleGrid();
         if (typeof renderOfficialTab === 'function') renderOfficialTab();
         if (typeof renderSwapTab === 'function') renderSwapTab();
+        if (typeof updatePortalHomeSummary === 'function') updatePortalHomeSummary();
       } catch (err) {
         console.warn('Cloud UI refresh warning:', err);
       }
     }
 
     function attachRealtimeListeners() {
-      if (!cloud.db || !cloud.user || !['admin', 'scheduler', 'staff', 'viewer'].includes(cloud.role)) return;
+      if (!cloud.db || !cloud.user) return;
       detachListeners();
 
       // 1. Settings listener
@@ -9834,7 +10422,7 @@ service cloud.firestore {
     }
 
     function subscribeActiveMonth() {
-      if (!cloud.db || !cloud.user || !['admin', 'scheduler', 'staff', 'viewer'].includes(cloud.role)) return;
+      if (!cloud.db || !cloud.user) return;
       const mKey = monthDocId(state.year, state.month);
       if (cloud.activeMonthKey === mKey && cloud.unsubMonth) return;
       if (cloud.unsubMonth) { cloud.unsubMonth(); cloud.unsubMonth = null; }
@@ -9863,7 +10451,10 @@ service cloud.firestore {
 
     function scheduleCloudPush() {
       if (!cloud.enabled || !cloud.db || !cloud.user) return;
-      if (!['admin', 'scheduler'].includes(cloud.role)) return;
+      if (state.portalMode === 'preview') return;
+      const isSchedRole = ['admin', 'scheduler'].includes(cloud.role);
+      const isOpenSwap = state.portalMode === 'swap';
+      if (!isSchedRole && !isOpenSwap) return;
       if (cloud.isApplyingRemote) return;
       if (cloud.pushTimer) clearTimeout(cloud.pushTimer);
       setBadge('⏫ 同步上傳中…', 'bg-amber-50 text-amber-700 border-amber-300');
@@ -9874,14 +10465,20 @@ service cloud.firestore {
     }
 
     async function pushCurrentMonthAndSettingsToCloud(showMsg = false) {
-      if (!cloud.db || !cloud.user || !['admin', 'scheduler'].includes(cloud.role)) return;
+      if (!cloud.db || !cloud.user) return;
+      if (state.portalMode === 'preview') return;
+      const isSchedRole = ['admin', 'scheduler'].includes(cloud.role);
+      const isOpenSwap = state.portalMode === 'swap';
+      if (!isSchedRole && !isOpenSwap) return;
       const mKey = monthDocId(state.year, state.month);
       try {
-        await setDoc(doc(cloud.db, 'settings', 'global'), {
-          payload: JSON.stringify(dbStore.settings || {}),
-          updatedAt: serverTimestamp(),
-          updatedBy: cloud.user.displayName || cloud.user.email || ''
-        }, { merge: true });
+        if (isSchedRole) {
+          await setDoc(doc(cloud.db, 'settings', 'global'), {
+            payload: JSON.stringify(dbStore.settings || {}),
+            updatedAt: serverTimestamp(),
+            updatedBy: cloud.user.displayName || cloud.user.email || ''
+          }, { merge: true });
+        }
 
         await setDoc(doc(cloud.db, 'months', mKey), {
           isArchived: !!state.isArchived,
@@ -10010,9 +10607,14 @@ service cloud.firestore {
           if (!user) {
             cloud.role = 'pending';
             detachListeners();
-            if (overlay) overlay.classList.remove('hidden');
-            if (loginBox) loginBox.classList.remove('hidden');
-            if (pendBox) pendBox.classList.add('hidden');
+            // On Portal Home, don't force-block the landing page; prompt login when entering a module
+            if (state.portalMode !== 'home') {
+              if (overlay) overlay.classList.remove('hidden');
+              if (loginBox) loginBox.classList.remove('hidden');
+              if (pendBox) pendBox.classList.add('hidden');
+            } else if (overlay) {
+              overlay.classList.add('hidden');
+            }
             setBadge('🔒 未登入', 'bg-slate-100 text-slate-600 border-slate-300');
             applyRoleUI();
             return;
@@ -10021,16 +10623,13 @@ service cloud.firestore {
           try {
             const role = await ensureUserDocAndRole(user);
             cloud.role = role;
-            if (role === 'pending') {
-              if (overlay) overlay.classList.remove('hidden');
-              if (loginBox) loginBox.classList.add('hidden');
-              if (pendBox) pendBox.classList.remove('hidden');
-              if (el('cloudPendingUserEmail')) el('cloudPendingUserEmail').textContent = `${user.displayName || ''} (${user.email || ''})`;
-              setBadge('⏳ 待開通權限', 'bg-amber-50 text-amber-800 border-amber-300');
-            } else {
-              if (overlay) overlay.classList.add('hidden');
-              attachRealtimeListeners();
-              if (role === 'admin') loadAdminUsersTable();
+            if (overlay) overlay.classList.add('hidden');
+            attachRealtimeListeners();
+            if (role === 'admin') loadAdminUsersTable();
+            // If user had deep-linked ?mode=scheduler without scheduler role, bounce back to portal home
+            if (state.portalMode === 'scheduler' && !['admin', 'scheduler'].includes(role)) {
+              if (typeof window.enterPortalMode === 'function') window.enterPortalMode('home');
+              if (typeof showToast === 'function') showToast('🔒 排班系統僅限 admin / scheduler；您可直接進入「換班區塊」或「預覽班表」');
             }
             applyRoleUI();
           } catch (err) {
@@ -10143,11 +10742,34 @@ service cloud.firestore {
       if (el('btnPullCloudNow')) el('btnPullCloudNow').onclick = () => { cloud.activeMonthKey = ''; subscribeActiveMonth(); showToast('🔄 已向雲端請求最新資料'); };
       if (el('btnReloadCloudUsers')) el('btnReloadCloudUsers').onclick = () => loadAdminUsersTable();
 
+      window.canEnterSchedulerMode = () => {
+        if (!cloud.enabled) return { allowed: true };
+        if (!cloud.user) return { allowed: false, needLogin: true };
+        if (['admin', 'scheduler'].includes(cloud.role)) return { allowed: true };
+        return { allowed: false, needLogin: false, reason: '🔒 「排班系統」僅限管理員 (admin) 或協助排班者 (scheduler) 使用；請改由「換班區塊」或「預覽班表」進入' };
+      };
+      window.canEnterGeneralCloudMode = () => {
+        if (!cloud.enabled) return { allowed: true };
+        if (!cloud.user) return { allowed: false, needLogin: true };
+        return { allowed: true };
+      };
+      window.promptCloudLogin = (msg) => {
+        const overlay = el('cloudAuthOverlay');
+        const loginBox = el('cloudAuthLoginBox');
+        const pendBox = el('cloudAuthPendingBox');
+        const sub = el('cloudAuthSubtitle');
+        if (sub && msg) sub.textContent = msg;
+        if (loginBox) loginBox.classList.remove('hidden');
+        if (pendBox) pendBox.classList.add('hidden');
+        if (overlay) overlay.classList.remove('hidden');
+      };
+
       const savedCfg = getSavedConfig();
       if (savedCfg) {
         initFirebaseWithConfig(savedCfg);
       } else {
         setBadge('💻 本機模式', 'bg-slate-100 text-slate-600 border-slate-200');
+        applyRoleUI();
       }
     });
   </script>
