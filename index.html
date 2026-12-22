@@ -957,7 +957,7 @@
           class="portal-img-card portal-swap-card-pulse group bg-white rounded-3xl border-[3px] border-sky-400 p-7 sm:p-8 flex flex-col items-center justify-center gap-5 cursor-pointer transition-all hover:-translate-y-1.5 hover:shadow-2xl focus:outline-none">
           <div class="w-full flex items-center justify-between gap-2">
             <span id="portalSwapMonthChip" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold">📅 2027年1月</span>
-            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">🔓 開放操作</span>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">🔑 密碼進入</span>
           </div>
           <!-- Vector Illustration: Shift Swap -->
           <div class="portal-card-svg w-36 h-32 flex items-center justify-center">
@@ -1047,7 +1047,7 @@
         <button type="button" id="btnPortalEnterPreview"
           class="portal-img-card group bg-white rounded-3xl border-2 border-amber-200 hover:border-amber-500 p-7 sm:p-8 flex flex-col items-center justify-center gap-5 cursor-pointer shadow-sm transition-all hover:-translate-y-1.5 hover:shadow-xl focus:outline-none">
           <div class="w-full flex items-center justify-end">
-            <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-extrabold">👀 唯讀・可列印</span>
+            <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-extrabold">🔑 密碼・唯讀</span>
           </div>
           <!-- Vector Illustration: Schedule Preview & Magnifier -->
           <div class="portal-card-svg w-36 h-32 flex items-center justify-center">
@@ -1892,6 +1892,42 @@
   <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
 
+  <!-- OPERATION PASSCODE GATE OVERLAY (免 Google 登入：換班區塊 / 預覽班表) -->
+  <div id="cloudPasscodeOverlay" class="hidden fixed inset-0 z-[92] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-sm p-6 space-y-4 text-center">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-sky-600 to-teal-600 text-white font-extrabold flex items-center justify-center text-2xl shadow-md">🔑</div>
+      <div>
+        <h2 id="passcodeModalTitle" class="text-lg font-extrabold text-slate-900">請輸入操作密碼</h2>
+        <p id="passcodeModalSubtitle" class="text-xs text-slate-500 mt-1">無須 Google 登入，驗證通過即可使用</p>
+      </div>
+      <div class="space-y-2.5 text-left">
+        <div class="relative">
+          <input id="passcodeInput" type="password" inputmode="numeric" autocomplete="off" placeholder="輸入操作密碼"
+            class="w-full px-4 py-2.5 pr-11 text-center text-lg font-extrabold tracking-[0.25em] border-2 border-slate-300 focus:border-sky-500 focus:outline-none rounded-2xl bg-slate-50 focus:bg-white transition" />
+          <button type="button" id="btnTogglePasscodeVis" title="顯示 / 隱藏密碼"
+            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-sm px-1">👁️</button>
+        </div>
+        <label class="flex items-center justify-center gap-1.5 text-[11px] text-slate-600 cursor-pointer select-none">
+          <input id="chkPasscodeRemember" type="checkbox" class="accent-sky-600 rounded" />
+          <span>在此裝置記住解鎖狀態（下次免重輸密碼）</span>
+        </label>
+        <div id="passcodeErrMsg" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5 leading-relaxed"></div>
+        <button type="button" id="btnPasscodeSubmit"
+          class="w-full py-2.5 px-4 bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-700 hover:to-teal-700 text-white rounded-xl text-sm font-extrabold shadow-sm transition disabled:opacity-60">
+          🔓 驗證並進入
+        </button>
+        <div class="flex items-center justify-between gap-2 pt-1 text-[11px]">
+          <button type="button" id="btnPasscodeBackToPortal" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl font-semibold transition">
+            ← 返回首頁
+          </button>
+          <button type="button" id="btnPasscodeSwitchGoogle" class="px-3 py-1.5 bg-white hover:bg-sky-50 text-sky-700 border border-sky-200 rounded-xl font-semibold transition">
+            🔐 改用 Google 登入
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- CLOUD AUTH & PENDING GATE OVERLAY -->
   <div id="cloudAuthOverlay" class="hidden fixed inset-0 z-[90] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md p-6 space-y-4 text-center">
@@ -1953,8 +1989,9 @@
             </div>
             <button type="button" id="btnCopyFirestoreRules" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl font-semibold">📋 複製 Firestore 安全規則</button>
           </div>
-          <div class="text-[11px] text-slate-500">
-            若登入後出現網域授權錯誤，請至 Firebase Console → Authentication → Settings → 已授權網域新增 <code>yax504.github.io</code>。
+          <div class="text-[11px] text-slate-500 space-y-0.5">
+            <div>• <strong>免 Google 密碼模式（換班／預覽）</strong>：需於 Firebase Console → Authentication → 登入方式 → 啟用 <strong>「匿名 (Anonymous)」</strong>，並發布新版 Firestore 規則。</div>
+            <div>• <strong>Google 網域授權</strong>：若登入出現網域錯誤，請於 Authentication → Settings → 已授權網域新增 <code>yax504.github.io</code>。</div>
           </div>
         </div>
 
@@ -10150,9 +10187,13 @@
       }
       if ((mode === 'swap' || mode === 'preview') && typeof window.canEnterGeneralCloudMode === 'function') {
         const check = window.canEnterGeneralCloudMode();
-        if (!check.allowed && check.needLogin && typeof window.promptCloudLogin === 'function') {
-          const msg = mode === 'swap' ? '進入「換班區塊」同步作業前，請先登入 Google 帳號' : '進入「預覽班表」檢視前，請先登入 Google 帳號';
-          window.promptCloudLogin(msg, mode);
+        if (!check.allowed) {
+          if (check.needPasscode && typeof window.promptPasscodeModal === 'function') {
+            window.promptPasscodeModal(mode);
+          } else if (check.needLogin && typeof window.promptCloudLogin === 'function') {
+            const msg = mode === 'swap' ? '進入「換班區塊」前，請先驗證登入' : '進入「預覽班表」前，請先驗證登入';
+            window.promptCloudLogin(msg, mode);
+          }
           return;
         }
       }
@@ -10176,11 +10217,11 @@
       if (titleEl && badgeEl) {
         if (mode === 'swap') {
           titleEl.textContent = '麻醉護理師換班系統';
-          badgeEl.textContent = '🔄 獨立換班模組（開放操作）';
+          badgeEl.textContent = '🔄 獨立換班模組（免 Google 登入）';
           badgeEl.className = 'px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-300 text-[10px] font-extrabold';
         } else if (mode === 'preview') {
           titleEl.textContent = '麻醉護理師班表預覽';
-          badgeEl.textContent = '👀 唯讀預覽（僅原始／正式班表）';
+          badgeEl.textContent = '👀 唯讀預覽（可最大化／列印）';
           badgeEl.className = 'px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold';
         } else {
           titleEl.textContent = '麻醉護理師輔助排班系統';
@@ -10304,7 +10345,7 @@
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
     import {
-      getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+      getAuth, GoogleAuthProvider, signInWithPopup, signInAnonymously, signOut, onAuthStateChanged
     } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
     import {
       getFirestore, doc, getDoc, setDoc, updateDoc, getDocs, collection,
@@ -10326,41 +10367,67 @@
     const FIRESTORE_RULES_TEXT = `rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isSignedIn() { return request.auth != null; }
-    function userDoc() { return get(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isGoogleUser() {
+      return isSignedIn() && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
     function hasRole(roles) {
-      return isSignedIn()
+      return isGoogleUser()
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
         && userDoc().data.role in roles;
     }
     function isAdmin() { return hasRole(['admin']); }
     function isScheduler() { return hasRole(['admin', 'scheduler']); }
+    function isPasscodeGranted() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/accessGrants/$(request.auth.uid))
+        && get(/databases/$(database)/documents/accessGrants/$(request.auth.uid)).data.granted == true
+        && get(/databases/$(database)/documents/accessGrants/$(request.auth.uid)).data.code == '13151';
+    }
+    function canUseSwapAndPreview() {
+      return isGoogleUser() || isPasscodeGranted();
+    }
 
-    // 1. 使用者權限表
+    // 1. 使用者權限表（僅 Google 帳號使用，免登入密碼模式不會寫入）
     match /users/{uid} {
-      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
-      allow create: if isSignedIn() && request.auth.uid == uid && request.resource.data.role == 'pending';
+      allow read: if isGoogleUser() && (request.auth.uid == uid || isAdmin());
+      allow create: if isGoogleUser() && request.auth.uid == uid && request.resource.data.role == 'pending';
       allow update, delete: if isAdmin();
     }
 
-    // 2. 全域設定（所有人登入可讀以顯示班表配色與名單；僅 admin / scheduler 可寫）
+    // 2. 操作密碼授權憑證（驗證操作密碼 13151 用；未來欲改密碼僅需改這裡的 '13151'）
+    match /accessGrants/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow create, update: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.granted == true
+        && request.resource.data.code == '13151';
+      allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+    }
+
+    // 3. 全域設定（Google 登入或已驗證密碼可讀；僅 admin / scheduler 可寫）
     match /settings/{docId} {
-      allow read: if isSignedIn();
+      allow read: if canUseSwapAndPreview();
       allow write: if isAdmin() || (isScheduler() && docId != 'security');
     }
 
-    // 3. 每月班表（開放所有登入者進入「預覽班表」與「換班區塊」同步操作；
-    //    建立、刪除與解除封存僅限 admin / scheduler）
+    // 4. 每月班表（Google 登入或已驗證密碼可讀寫換班；建立、刪除與解除封存限 admin / scheduler）
     match /months/{monthId} {
-      allow read: if isSignedIn();
+      allow read: if canUseSwapAndPreview();
       allow create: if isScheduler();
       allow update: if isAdmin() || (
-        isSignedIn() && !(resource.data.isArchived == true && request.resource.data.isArchived == false)
+        canUseSwapAndPreview()
+        && !(resource.data.isArchived == true && request.resource.data.isArchived == false)
       );
       allow delete: if isAdmin();
     }
 
-    // 4. 歷史版本快照
+    // 5. 歷史版本快照
     match /snapshots/{snapId} {
       allow read, create: if isScheduler();
       allow delete: if isAdmin();
@@ -10368,11 +10435,16 @@ service cloud.firestore {
   }
 }`;
 
+    const PASSCODE_SESSION_KEY = 'anes_duty_passcode_session_v1';
+    const PASSCODE_REMEMBER_KEY = 'anes_duty_passcode_remember_v1';
+
     const ROLE_LABELS = {
       admin: '管理員 (admin)',
       scheduler: '協助排班 (scheduler)',
       staff: '一般同仁 (staff)',
       viewer: '唯讀主管 (viewer)',
+      passcode: '密碼解鎖 (換班/預覽)',
+      locked: '未解鎖',
       pending: '待審核 (pending)'
     };
 
@@ -10382,7 +10454,9 @@ service cloud.firestore {
       auth: null,
       db: null,
       user: null,
-      role: 'local', // 'local' | 'pending' | 'viewer' | 'staff' | 'scheduler' | 'admin'
+      role: 'locked', // 'locked' | 'passcode' | 'pending' | 'viewer' | 'staff' | 'scheduler' | 'admin'
+      passcodeUnlocked: false,
+      isVerifyingPasscode: false,
       unsubSettings: null,
       unsubMonth: null,
       activeMonthKey: '',
@@ -10392,6 +10466,29 @@ service cloud.firestore {
       isApplyingRemote: false,
       pushTimer: null
     };
+
+    function hasPasscodeUnlockFlag() {
+      try {
+        return sessionStorage.getItem(PASSCODE_SESSION_KEY) === '1'
+          || localStorage.getItem(PASSCODE_REMEMBER_KEY) === '1';
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function clearPasscodeUnlockFlags() {
+      try { sessionStorage.removeItem(PASSCODE_SESSION_KEY); } catch (_) {}
+      try { localStorage.removeItem(PASSCODE_REMEMBER_KEY); } catch (_) {}
+      cloud.passcodeUnlocked = false;
+    }
+
+    function isGoogleSignedIn() {
+      return !!(cloud.user && !cloud.user.isAnonymous);
+    }
+
+    function isAuthorizedForSwapAndPreview() {
+      return isGoogleSignedIn() || !!(cloud.user && cloud.user.isAnonymous && cloud.passcodeUnlocked);
+    }
 
     const el = id => document.getElementById(id);
 
@@ -10431,43 +10528,54 @@ service cloud.firestore {
     }
 
     function applyRoleUI() {
-      const canEdit = ['local', 'admin', 'scheduler'].includes(cloud.role);
-      const isAdmin = cloud.role === 'admin';
+      const isGoogle = isGoogleSignedIn();
+      const isPasscode = !!(cloud.user && cloud.user.isAnonymous && cloud.passcodeUnlocked);
+      const canEdit = isGoogle && ['admin', 'scheduler'].includes(cloud.role);
+      const isAdmin = isGoogle && cloud.role === 'admin';
       const btnLbl = el('cloudBtnLabel');
       const pCloudBtn = el('portalCloudBtnText');
       const pStatusPill = el('portalCloudStatusPill');
       const pRolePill = el('portalUserRolePill');
       const pSchedBadge = el('portalSchedulerAccessBadge');
 
-      const labelText = cloud.user
-        ? `${cloud.user.displayName || '已登入'} (${cloud.role})`
-        : (cloud.enabled ? '雲端登入' : '雲端連線 / 權限');
+      let labelText = cloud.enabled ? 'Google 登入 / 權限' : '雲端連線 / 權限';
+      if (isGoogle) {
+        labelText = `${cloud.user.displayName || '已登入'} (${cloud.role})`;
+      } else if (isPasscode) {
+        labelText = '密碼模式 (已解鎖)';
+      }
       if (btnLbl) btnLbl.textContent = labelText;
-      if (pCloudBtn) pCloudBtn.textContent = labelText;
+      if (pCloudBtn) pCloudBtn.textContent = isPasscode ? 'Google 管理員登入' : labelText;
 
       if (pStatusPill) {
         if (!cloud.enabled) {
           pStatusPill.textContent = '💻 本機離線模式';
           pStatusPill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-semibold';
-        } else if (cloud.user) {
+        } else if (isGoogle) {
           pStatusPill.textContent = '🟢 Firebase 雲端即時同步中';
           pStatusPill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold';
+        } else if (isPasscode) {
+          pStatusPill.textContent = '🔑 密碼解鎖・雲端即時同步中';
+          pStatusPill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200 font-semibold';
         } else {
-          pStatusPill.textContent = '🟡 Firebase 已連線（尚未登入）';
+          pStatusPill.textContent = '🟡 Firebase 已連線（換班／預覽免 Google 登入）';
           pStatusPill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold';
         }
       }
       if (pRolePill) {
-        if (cloud.enabled && cloud.user) {
+        if (cloud.enabled && isGoogle) {
           pRolePill.textContent = `👤 ${ROLE_LABELS[cloud.role] || cloud.role}`;
+          pRolePill.classList.remove('hidden');
+        } else if (cloud.enabled && isPasscode) {
+          pRolePill.textContent = '🔓 換班 / 預覽已解鎖';
           pRolePill.classList.remove('hidden');
         } else {
           pRolePill.classList.add('hidden');
         }
       }
       if (pSchedBadge) {
-        if (!cloud.enabled || canEdit) {
-          pSchedBadge.textContent = cloud.enabled ? '✅ 管理員' : '🔒 管理員';
+        if (canEdit) {
+          pSchedBadge.textContent = '✅ 管理員';
           pSchedBadge.className = 'px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold';
         } else {
           pSchedBadge.textContent = '🔒 限管理員';
@@ -10476,35 +10584,53 @@ service cloud.firestore {
       }
 
       const migBox = el('cloudMigrationBox');
-      if (migBox) migBox.classList.toggle('hidden', !(cloud.enabled && cloud.user && canEdit));
+      if (migBox) migBox.classList.toggle('hidden', !(cloud.enabled && isGoogle && canEdit));
       const adminBox = el('cloudUsersAdminBox');
       if (adminBox) adminBox.classList.toggle('hidden', !(cloud.enabled && isAdmin));
       const signInBtn = el('btnCloudSignInFromModal');
       const signOutBtn = el('btnCloudSignOutFromModal');
-      if (signInBtn) signInBtn.classList.toggle('hidden', !!cloud.user || !cloud.enabled);
-      if (signOutBtn) signOutBtn.classList.toggle('hidden', !cloud.user);
+      if (signInBtn) {
+        signInBtn.classList.toggle('hidden', !cloud.enabled || isGoogle);
+        signInBtn.textContent = isPasscode ? '🔐 切換 Google 管理員登入' : '🔐 Google 登入';
+      }
+      if (signOutBtn) {
+        signOutBtn.classList.toggle('hidden', !(isGoogle || isPasscode));
+        signOutBtn.textContent = isPasscode ? '🔒 鎖定並返回首頁' : '登出';
+      }
 
       // Update modal status text
       const stEl = el('cloudModalConnStatus');
       const uEl = el('cloudModalUserInfo');
       if (stEl) {
-        stEl.textContent = cloud.enabled
-          ? (cloud.user ? `目前狀態：🟢 已連線 Firebase 雲端即時同步` : '目前狀態：🟡 已設定 Firebase，尚未登入')
-          : '目前狀態：💻 本機離線模式';
+        if (!cloud.enabled) {
+          stEl.textContent = '目前狀態：💻 本機離線模式';
+        } else if (isGoogle) {
+          stEl.textContent = '目前狀態：🟢 Google 已登入（雲端即時同步中）';
+        } else if (isPasscode) {
+          stEl.textContent = '目前狀態：🔑 操作密碼已解鎖（雲端即時同步中）';
+        } else {
+          stEl.textContent = '目前狀態：🟡 Firebase 已連線（尚未驗證）';
+        }
       }
       if (uEl) {
-        uEl.textContent = cloud.user
-          ? `${cloud.user.displayName || ''} (${cloud.user.email || ''}) ｜ 角色：${ROLE_LABELS[cloud.role] || cloud.role}`
-          : '尚未登入 Firebase 雲端帳號';
+        if (isGoogle) {
+          uEl.textContent = `${cloud.user.displayName || ''} (${cloud.user.email || ''}) ｜ 角色：${ROLE_LABELS[cloud.role] || cloud.role}`;
+        } else if (isPasscode) {
+          uEl.textContent = '免 Google 登入模式（可用於換班區塊／預覽班表）｜ 進入排班系統請切換 Google 管理員登入';
+        } else {
+          uEl.textContent = '換班區塊與預覽班表可輸入操作密碼免 Google 登入；排班系統需登入 Google 帳號';
+        }
       }
 
-      // Soft read-only visual guard for viewer/staff roles
-      const readOnlyLock = cloud.enabled && cloud.user && !canEdit;
+      // Soft read-only visual guard for non-scheduler Google roles
+      const readOnlyLock = cloud.enabled && isGoogle && !canEdit;
       ['btnClearSchedule', 'btnSyncGoogleSheet'].forEach(id => {
         const b = el(id);
         if (b) b.classList.toggle('hidden', readOnlyLock);
       });
-      if (readOnlyLock && typeof window.showToast === 'function') {
+      if (isPasscode) {
+        setBadge('🔑 密碼模式同步中', 'bg-sky-50 text-sky-800 border-sky-300');
+      } else if (readOnlyLock && typeof window.showToast === 'function') {
         setBadge(`👀 唯讀 (${cloud.role})`, 'bg-amber-50 text-amber-800 border-amber-300');
       }
     }
@@ -10532,8 +10658,20 @@ service cloud.firestore {
       }
     }
 
+    function handlePasscodeRevoked() {
+      if (cloud.role !== 'passcode') return;
+      clearPasscodeUnlockFlags();
+      detachListeners();
+      cloud.role = 'locked';
+      applyRoleUI();
+      if (typeof showToast === 'function') showToast('⚠️ 操作密碼已變更或驗證失效，請重新輸入');
+      if (state.portalMode === 'swap' || state.portalMode === 'preview') {
+        window.promptPasscodeModal(state.portalMode);
+      }
+    }
+
     function attachRealtimeListeners() {
-      if (!cloud.db || !cloud.user) return;
+      if (!cloud.db || !isAuthorizedForSwapAndPreview()) return;
       detachListeners();
 
       // 1. Settings listener
@@ -10567,6 +10705,10 @@ service cloud.firestore {
         }
       }, err => {
         console.warn('Settings snapshot err:', err);
+        if (err && err.code === 'permission-denied' && cloud.role === 'passcode') {
+          handlePasscodeRevoked();
+          return;
+        }
         setBadge('⚠️ 權限或連線異常', 'bg-rose-50 text-rose-700 border-rose-300');
       });
 
@@ -10574,7 +10716,7 @@ service cloud.firestore {
     }
 
     function subscribeActiveMonth() {
-      if (!cloud.db || !cloud.user) return;
+      if (!cloud.db || !isAuthorizedForSwapAndPreview()) return;
       const mKey = monthDocId(state.year, state.month);
       if (cloud.activeMonthKey === mKey && cloud.unsubMonth) return;
       if (cloud.unsubMonth) { cloud.unsubMonth(); cloud.unsubMonth = null; }
@@ -10602,6 +10744,9 @@ service cloud.firestore {
         }
       }, err => {
         console.warn('Month snapshot err:', err);
+        if (err && err.code === 'permission-denied' && cloud.role === 'passcode') {
+          handlePasscodeRevoked();
+        }
       });
     }
 
@@ -10609,7 +10754,8 @@ service cloud.firestore {
       if (!cloud.enabled || !cloud.db || !cloud.user) return;
       if (state._suppressCloudPush || cloud.isApplyingRemote) return;
       if (state.portalMode === 'preview' || state.portalMode === 'home') return;
-      const isSchedRole = ['admin', 'scheduler'].includes(cloud.role);
+      if (!isAuthorizedForSwapAndPreview()) return;
+      const isSchedRole = isGoogleSignedIn() && ['admin', 'scheduler'].includes(cloud.role);
       const isOpenSwap = state.portalMode === 'swap';
       if (!isSchedRole && !isOpenSwap) return;
       const mKey = monthDocId(state.year, state.month);
@@ -10626,17 +10772,19 @@ service cloud.firestore {
       if (!cloud.db || !cloud.user) return;
       if (state._suppressCloudPush || cloud.isApplyingRemote) return;
       if (state.portalMode === 'preview' || state.portalMode === 'home') return;
-      const isSchedRole = ['admin', 'scheduler'].includes(cloud.role);
+      if (!isAuthorizedForSwapAndPreview()) return;
+      const isSchedRole = isGoogleSignedIn() && ['admin', 'scheduler'].includes(cloud.role);
       const isOpenSwap = state.portalMode === 'swap';
       if (!isSchedRole && !isOpenSwap) return;
       const mKey = monthDocId(state.year, state.month);
       if (!cloud.monthLoadedKeys.has(mKey)) return;
+      const actorName = cloud.user.isAnonymous ? '密碼模式操作者' : (cloud.user.displayName || cloud.user.email || '');
       try {
         if (isSchedRole && cloud.settingsLoaded) {
           await setDoc(doc(cloud.db, 'settings', 'global'), {
             payload: JSON.stringify(dbStore.settings || {}),
             updatedAt: serverTimestamp(),
-            updatedBy: cloud.user.displayName || cloud.user.email || ''
+            updatedBy: actorName
           }, { merge: true });
         }
 
@@ -10644,22 +10792,28 @@ service cloud.firestore {
           isArchived: !!state.isArchived,
           payload: JSON.stringify(dbStore.schedules[mKey] || {}),
           updatedAt: serverTimestamp(),
-          updatedBy: cloud.user.displayName || cloud.user.email || ''
+          updatedBy: actorName
         }, { merge: true });
 
-        setBadge('☁️ 已即時同步', 'bg-emerald-50 text-emerald-700 border-emerald-300');
+        setBadge(cloud.role === 'passcode' ? '🔑 密碼模式已同步' : '☁️ 已即時同步', 'bg-emerald-50 text-emerald-700 border-emerald-300');
         if (showMsg && typeof showToast === 'function') {
-          showToast(`☁️ 已同步 ${mKey} 班表與全域設定至 Firebase 雲端`);
+          showToast(`☁️ 已同步 ${mKey} 班表至 Firebase 雲端`);
         }
       } catch (err) {
         console.error('Cloud push error:', err);
         setBadge('⚠️ 上傳失敗', 'bg-rose-50 text-rose-700 border-rose-300');
-        if (typeof showToast === 'function') showToast('⚠️ 雲端同步失敗：' + err.message);
+        if (typeof showToast === 'function') {
+          if (err && err.code === 'permission-denied' && cloud.role === 'passcode') {
+            showToast('⚠️ 無法寫入雲端：此月份尚未由管理員建立，或操作密碼規則已變更');
+          } else {
+            showToast('⚠️ 雲端同步失敗：' + err.message);
+          }
+        }
       }
     }
 
     async function pushAllLocalMonthsToCloud() {
-      if (!cloud.db || !cloud.user || !['admin', 'scheduler'].includes(cloud.role)) return;
+      if (!cloud.db || !isGoogleSignedIn() || !['admin', 'scheduler'].includes(cloud.role)) return;
       if (!Array.isArray(dbStore.settings?.staff) || dbStore.settings.staff.length === 0) {
         showToast('⚠️ 本機尚無人員名單，為避免覆蓋雲端資料，請先匯入備份檔 (.json) 或新增人員');
         return;
@@ -10764,32 +10918,86 @@ service cloud.firestore {
 
         onAuthStateChanged(cloud.auth, async user => {
           cloud.user = user || null;
+          if (cloud.isVerifyingPasscode) return;
+
           const overlay = el('cloudAuthOverlay');
+          const passOverlay = el('cloudPasscodeOverlay');
           const loginBox = el('cloudAuthLoginBox');
           const pendBox = el('cloudAuthPendingBox');
           const errBox = el('cloudAuthErrMsg');
           if (errBox) errBox.classList.add('hidden');
 
           if (!user) {
-            cloud.role = 'pending';
+            cloud.role = 'locked';
+            cloud.passcodeUnlocked = false;
             detachListeners();
-            // On Portal Home, don't force-block the landing page; prompt login when entering a module
-            if (state.portalMode !== 'home') {
+            if (state.portalMode === 'swap' || state.portalMode === 'preview') {
+              if (overlay) overlay.classList.add('hidden');
+              if (typeof window.promptPasscodeModal === 'function') window.promptPasscodeModal(state.portalMode);
+            } else if (state.portalMode === 'scheduler') {
+              if (passOverlay) passOverlay.classList.add('hidden');
               if (overlay) overlay.classList.remove('hidden');
               if (loginBox) loginBox.classList.remove('hidden');
               if (pendBox) pendBox.classList.add('hidden');
-            } else if (overlay) {
-              overlay.classList.add('hidden');
+            } else {
+              if (overlay) overlay.classList.add('hidden');
+              if (passOverlay) passOverlay.classList.add('hidden');
             }
-            setBadge('🔒 未登入', 'bg-slate-100 text-slate-600 border-slate-300');
+            setBadge('🔒 未驗證', 'bg-slate-100 text-slate-600 border-slate-300');
             applyRoleUI();
             return;
           }
 
+          // Anonymous session -> check passcode grant (do NOT write to users/ collection!)
+          if (user.isAnonymous) {
+            if (hasPasscodeUnlockFlag()) {
+              try {
+                const grantSnap = await getDoc(doc(cloud.db, 'accessGrants', user.uid));
+                if (grantSnap.exists() && grantSnap.data().granted === true) {
+                  cloud.passcodeUnlocked = true;
+                  cloud.role = 'passcode';
+                  if (passOverlay) passOverlay.classList.add('hidden');
+                  attachRealtimeListeners();
+
+                  if (state.portalMode === 'scheduler') {
+                    if (overlay) overlay.classList.remove('hidden');
+                    if (loginBox) loginBox.classList.remove('hidden');
+                    if (pendBox) pendBox.classList.add('hidden');
+                  } else if (overlay) {
+                    overlay.classList.add('hidden');
+                  }
+                  applyRoleUI();
+                  return;
+                }
+              } catch (err) {
+                console.warn('Passcode grant verify err:', err);
+              }
+            }
+            // No valid local unlock flag or revoked grant
+            clearPasscodeUnlockFlags();
+            cloud.role = 'locked';
+            detachListeners();
+            if (state.portalMode === 'swap' || state.portalMode === 'preview') {
+              if (overlay) overlay.classList.add('hidden');
+              if (typeof window.promptPasscodeModal === 'function') window.promptPasscodeModal(state.portalMode);
+            } else if (state.portalMode === 'scheduler') {
+              if (passOverlay) passOverlay.classList.add('hidden');
+              if (overlay) overlay.classList.remove('hidden');
+              if (loginBox) loginBox.classList.remove('hidden');
+              if (pendBox) pendBox.classList.add('hidden');
+            }
+            setBadge('🔒 未驗證', 'bg-slate-100 text-slate-600 border-slate-300');
+            applyRoleUI();
+            return;
+          }
+
+          // Google Sign-In user -> standard RBAC flow
           try {
+            cloud.passcodeUnlocked = false;
             const role = await ensureUserDocAndRole(user);
             cloud.role = role;
             if (overlay) overlay.classList.add('hidden');
+            if (passOverlay) passOverlay.classList.add('hidden');
             attachRealtimeListeners();
             if (role === 'admin') loadAdminUsersTable();
 
@@ -10828,7 +11036,7 @@ service cloud.firestore {
     if (typeof origSave === 'function') {
       window.saveStateToStorage = function () {
         origSave.apply(this, arguments);
-        if (cloud.enabled && cloud.user && !cloud.isApplyingRemote && !state._suppressCloudPush) {
+        if (cloud.enabled && isAuthorizedForSwapAndPreview() && !cloud.isApplyingRemote && !state._suppressCloudPush) {
           subscribeActiveMonth();
           scheduleCloudPush();
         }
@@ -10874,12 +11082,15 @@ service cloud.firestore {
       if (el('btnCloudSignInFromModal')) el('btnCloudSignInFromModal').onclick = doGoogleSignIn;
 
       const doSignOut = async () => {
+        clearPasscodeUnlockFlags();
         if (cloud.auth) await signOut(cloud.auth);
         detachListeners();
         cloud.user = null;
-        cloud.role = 'pending';
+        cloud.role = 'locked';
+        el('cloudAdminModal')?.classList.add('hidden');
         if (typeof window.enterPortalMode === 'function') window.enterPortalMode('home');
         applyRoleUI();
+        showToast('🔒 已登出／鎖定');
       };
       if (el('btnCloudPendingSignOut')) el('btnCloudPendingSignOut').onclick = doSignOut;
       if (el('btnCloudSignOutFromModal')) el('btnCloudSignOutFromModal').onclick = doSignOut;
@@ -10893,23 +11104,142 @@ service cloud.firestore {
         };
       }
 
+      // Passcode Modal Events (免 Google 登入驗證)
+      const closePasscodeToPortal = () => {
+        cloud.pendingPortalMode = null;
+        el('cloudPasscodeOverlay')?.classList.add('hidden');
+        if (state.portalMode !== 'home' && !isAuthorizedForSwapAndPreview() && typeof window.enterPortalMode === 'function') {
+          window.enterPortalMode('home');
+        }
+      };
+      const showPasscodeErr = msg => {
+        const errEl = el('passcodeErrMsg');
+        if (!errEl) return;
+        errEl.textContent = msg;
+        errEl.classList.remove('hidden');
+      };
+      const submitPasscode = async () => {
+        const inp = el('passcodeInput');
+        const btn = el('btnPasscodeSubmit');
+        const errEl = el('passcodeErrMsg');
+        if (errEl) errEl.classList.add('hidden');
+        const pin = String(inp ? inp.value : '').trim();
+        if (!pin) {
+          showPasscodeErr('請輸入操作密碼');
+          inp?.focus();
+          return;
+        }
+        if (!cloud.auth || !cloud.db) {
+          showPasscodeErr('Firebase 尚未初始化完成，請稍候 1 秒再試');
+          return;
+        }
+
+        cloud.isVerifyingPasscode = true;
+        if (btn) { btn.disabled = true; btn.textContent = '⏳ 驗證中…'; }
+        try {
+          let activeUser = cloud.auth.currentUser;
+          if (!activeUser) {
+            const cred = await signInAnonymously(cloud.auth);
+            activeUser = cred.user;
+            cloud.user = activeUser;
+          }
+          // Server-side verification against Firestore security rule (accessGrants/{uid})
+          await setDoc(doc(cloud.db, 'accessGrants', activeUser.uid), {
+            code: pin,
+            granted: true,
+            updatedAt: serverTimestamp()
+          });
+
+          try { sessionStorage.setItem(PASSCODE_SESSION_KEY, '1'); } catch (_) {}
+          try {
+            if (el('chkPasscodeRemember')?.checked) localStorage.setItem(PASSCODE_REMEMBER_KEY, '1');
+            else localStorage.removeItem(PASSCODE_REMEMBER_KEY);
+          } catch (_) {}
+
+          cloud.passcodeUnlocked = true;
+          cloud.role = 'passcode';
+          el('cloudPasscodeOverlay')?.classList.add('hidden');
+          if (inp) inp.value = '';
+          attachRealtimeListeners();
+          applyRoleUI();
+
+          const nextMode = cloud.pendingPortalMode || (state.portalMode === 'preview' ? 'preview' : 'swap');
+          cloud.pendingPortalMode = null;
+          if (typeof window.enterPortalMode === 'function') window.enterPortalMode(nextMode);
+          if (typeof showToast === 'function') showToast('🔓 操作密碼驗證成功，正在同步雲端班表…');
+        } catch (err) {
+          console.error('Passcode unlock error:', err);
+          const code = err && err.code ? err.code : '';
+          if (code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation') {
+            showPasscodeErr('尚未在 Firebase Console 啟用「匿名登入 (Anonymous)」：請至 Authentication → 登入方式 → 啟用「匿名」後再試。');
+          } else if (code === 'permission-denied') {
+            showPasscodeErr('操作密碼錯誤，請重新輸入。（若確定輸入 13151 仍失敗，請確認已於 Firestore →「規則」發布最新版安全規則）');
+            inp?.select();
+          } else {
+            showPasscodeErr('驗證失敗：' + (err.message || err));
+          }
+        } finally {
+          cloud.isVerifyingPasscode = false;
+          if (btn) { btn.disabled = false; btn.textContent = '🔓 驗證並進入'; }
+        }
+      };
+
+      if (el('btnPasscodeSubmit')) el('btnPasscodeSubmit').onclick = submitPasscode;
+      if (el('btnPasscodeBackToPortal')) el('btnPasscodeBackToPortal').onclick = closePasscodeToPortal;
+      if (el('btnPasscodeSwitchGoogle')) {
+        el('btnPasscodeSwitchGoogle').onclick = () => {
+          const target = cloud.pendingPortalMode || state.portalMode || 'home';
+          el('cloudPasscodeOverlay')?.classList.add('hidden');
+          window.promptCloudLogin('使用 Google 帳號登入後進入', target === 'home' ? null : target);
+        };
+      }
+      if (el('btnTogglePasscodeVis')) {
+        el('btnTogglePasscodeVis').onclick = () => {
+          const inp = el('passcodeInput');
+          if (!inp) return;
+          inp.type = inp.type === 'password' ? 'text' : 'password';
+          inp.focus();
+        };
+      }
+      if (el('passcodeInput')) {
+        el('passcodeInput').addEventListener('keydown', e => {
+          if (e.key === 'Enter') { e.preventDefault(); submitPasscode(); }
+          else if (e.key === 'Escape') { e.preventDefault(); closePasscodeToPortal(); }
+        });
+      }
+
       if (el('btnPushLocalToCloud')) el('btnPushLocalToCloud').onclick = () => pushAllLocalMonthsToCloud();
       if (el('btnPullCloudNow')) el('btnPullCloudNow').onclick = () => { attachRealtimeListeners(); showToast('🔄 已向雲端重新同步最新設定與本月班表'); };
       if (el('btnReloadCloudUsers')) el('btnReloadCloudUsers').onclick = () => loadAdminUsersTable();
 
       window.syncCloudMonthSubscription = () => {
-        if (cloud.enabled && cloud.user) subscribeActiveMonth();
+        if (cloud.enabled && isAuthorizedForSwapAndPreview()) subscribeActiveMonth();
       };
       window.canEnterSchedulerMode = () => {
         if (!cloud.enabled) return { allowed: false, needLogin: true };
-        if (!cloud.user) return { allowed: false, needLogin: true };
+        if (!isGoogleSignedIn()) return { allowed: false, needLogin: true };
         if (['admin', 'scheduler'].includes(cloud.role)) return { allowed: true };
         return { allowed: false, needLogin: false, reason: '🔒 「排班系統」僅限管理員 (admin) 或協助排班者 (scheduler) 使用；請改由「換班區塊」或「預覽班表」進入' };
       };
       window.canEnterGeneralCloudMode = () => {
-        if (!cloud.enabled) return { allowed: false, needLogin: true };
-        if (!cloud.user) return { allowed: false, needLogin: true };
-        return { allowed: true };
+        if (!cloud.enabled) return { allowed: false, needPasscode: true };
+        if (isAuthorizedForSwapAndPreview()) return { allowed: true };
+        return { allowed: false, needPasscode: true };
+      };
+      window.promptPasscodeModal = (targetMode = 'swap') => {
+        cloud.pendingPortalMode = targetMode;
+        const overlay = el('cloudPasscodeOverlay');
+        const title = el('passcodeModalTitle');
+        const sub = el('passcodeModalSubtitle');
+        const errEl = el('passcodeErrMsg');
+        const inp = el('passcodeInput');
+        if (title) title.textContent = targetMode === 'preview' ? '預覽班表 — 請輸入操作密碼' : '換班區塊 — 請輸入操作密碼';
+        if (sub) sub.textContent = '無須 Google 登入，驗證通過即可同步使用';
+        if (errEl) errEl.classList.add('hidden');
+        if (inp) { inp.value = ''; inp.type = 'password'; }
+        el('cloudAuthOverlay')?.classList.add('hidden');
+        if (overlay) overlay.classList.remove('hidden');
+        setTimeout(() => inp?.focus(), 60);
       };
       window.promptCloudLogin = (msg, targetMode = null) => {
         cloud.pendingPortalMode = targetMode;
@@ -10920,6 +11250,7 @@ service cloud.firestore {
         if (sub && msg) sub.textContent = msg;
         if (loginBox) loginBox.classList.remove('hidden');
         if (pendBox) pendBox.classList.add('hidden');
+        el('cloudPasscodeOverlay')?.classList.add('hidden');
         if (overlay) overlay.classList.remove('hidden');
       };
 
