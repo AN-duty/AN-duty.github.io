@@ -1080,13 +1080,80 @@
     body.portal-preview #navTabOfficial {
       display: inline-flex !important;
     }
-    body.portal-preview #previewOnlyPLeaveWrap {
+    body.portal-preview #previewOnlyPLeaveWrap,
+    body.portal-preview #previewFontScaleWrap {
       display: inline-flex !important;
     }
     body:not(.portal-preview) #previewPickFocusBar,
+    body:not(.portal-preview) #previewFontScaleWrap,
     body:not(.portal-preview) .preview-staff-pick-chk,
-    body:not(.portal-preview) #floatingPreviewShowAllBtn {
+    body:not(.portal-preview) #floatingPreviewShowAllBtn,
+    body:not(.portal-preview) #floatingPreviewFocusBtn,
+    body:not(.portal-preview) #floatingPreviewFontWrap {
       display: none !important;
+    }
+    body.portal-preview.edit-mode #floatingPreviewFontWrap {
+      display: inline-flex !important;
+    }
+    body.portal-preview:not(.print-measuring) #scheduleTable,
+    body.portal-preview:not(.print-measuring) #officialScheduleTable {
+      --preview-scale: 1;
+      font-size: calc(11px * var(--preview-scale)) !important;
+    }
+    body.portal-preview:not(.print-measuring) #scheduleTable thead tr:nth-child(1) th,
+    body.portal-preview:not(.print-measuring) #officialScheduleTable thead tr:nth-child(1) th {
+      height: calc(26px * var(--preview-scale)) !important;
+      min-width: calc(32px * var(--preview-scale)) !important;
+      font-size: calc(11px * var(--preview-scale)) !important;
+    }
+    body.portal-preview:not(.print-measuring) #scheduleTable thead tr:nth-child(2) th,
+    body.portal-preview:not(.print-measuring) #officialScheduleTable thead tr:nth-child(2) th {
+      top: calc(26px * var(--preview-scale)) !important;
+      height: calc(22px * var(--preview-scale)) !important;
+      font-size: calc(10px * var(--preview-scale)) !important;
+    }
+    body.portal-preview:not(.print-measuring) #scheduleTable th.sticky-col,
+    body.portal-preview:not(.print-measuring) #scheduleTable td.sticky-col,
+    body.portal-preview:not(.print-measuring) #officialScheduleTable th.sticky-col,
+    body.portal-preview:not(.print-measuring) #officialScheduleTable td.sticky-col {
+      min-width: calc(134px * var(--preview-scale)) !important;
+      font-size: calc(11.5px * var(--preview-scale)) !important;
+    }
+    body.portal-preview:not(.print-measuring) #scheduleTable td.sticky-col .font-bold,
+    body.portal-preview:not(.print-measuring) #officialScheduleTable td.sticky-col .font-bold {
+      font-size: calc(11.5px * var(--preview-scale)) !important;
+    }
+    body.portal-preview:not(.print-measuring) #scheduleTable tbody td,
+    body.portal-preview:not(.print-measuring) #officialScheduleTable tbody td {
+      height: calc(27px * var(--preview-scale)) !important;
+      font-size: calc(11px * var(--preview-scale)) !important;
+    }
+    body.portal-preview:not(.print-measuring) #scheduleTable tbody td.schedule-cell,
+    body.portal-preview:not(.print-measuring) #officialScheduleTable tbody td.official-grid-cell {
+      min-width: calc(32px * var(--preview-scale)) !important;
+    }
+    body.portal-preview:not(.print-measuring) .preview-staff-pick-chk {
+      width: calc(14px * min(var(--preview-scale), 1.45));
+      height: calc(14px * min(var(--preview-scale), 1.45));
+    }
+    @media print {
+      body.portal-preview #scheduleTable,
+      body.portal-preview #officialScheduleTable {
+        --preview-scale: 1 !important;
+      }
+    }
+    .pleave-cell-pending {
+      outline: 1.5px dashed #d97706 !important;
+      outline-offset: -2px;
+    }
+    .pleave-cell-locked-badge {
+      position: absolute;
+      top: 1px;
+      right: 1px;
+      font-size: 8px;
+      line-height: 1;
+      pointer-events: none;
+      opacity: 0.78;
     }
     body.portal-preview tr.preview-row-picked td.sticky-col {
       box-shadow: inset 4px 0 0 #0d9488 !important;
@@ -1444,10 +1511,24 @@
         </button>
         <div class="ml-auto my-1 flex flex-wrap items-center gap-2 shrink-0">
           <div id="previewPickFocusBar" class="hidden flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span id="previewPickStatusPill" class="px-2 py-0.5 rounded-lg bg-teal-100 text-teal-900 border border-teal-300 font-bold whitespace-nowrap"></span>
-            <button type="button" id="btnPreviewFocusPickedNow" class="hidden px-2 py-0.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-bold transition whitespace-nowrap">🔍 只顯示勾選者</button>
+            <span id="previewPickStatusPill" class="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-900 border border-teal-300 font-bold whitespace-nowrap">☑️ 勾選左側人名可單獨預覽</span>
+            <button type="button" id="btnPreviewFocusPickedNow" class="hidden px-2.5 py-0.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-bold shadow-2xs transition whitespace-nowrap">🔍 只顯示勾選者</button>
             <button type="button" id="btnPreviewAddMorePick" class="hidden px-2 py-0.5 bg-white hover:bg-teal-50 text-teal-800 border border-teal-300 rounded-lg font-bold transition whitespace-nowrap">＋ 加選其他人</button>
-            <button type="button" id="btnPreviewShowAllStaff" class="px-2.5 py-0.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg font-extrabold shadow-2xs transition whitespace-nowrap">👥 顯示所有人員</button>
+            <button type="button" id="btnPreviewShowAllStaff" class="hidden px-2.5 py-0.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg font-extrabold shadow-2xs transition whitespace-nowrap">👥 顯示所有人員</button>
+          </div>
+          <div id="previewFontScaleWrap" class="hidden inline-flex items-center gap-1 bg-slate-100 px-2 py-1 rounded-xl border border-slate-300 text-xs font-bold text-slate-700" title="調整預覽班表字體大小 (100%～200%)">
+            <span class="text-[11px] text-slate-500">🔤</span>
+            <button type="button" id="btnPreviewFontDec" class="px-1.5 py-0.5 rounded bg-white hover:bg-slate-200 border border-slate-300 text-[11px] font-black leading-none transition" title="縮小字體">A-</button>
+            <select id="previewFontScaleSelect" class="bg-transparent focus:outline-none cursor-pointer text-xs font-extrabold text-slate-800">
+              <option value="100">100%</option>
+              <option value="115">115%</option>
+              <option value="125">125%</option>
+              <option value="140">140%</option>
+              <option value="150">150%</option>
+              <option value="175">175%</option>
+              <option value="200">200%</option>
+            </select>
+            <button type="button" id="btnPreviewFontInc" class="px-1.5 py-0.5 rounded bg-white hover:bg-slate-200 border border-slate-300 text-[11px] font-black leading-none transition" title="放大字體">A+</button>
           </div>
           <label id="previewOnlyPLeaveWrap" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 text-rose-800 text-xs font-extrabold cursor-pointer select-none shadow-2xs transition whitespace-nowrap" title="勾選後班表僅顯示從 P休系統登入的 P休時數與請假別，並於右側顯示整月請假時數與請假次數">
             <input id="chkPreviewOnlyPLeave" type="checkbox" class="accent-rose-600 w-3.5 h-3.5 rounded" />
@@ -1970,6 +2051,31 @@
         </div>
       </div>
 
+      <!-- P-Leave Seal Reminder, 3-Min Auto-Lock Countdown & Admin Unlock Bar -->
+      <div id="pLeaveSealBanner" class="bg-amber-50 border-2 border-amber-300 rounded-2xl shadow-sm px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <span id="pLeaveSealStatusIcon" class="text-base shrink-0">📌</span>
+          <span id="pLeaveSealBannerMsg" class="font-bold text-amber-900 leading-snug">
+            提醒：無權限者僅限登錄今日 P休時數與臨時請假；登記好後請務必點擊「🔒 立即封存已登入時數」（若未封存系統將於 3 分鐘後自動封存，封存後唯有管理員可修改及解除封存）。
+          </span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          <span id="pLeaveLockedCountBadge" class="hidden px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 border border-slate-300 font-bold">🔒 本月已封存 0 筆</span>
+          <button type="button" id="btnSealPLeaveNow" class="hidden px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-extrabold shadow-md border-2 border-amber-300 transition">
+            🔒 立即封存已登入時數
+          </button>
+          <button type="button" id="btnAdminSealAllPLeave" class="hidden px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold shadow-2xs transition" title="管理員專屬：將本月所有尚未封存的紀錄一次封存">
+            🔒 全部封存
+          </button>
+          <button type="button" id="btnAdminUnlockTodayPLeave" class="hidden px-2.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold shadow-2xs transition" title="管理員專屬：解除今日已封存的 P休／請假紀錄">
+            🔓 解除今日封存
+          </button>
+          <button type="button" id="btnAdminUnlockMonthPLeave" class="hidden px-2.5 py-1.5 bg-white hover:bg-amber-100 text-amber-900 border border-amber-400 rounded-xl font-bold transition" title="管理員專屬：解除本月份所有已封存的 P休／請假紀錄">
+            🔓 解除本月全部封存
+          </button>
+        </div>
+      </div>
+
       <!-- P-Leave Entry Table Card -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
         <div class="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
@@ -1978,7 +2084,7 @@
             <span class="inline-flex items-center gap-1"><span class="font-extrabold text-rose-600">-4</span> 提前下班 P 休時數（紅字計入正式班表）</span>
             <span class="inline-flex items-center gap-1"><span class="px-1 rounded bg-rose-100 text-rose-700 font-bold">病 / 事假</span> 臨時請假（正式班表將原班畫線並顯示假別）</span>
           </div>
-          <span class="text-slate-400">💡 左鍵點擊任一格登錄／修改 ｜ 右鍵快速清空</span>
+          <span id="pLeaveTableHintRight" class="text-slate-500 font-semibold">💡 左鍵點擊今日格登錄（3分鐘後自動封存）｜ 🔒 已封存格限管理員修改</span>
         </div>
         <div id="pLeaveScrollWrap" class="overflow-auto max-h-[64vh] no-select relative">
           <table id="pLeaveTable" class="schedule-table w-full text-[11px]"></table>
@@ -2341,6 +2447,22 @@
     </button>
     <button type="button" id="floatingPreviewPrintBtn" class="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xl border border-emerald-300 text-xs font-bold transition">
       🖨️ 列印班表
+    </button>
+    <div id="floatingPreviewFontWrap" class="hidden items-center gap-1 bg-white px-2 py-1 rounded-xl shadow-xl border border-slate-400 text-xs font-bold text-slate-800" title="調整預覽班表字體大小 (100%～200%)">
+      <button type="button" id="btnFloatPreviewFontDec" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 border border-slate-300 text-[11px] font-black leading-none">A-</button>
+      <select id="floatingPreviewFontScaleSelect" class="bg-transparent focus:outline-none cursor-pointer text-xs font-extrabold text-slate-900">
+        <option value="100">100%</option>
+        <option value="115">115%</option>
+        <option value="125">125%</option>
+        <option value="140">140%</option>
+        <option value="150">150%</option>
+        <option value="175">175%</option>
+        <option value="200">200%</option>
+      </select>
+      <button type="button" id="btnFloatPreviewFontInc" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 border border-slate-300 text-[11px] font-black leading-none">A+</button>
+    </div>
+    <button type="button" id="floatingPreviewFocusBtn" class="hidden inline-flex items-center gap-1 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl shadow-xl border border-teal-300 text-xs font-bold transition">
+      🔍 只顯示勾選者
     </button>
     <button type="button" id="floatingPreviewShowAllBtn" class="hidden inline-flex items-center gap-1 px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl shadow-xl border border-sky-300 text-xs font-bold transition">
       👥 顯示所有人員
@@ -2724,7 +2846,8 @@
       officialUi: { showDiff: true, onlyPLeaveHours: false },
       previewUi: {
         checkedStaffIds: [],
-        focusCheckedStaff: false
+        focusCheckedStaff: false,
+        fontScale: 100
       },
       pLeaveRecords: {},        // `${staffId}_${day}` -> { hours: -0.5..-8 | 0, leaveType: '', note: '', updatedBy: '', updatedAt: 0 }
       pLeaveUi: {
@@ -5186,36 +5309,82 @@
       return { list, pickedSet, isFocused };
     }
 
+    const PREVIEW_FONT_STEPS = [100, 115, 125, 140, 150, 175, 200];
+    const PREVIEW_FONT_STORAGE_KEY = 'anes_preview_font_scale_v1';
+
+    function applyPreviewFontScaleUI() {
+      if (!state.previewUi) state.previewUi = { checkedStaffIds: [], focusCheckedStaff: false, fontScale: 100 };
+      const pct = Math.max(100, Math.min(200, Number(state.previewUi.fontScale) || 100));
+      state.previewUi.fontScale = pct;
+      const scaleVal = (pct / 100).toFixed(2);
+      ['scheduleTable', 'officialScheduleTable'].forEach(id => {
+        const tbl = document.getElementById(id);
+        if (tbl) tbl.style.setProperty('--preview-scale', scaleVal);
+      });
+      const sel1 = document.getElementById('previewFontScaleSelect');
+      if (sel1) sel1.value = String(pct);
+      const sel2 = document.getElementById('floatingPreviewFontScaleSelect');
+      if (sel2) sel2.value = String(pct);
+    }
+
+    function setPreviewFontScale(pct) {
+      if (!state.previewUi) state.previewUi = { checkedStaffIds: [], focusCheckedStaff: false, fontScale: 100 };
+      const clamped = Math.max(100, Math.min(200, Number(pct) || 100));
+      state.previewUi.fontScale = clamped;
+      try { localStorage.setItem(PREVIEW_FONT_STORAGE_KEY, String(clamped)); } catch (_) {}
+      applyPreviewFontScaleUI();
+    }
+
     function updatePreviewPickFocusUI() {
       const bar = document.getElementById('previewPickFocusBar');
       const pill = document.getElementById('previewPickStatusPill');
       const btnFocus = document.getElementById('btnPreviewFocusPickedNow');
       const btnAddMore = document.getElementById('btnPreviewAddMorePick');
+      const btnShowAll = document.getElementById('btnPreviewShowAllStaff');
+      const floatFocus = document.getElementById('floatingPreviewFocusBtn');
       const floatShowAll = document.getElementById('floatingPreviewShowAllBtn');
       if (!bar || !pill) return;
 
-      if (!isPreviewMode() || !state.previewUi || (state.previewUi.checkedStaffIds || []).length === 0) {
+      if (!isPreviewMode()) {
         bar.classList.add('hidden');
+        if (floatFocus) floatFocus.classList.add('hidden');
         if (floatShowAll) floatShowAll.classList.add('hidden');
         return;
       }
 
-      const ids = state.previewUi.checkedStaffIds;
-      const isFocused = !!state.previewUi.focusCheckedStaff && ids.length > 0;
       bar.classList.remove('hidden');
-      if (floatShowAll) floatShowAll.classList.remove('hidden');
+      const ids = (state.previewUi && state.previewUi.checkedStaffIds) ? state.previewUi.checkedStaffIds : [];
+      const isFocused = !!(state.previewUi && state.previewUi.focusCheckedStaff) && ids.length > 0;
+
+      if (ids.length === 0) {
+        pill.textContent = '☑️ 勾選左側人名可單獨預覽';
+        pill.className = 'px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 border border-slate-300 font-semibold whitespace-nowrap';
+        if (btnFocus) btnFocus.classList.add('hidden');
+        if (btnAddMore) btnAddMore.classList.add('hidden');
+        if (btnShowAll) btnShowAll.classList.add('hidden');
+        if (floatFocus) floatFocus.classList.add('hidden');
+        if (floatShowAll) floatShowAll.classList.add('hidden');
+        return;
+      }
+
       const names = ids.map(id => {
         const n = state.staff.find(x => x.id === id);
         return n ? n.name : id;
       });
+      pill.className = 'px-2 py-0.5 rounded-lg bg-teal-100 text-teal-900 border border-teal-300 font-bold whitespace-nowrap';
+      if (btnShowAll) btnShowAll.classList.remove('hidden');
+      if (floatShowAll) floatShowAll.classList.remove('hidden');
+
       if (isFocused) {
         pill.textContent = `🎯 僅顯示已勾選 ${ids.length} 人（${names.join('、')}）`;
         if (btnFocus) btnFocus.classList.add('hidden');
         if (btnAddMore) btnAddMore.classList.remove('hidden');
+        if (floatFocus) floatFocus.classList.add('hidden');
       } else {
-        pill.textContent = `☑️ 已勾選 ${ids.length} 人（${names.join('、')}）｜勾選完成後請點右側「只顯示勾選者」`;
+        pill.textContent = `☑️ 已勾選 ${ids.length} 人（${names.join('、')}）`;
         if (btnFocus) btnFocus.classList.remove('hidden');
         if (btnAddMore) btnAddMore.classList.add('hidden');
+        if (floatFocus) floatFocus.classList.remove('hidden');
       }
     }
 
@@ -5414,14 +5583,14 @@
           : '';
 
         html += `<tr data-staff-row="${rIdx}" data-staff-id="${nurse.id}" class="${rowParity} ${dividerCls} ${isPickedPreview ? 'preview-row-picked' : ''}">`;
-        html += `<td data-nurse-hover="${nurse.id}" style="${nameInlineStyle}" class="sticky-col nurse-name-cell ${showCrossWarn ? 'nurse-cross-warn-cell' : ''} px-1.5 py-0.5 whitespace-nowrap cursor-help">
+        html += `<td data-nurse-hover="${nurse.id}" style="${nameInlineStyle}" class="sticky-col nurse-name-cell ${showCrossWarn ? 'nurse-cross-warn-cell' : ''} px-1.5 py-0.5 whitespace-nowrap ${isPreviewMode() ? '' : 'cursor-help'}">
           <div class="flex items-center justify-between gap-1">
-            <div class="flex items-center gap-1">
+            <label class="inline-flex items-center gap-1.5 ${isPreviewMode() ? 'cursor-pointer' : ''} select-none">
               ${previewChkHtml}
               <span style="background-color:${stripeColor};" class="print-hide-in-name w-1 h-3.5 rounded-full inline-block shrink-0"></span>
               <span class="print-hide-in-name text-[9px] opacity-55 font-mono w-3.5 text-right">${rIdx + 1}</span>
               <span class="font-bold text-[11px]">${nurse.name}</span>
-            </div>
+            </label>
             <div class="print-hide-in-name flex items-center gap-0.5">${crossWarnBadge}${fixedBadge}${annBadge}</div>
           </div>
         </td>`;
@@ -7736,23 +7905,7 @@
       });
 
       if (onlyPLeave) {
-        const grandRound = Math.round(grandPLeaveHours * 10) / 10;
-        html += '<tr class="border-t-2 border-rose-400 bg-rose-50 font-bold"><td class="sticky-col bg-rose-50 text-rose-900 px-2 py-1 whitespace-nowrap">每日請假合計</td>';
-        for (let d = 1; d <= days; d++) {
-          const v = Math.round(dailyPLeaveTotals[d] * 10) / 10;
-          const lvC = dailyTempLeaveTotals[d];
-          let dCellHtml = '';
-          if (v < 0 && lvC > 0) {
-            dCellHtml = `<div class="leading-none"><div class="text-rose-600 font-extrabold">${v}</div><div class="text-[8.5px] text-amber-800">假${lvC}</div></div>`;
-          } else if (v < 0) {
-            dCellHtml = `<span class="text-rose-600 font-extrabold">${v}</span>`;
-          } else if (lvC > 0) {
-            dCellHtml = `<span class="text-[9.5px] text-amber-800 font-extrabold">假${lvC}</span>`;
-          }
-          html += `<td data-col-day="${d}" class="text-center py-1">${dCellHtml}</td>`;
-        }
-        html += `<td class="text-center py-1 text-rose-700 font-extrabold bg-rose-100">${grandRound < 0 ? `${grandRound}h` : '0h'}</td>`;
-        html += `<td class="text-center py-1 text-amber-900 font-extrabold bg-amber-100">${grandTotalLeaveCount}次</td></tr></tbody>`;
+        html += '</tbody>';
       } else {
         // Bottom Day 8 Summary (computed across all staff)
         html += '<tr class="border-t-2 border-slate-500 bg-slate-100 font-bold"><td class="sticky-col bg-slate-100 px-2 py-1 whitespace-nowrap">白班8人數</td>';
@@ -7817,12 +7970,239 @@
     // =========================================================================
     const PLEAVE_HOUR_OPTIONS = [-0.5, -1, -1.5, -2, -2.5, -3, -3.5, -4, -4.5, -5, -5.5, -6, -6.5, -7, -7.5, -8];
     const TEMP_LEAVE_PRESETS = ['病', '事', '病假', '事假', '公假', '喪假', '婚假', '特休', '產檢', '家庭照顧'];
+    const PLEAVE_AUTO_LOCK_MS = 3 * 60 * 1000; // 3 分鐘未手動封存即自動封存
+    let pLeaveAutoLockTicker = null;
+
+    function isPLeaveAdmin() {
+      return typeof window.isCloudAdmin === 'function' ? !!window.isCloudAdmin() : false;
+    }
+
+    function getTodayYMD() {
+      const now = new Date();
+      return { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
+    }
+
+    function isPLeaveDateToday(y, m, d) {
+      const t = getTodayYMD();
+      return Number(y) === t.year && Number(m) === t.month && Number(d) === t.day;
+    }
+
+    function hasPLeaveContent(rec) {
+      return !!(rec && (Number(rec.hours) < 0 || (rec.leaveType && String(rec.leaveType).trim())));
+    }
+
+    function getPLeaveRecordDeadline(rec) {
+      if (!hasPLeaveContent(rec) || rec.locked === true) return 0;
+      if (Number(rec.autoLockAt) > 0) return Number(rec.autoLockAt);
+      if (rec.locked === false) return 0; // explicitly unlocked by admin without countdown
+      // Legacy records saved before locking existed: auto-seal 3 min after updatedAt
+      if (Number(rec.updatedAt) > 0) return Number(rec.updatedAt) + PLEAVE_AUTO_LOCK_MS;
+      return 0;
+    }
+
+    function isPLeaveRecordLocked(rec) {
+      if (!hasPLeaveContent(rec)) return false;
+      if (rec.locked === true) return true;
+      const dl = getPLeaveRecordDeadline(rec);
+      if (dl > 0 && Date.now() >= dl) return true;
+      return false;
+    }
+
+    function formatCountdownMMSS(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const mm = Math.floor(totalSec / 60);
+      const ss = totalSec % 60;
+      return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+    }
+
+    function autoLockExpiredPLeaveRecords(notify = true) {
+      const pRecords = state.pLeaveRecords || {};
+      const now = Date.now();
+      let sealedCnt = 0;
+      Object.values(pRecords).forEach(rec => {
+        if (!hasPLeaveContent(rec) || rec.locked === true) return;
+        const dl = getPLeaveRecordDeadline(rec);
+        if (dl > 0 && now >= dl) {
+          rec.locked = true;
+          rec.lockedAt = now;
+          rec.autoLockAt = 0;
+          rec.lockedBy = '系統自動封存(逾3分鐘)';
+          sealedCnt++;
+        }
+      });
+      if (sealedCnt > 0) {
+        saveStateToStorage({ immediateCloud: true });
+        updatePLeaveTabBadge();
+        const plTab = document.getElementById('tab-pleave');
+        if (plTab && !plTab.classList.contains('hidden')) {
+          renderPLeaveTab();
+        }
+        renderOfficialTab();
+        if (notify) {
+          showToast(`🔒 已逾 3 分鐘未手動封存，系統已自動封存 ${sealedCnt} 筆已登入時數！`);
+        }
+      }
+      return sealedCnt;
+    }
+
+    function updatePLeaveSealBannerUI() {
+      const banner = document.getElementById('pLeaveSealBanner');
+      const iconEl = document.getElementById('pLeaveSealStatusIcon');
+      const msgEl = document.getElementById('pLeaveSealBannerMsg');
+      const lockedBadge = document.getElementById('pLeaveLockedCountBadge');
+      const btnSealNow = document.getElementById('btnSealPLeaveNow');
+      const btnAdminSealAll = document.getElementById('btnAdminSealAllPLeave');
+      const btnAdminUnlockToday = document.getElementById('btnAdminUnlockTodayPLeave');
+      const btnAdminUnlockMonth = document.getElementById('btnAdminUnlockMonthPLeave');
+      if (!banner || !msgEl) return;
+
+      const isAdmin = isPLeaveAdmin();
+      const t = getTodayYMD();
+      const isCurTodayMonth = (state.year === t.year && state.month === t.month);
+      const pRecords = state.pLeaveRecords || {};
+      const now = Date.now();
+
+      let pendingTimedCnt = 0;
+      let pendingAnyCnt = 0;
+      let lockedMonthCnt = 0;
+      let lockedTodayCnt = 0;
+      let earliestDeadline = Infinity;
+
+      Object.entries(pRecords).forEach(([k, rec]) => {
+        if (!hasPLeaveContent(rec)) return;
+        const sepIdx = k.lastIndexOf('_');
+        const dNum = sepIdx > 0 ? parseInt(k.slice(sepIdx + 1), 10) : 0;
+        const isTodayRec = isCurTodayMonth && dNum === t.day;
+        if (isPLeaveRecordLocked(rec)) {
+          lockedMonthCnt++;
+          if (isTodayRec) lockedTodayCnt++;
+        } else {
+          pendingAnyCnt++;
+          const dl = getPLeaveRecordDeadline(rec);
+          if (dl > 0) {
+            pendingTimedCnt++;
+            if (dl < earliestDeadline) earliestDeadline = dl;
+          }
+        }
+      });
+
+      if (lockedBadge) {
+        lockedBadge.classList.toggle('hidden', lockedMonthCnt === 0);
+        lockedBadge.textContent = `🔒 本月已封存 ${lockedMonthCnt} 筆`;
+      }
+
+      if (pendingTimedCnt > 0 || (!isAdmin && pendingAnyCnt > 0)) {
+        const remainMs = earliestDeadline < Infinity ? Math.max(0, earliestDeadline - now) : 0;
+        const cdStr = earliestDeadline < Infinity ? formatCountdownMMSS(remainMs) : '03:00';
+        banner.className = 'bg-gradient-to-r from-rose-50 via-amber-50 to-rose-50 border-2 border-rose-400 rounded-2xl shadow-sm px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs';
+        if (iconEl) iconEl.textContent = '⚠️';
+        msgEl.className = 'font-extrabold text-rose-900 leading-snug';
+        msgEl.textContent = `您有 ${pendingAnyCnt} 筆已登錄時數／請假尚未封存！確認無誤後請務必點擊右側「🔒 立即封存已登入時數」，若未封存系統將於 ${cdStr} 後自動封存（封存後唯有管理員可修改及解除封存）。`;
+        if (btnSealNow) {
+          btnSealNow.classList.remove('hidden');
+          btnSealNow.textContent = earliestDeadline < Infinity
+            ? `🔒 立即封存已登入時數 (${cdStr})`
+            : '🔒 立即封存已登入時數';
+        }
+      } else {
+        banner.className = isAdmin
+          ? 'bg-sky-50/90 border-2 border-sky-300 rounded-2xl shadow-sm px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs'
+          : 'bg-amber-50 border-2 border-amber-300 rounded-2xl shadow-sm px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs';
+        if (iconEl) iconEl.textContent = isAdmin ? '👑' : '📌';
+        msgEl.className = isAdmin ? 'font-bold text-sky-900 leading-snug' : 'font-bold text-amber-900 leading-snug';
+        msgEl.textContent = isAdmin
+          ? `管理員權限啟用中：可自由修改任意日期的 P休時數與請假，並可封存或解除封存。${pendingAnyCnt > 0 ? `（目前尚有 ${pendingAnyCnt} 筆未封存）` : ''}`
+          : `提醒：無權限者僅限登錄今日 (${t.month}/${t.day}) 的 P休時數與臨時請假；登記完成後請務必點擊「🔒 立即封存已登入時數」（未手動封存系統將於 3 分鐘後自動封存，封存後唯有管理員可修改及解除封存）。`;
+        if (btnSealNow) btnSealNow.classList.add('hidden');
+      }
+
+      if (btnAdminSealAll) btnAdminSealAll.classList.toggle('hidden', !(isAdmin && pendingAnyCnt > 0));
+      if (btnAdminUnlockToday) btnAdminUnlockToday.classList.toggle('hidden', !(isAdmin && lockedTodayCnt > 0));
+      if (btnAdminUnlockMonth) btnAdminUnlockMonth.classList.toggle('hidden', !(isAdmin && lockedMonthCnt > 0));
+    }
+
+    function sealPendingPLeaveRecords(includeAll = false) {
+      const pRecords = state.pLeaveRecords || {};
+      const isAdmin = isPLeaveAdmin();
+      const t = getTodayYMD();
+      const isCurTodayMonth = (state.year === t.year && state.month === t.month);
+      const actor = typeof window.getCurrentOperatorName === 'function' ? window.getCurrentOperatorName() : '控台人員';
+      const now = Date.now();
+      let sealedCnt = 0;
+
+      Object.entries(pRecords).forEach(([k, rec]) => {
+        if (!hasPLeaveContent(rec) || rec.locked === true) return;
+        const sepIdx = k.lastIndexOf('_');
+        const dNum = sepIdx > 0 ? parseInt(k.slice(sepIdx + 1), 10) : 0;
+        if (!isAdmin && !includeAll && !(isCurTodayMonth && dNum === t.day)) return;
+        rec.locked = true;
+        rec.lockedAt = now;
+        rec.autoLockAt = 0;
+        rec.lockedBy = actor;
+        sealedCnt++;
+      });
+
+      if (sealedCnt === 0) {
+        showToast('目前沒有待封存的 P休／請假紀錄');
+        return;
+      }
+      saveStateToStorage({ immediateCloud: true });
+      renderPLeaveTab();
+      renderOfficialTab();
+      showToast(`🔒 已封存 ${sealedCnt} 筆已登入時數／請假！（封存後唯有管理員可修改或解除封存）`);
+    }
+
+    function adminUnlockPLeaveRecords(scope = 'today') {
+      if (!isPLeaveAdmin()) {
+        showToast('🔒 唯有管理員 (admin) 有權限解除封存');
+        return;
+      }
+      const pRecords = state.pLeaveRecords || {};
+      const t = getTodayYMD();
+      const isCurTodayMonth = (state.year === t.year && state.month === t.month);
+      let unlockedCnt = 0;
+
+      Object.entries(pRecords).forEach(([k, rec]) => {
+        if (!hasPLeaveContent(rec) || !isPLeaveRecordLocked(rec)) return;
+        const sepIdx = k.lastIndexOf('_');
+        const dNum = sepIdx > 0 ? parseInt(k.slice(sepIdx + 1), 10) : 0;
+        if (scope === 'today' && !(isCurTodayMonth && dNum === t.day)) return;
+        rec.locked = false;
+        rec.lockedAt = 0;
+        rec.autoLockAt = 0;
+        unlockedCnt++;
+      });
+
+      if (unlockedCnt === 0) {
+        showToast(scope === 'today' ? '今日目前沒有已封存的紀錄' : '本月目前沒有已封存的紀錄');
+        return;
+      }
+      saveStateToStorage({ immediateCloud: true });
+      renderPLeaveTab();
+      renderOfficialTab();
+      showToast(`🔓 管理員已解除 ${unlockedCnt} 筆${scope === 'today' ? '今日' : '本月'}封存`);
+    }
+
+    function startPLeaveAutoLockTicker() {
+      if (pLeaveAutoLockTicker) return;
+      pLeaveAutoLockTicker = setInterval(() => {
+        const pRecords = state.pLeaveRecords || {};
+        const hasPendingTimed = Object.values(pRecords).some(r => hasPLeaveContent(r) && !r.locked && getPLeaveRecordDeadline(r) > 0);
+        if (hasPendingTimed) {
+          autoLockExpiredPLeaveRecords(true);
+        }
+        const plTab = document.getElementById('tab-pleave');
+        if (plTab && !plTab.classList.contains('hidden')) {
+          updatePLeaveSealBannerUI();
+        }
+      }, 1000);
+    }
 
     function updatePLeaveTabBadge() {
       const badge = document.getElementById('pLeaveTabCountBadge');
       const dot = document.getElementById('otherSettingsNavDot');
       if (!badge) return;
-      const cnt = Object.values(state.pLeaveRecords || {}).filter(r => r && (Number(r.hours) < 0 || (r.leaveType && r.leaveType.trim()))).length;
+      const cnt = Object.values(state.pLeaveRecords || {}).filter(r => hasPLeaveContent(r)).length;
       if (cnt > 0) {
         badge.textContent = cnt;
         badge.classList.remove('hidden');
@@ -7845,38 +8225,96 @@
       return state.schedule[k] || '';
     }
 
-    function savePLeaveCellRecord(staffId, day, { hours = 0, leaveType = '', note = '' } = {}) {
+    function savePLeaveCellRecord(staffId, day, { hours = 0, leaveType = '', note = '', lockMode = 'auto' } = {}) {
+      autoLockExpiredPLeaveRecords(false);
+      const isAdmin = isPLeaveAdmin();
+      const isToday = isPLeaveDateToday(state.year, state.month, day);
+      const k = cellKey(staffId, day);
+      const prevRec = (state.pLeaveRecords && state.pLeaveRecords[k]) ? state.pLeaveRecords[k] : null;
+
+      if (!isAdmin) {
+        const t = getTodayYMD();
+        if (!isToday) {
+          showToast(`🔒 無權限者僅限登錄今日（${t.month}/${t.day}）的 P休時數與臨時請假`);
+          return false;
+        }
+        if (isPLeaveRecordLocked(prevRec)) {
+          showToast('🔒 此格已封存鎖定，唯有管理員有權限修改或解除封存');
+          return false;
+        }
+      }
+
       if (!state.pLeaveRecords || typeof state.pLeaveRecords !== 'object') {
         state.pLeaveRecords = {};
       }
-      const k = cellKey(staffId, day);
       const cleanHrs = Number(hours) < 0 ? Math.max(-8, Math.min(-0.5, Math.round(Number(hours) * 2) / 2)) : 0;
       const cleanLeave = String(leaveType || '').trim();
       const cleanNote = String(note || '').trim();
       const actor = typeof window.getCurrentOperatorName === 'function' ? window.getCurrentOperatorName() : '控台人員';
+      const now = Date.now();
 
       if (!cleanHrs && !cleanLeave) {
         delete state.pLeaveRecords[k];
       } else {
+        let locked = false;
+        let lockedAt = 0;
+        let autoLockAt = 0;
+        if (lockMode === 'lock') {
+          locked = true;
+          lockedAt = now;
+        } else if (lockMode === 'unlock' && isAdmin) {
+          locked = false;
+        } else if (!isAdmin) {
+          // Non-admin entries start unsealed with a strict 3-minute auto-seal deadline
+          locked = false;
+          autoLockAt = now + PLEAVE_AUTO_LOCK_MS;
+        } else {
+          // Admin edit preserves existing lock state unless explicitly changed
+          locked = prevRec ? isPLeaveRecordLocked(prevRec) : false;
+          lockedAt = locked ? (prevRec && prevRec.lockedAt ? prevRec.lockedAt : now) : 0;
+        }
+
         state.pLeaveRecords[k] = {
           hours: cleanHrs,
           leaveType: cleanLeave,
           note: cleanNote,
           updatedBy: actor,
-          updatedAt: Date.now()
+          updatedAt: now,
+          locked,
+          lockedAt,
+          autoLockAt
         };
       }
       saveStateToStorage({ immediateCloud: true });
       updatePLeaveTabBadge();
       renderPLeaveTab();
       renderOfficialTab();
+      return true;
     }
 
     function openPLeaveCellModal(staffId, day) {
+      autoLockExpiredPLeaveRecords(false);
       const nurse = state.staff.find(n => n.id === staffId);
       if (!nurse) return;
+
+      const isAdmin = isPLeaveAdmin();
+      const isToday = isPLeaveDateToday(state.year, state.month, day);
       const k = cellKey(staffId, day);
       const cur = (state.pLeaveRecords && state.pLeaveRecords[k]) ? state.pLeaveRecords[k] : {};
+      const isLocked = isPLeaveRecordLocked(cur);
+
+      if (!isAdmin) {
+        const t = getTodayYMD();
+        if (!isToday) {
+          showToast(`🔒 無權限者僅限登錄今日（${t.month}/${t.day}）的 P休時數與臨時請假，其他日期已鎖定`);
+          return;
+        }
+        if (isLocked) {
+          showToast('🔒 此格已封存鎖定，唯有管理員有權限修改或解除封存');
+          return;
+        }
+      }
+
       const curHours = Number(cur.hours) < 0 ? Number(cur.hours) : 0;
       const curLeave = cur.leaveType ? String(cur.leaveType).trim() : '';
       const curNote = cur.note ? String(cur.note) : '';
@@ -7908,8 +8346,53 @@
         ? `臨時請假「${escapeHtmlText(curLeave)}」${curHours < 0 ? ` ＋ P休 ${formatPLeaveHoursVal(curHours)}h` : ''}`
         : (curHours < 0 ? `P休 ${formatPLeaveHoursVal(curHours)} 小時` : '尚無紀錄（空白）');
 
+      const lockNoticeHtml = isAdmin
+        ? `<div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 font-semibold flex items-center justify-between gap-2">
+            <span>👑 管理員權限：此格目前狀態為 <strong>${hasPLeaveContent(cur) ? (isLocked ? '🔒 已封存' : '⏳ 未封存') : '空白'}</strong>，可直接修改或解除封存。</span>
+          </div>`
+        : `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 font-bold leading-relaxed">
+            ⚠️ 提醒：登記完成後請記得點擊上方「<strong>🔒 立即封存已登入時數</strong>」；若未手動封存，系統將於 <strong>3 分鐘</strong>後自動封存，封存後唯有管理員有權限修改或解除封存。
+          </div>`;
+
+      const modalBtns = [];
+      if (isAdmin && hasPLeaveContent(cur)) {
+        if (isLocked) {
+          modalBtns.push({
+            text: '🔓 解除此格封存',
+            className: 'px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold',
+            onClick: () => {
+              savePLeaveCellRecord(staffId, day, { hours: curHours, leaveType: curLeave, note: (document.getElementById('pLeaveNoteInp')?.value || curNote).trim(), lockMode: 'unlock' });
+              closeModal();
+              showToast(`🔓 管理員已解除 ${nurse.name} (${state.month}/${day}) 的封存`);
+            }
+          });
+        } else {
+          modalBtns.push({
+            text: '🔒 封存此格',
+            className: 'px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold',
+            onClick: () => {
+              savePLeaveCellRecord(staffId, day, { hours: curHours, leaveType: curLeave, note: (document.getElementById('pLeaveNoteInp')?.value || curNote).trim(), lockMode: 'lock' });
+              closeModal();
+              showToast(`🔒 已封存 ${nurse.name} (${state.month}/${day}) 的紀錄`);
+            }
+          });
+        }
+      }
+      modalBtns.push({
+        text: '🧹 清空此格',
+        className: 'px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-bold',
+        onClick: () => {
+          if (savePLeaveCellRecord(staffId, day, { hours: 0, leaveType: '', note: '' })) {
+            closeModal();
+            showToast(`🧹 已清空 ${nurse.name} (${state.month}/${day}) 的 P休／臨時請假紀錄`);
+          }
+        }
+      });
+      modalBtns.push({ text: '取消', onClick: closeModal });
+
       showModal(`⏱️ P休／臨時請假登錄：${nurse.name} (${state.month}/${day} 週${dowName})`, `
         <div class="space-y-3.5 text-xs">
+          ${lockNoticeHtml}
           <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
             <div>當日正式班別：<strong class="text-sm text-slate-900">${escapeHtmlText(refShift) || '（無班別／空白）'}</strong></div>
             <div class="text-rose-700 font-bold">目前紀錄：${curStatusTxt}</div>
@@ -7940,26 +8423,18 @@
               class="w-full px-3 py-1.5 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:outline-none" />
           </div>
         </div>
-      `, [
-        {
-          text: '🧹 清空此格',
-          className: 'px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-bold',
-          onClick: () => {
-            savePLeaveCellRecord(staffId, day, { hours: 0, leaveType: '', note: '' });
-            closeModal();
-            showToast(`🧹 已清空 ${nurse.name} (${state.month}/${day}) 的 P休／臨時請假紀錄`);
-          }
-        },
-        { text: '取消', onClick: closeModal }
-      ]);
+      `, modalBtns);
+
+      const sealTipSuffix = isAdmin ? '（已同步正式班表）' : '｜⚠️ 請記得點擊「🔒 立即封存已登入時數」（3分鐘後自動封存）';
 
       document.querySelectorAll('.pl-hour-btn').forEach(btn => {
         btn.onclick = () => {
           const h = parseFloat(btn.dataset.plHour);
           const note = (document.getElementById('pLeaveNoteInp')?.value || '').trim();
-          savePLeaveCellRecord(staffId, day, { hours: h, leaveType: '', note });
-          closeModal();
-          showToast(`⏱️ 已登錄 ${nurse.name} (${state.month}/${day}) P休 ${formatPLeaveHoursVal(h)} 小時（已同步正式班表）`);
+          if (savePLeaveCellRecord(staffId, day, { hours: h, leaveType: '', note })) {
+            closeModal();
+            showToast(`⏱️ 已登錄 ${nurse.name} (${state.month}/${day}) P休 ${formatPLeaveHoursVal(h)} 小時${sealTipSuffix}`);
+          }
         };
       });
 
@@ -7967,9 +8442,10 @@
         btn.onclick = () => {
           const lv = btn.dataset.plLeave;
           const note = (document.getElementById('pLeaveNoteInp')?.value || '').trim();
-          savePLeaveCellRecord(staffId, day, { hours: 0, leaveType: lv, note });
-          closeModal();
-          showToast(`📝 已登錄 ${nurse.name} (${state.month}/${day}) 臨時請假「${lv}」（已同步正式班表）`);
+          if (savePLeaveCellRecord(staffId, day, { hours: 0, leaveType: lv, note })) {
+            closeModal();
+            showToast(`📝 已登錄 ${nurse.name} (${state.month}/${day}) 臨時請假「${lv}」${sealTipSuffix}`);
+          }
         };
       });
 
@@ -7980,9 +8456,10 @@
           showToast('請先輸入臨時請假假別文字');
           return;
         }
-        savePLeaveCellRecord(staffId, day, { hours: 0, leaveType: lv, note });
-        closeModal();
-        showToast(`📝 已登錄 ${nurse.name} (${state.month}/${day}) 臨時請假「${lv}」（已同步正式班表）`);
+        if (savePLeaveCellRecord(staffId, day, { hours: 0, leaveType: lv, note })) {
+          closeModal();
+          showToast(`📝 已登錄 ${nurse.name} (${state.month}/${day}) 臨時請假「${lv}」${sealTipSuffix}`);
+        }
       };
       const btnCustom = document.getElementById('btnApplyCustomPLeaveType');
       if (btnCustom) btnCustom.onclick = applyCustom;
@@ -7999,11 +8476,15 @@
       const scrollWrap = document.getElementById('pLeaveScrollWrap');
       if (!table) return;
 
+      autoLockExpiredPLeaveRecords(false);
+      const isAdmin = isPLeaveAdmin();
+
       const prevScrollLeft = scrollWrap ? scrollWrap.scrollLeft : 0;
       const prevScrollTop = scrollWrap ? scrollWrap.scrollTop : 0;
 
       syncPortalSelectors();
       updatePLeaveTabBadge();
+      updatePLeaveSealBannerUI();
       syncEditZoomModeUI();
 
       const days = getDaysInMonth(state.year, state.month);
@@ -8023,15 +8504,13 @@
       let monthTotHrs = 0, monthTempCnt = 0;
       const recordedStaffSet = new Set();
       Object.entries(pRecords).forEach(([k, r]) => {
-        if (!r) return;
+        if (!hasPLeaveContent(r)) return;
         const hrs = Number(r.hours) < 0 ? Number(r.hours) : 0;
         const lv = r.leaveType ? String(r.leaveType).trim() : '';
-        if (hrs < 0 || lv) {
-          const sepIdx = k.lastIndexOf('_');
-          if (sepIdx > 0) recordedStaffSet.add(k.slice(0, sepIdx));
-          if (hrs < 0) monthTotHrs += hrs;
-          if (lv) monthTempCnt++;
-        }
+        const sepIdx = k.lastIndexOf('_');
+        if (sepIdx > 0) recordedStaffSet.add(k.slice(0, sepIdx));
+        if (hrs < 0) monthTotHrs += hrs;
+        if (lv) monthTempCnt++;
       });
       const pill = document.getElementById('pLeaveSummaryPill');
       if (pill) {
@@ -8039,10 +8518,15 @@
         pill.textContent = `本月 P 休：${hrsRound < 0 ? `${hrsRound}h` : '0h'} ｜ 臨時請假：${monthTempCnt} 次`;
       }
 
-      const nowDate = new Date();
-      const todayDay = (nowDate.getFullYear() === state.year && (nowDate.getMonth() + 1) === state.month)
-        ? nowDate.getDate()
-        : -1;
+      const tYMD = getTodayYMD();
+      const todayDay = (tYMD.year === state.year && tYMD.month === state.month) ? tYMD.day : -1;
+
+      const hintRight = document.getElementById('pLeaveTableHintRight');
+      if (hintRight) {
+        hintRight.textContent = isAdmin
+          ? '👑 管理員可點任意日期修改／右鍵清空 ｜ 🔒 已封存 ｜ ⏳ 尚未封存'
+          : `💡 僅限點擊今日 (${tYMD.month}/${tYMD.day}) 登錄 ｜ ⏳ 3分鐘未封存將自動封存 ｜ 🔒 封存後僅管理員可修改`;
+      }
 
       const holColor = state.colors.holiday;
       const holCellBg = !holColor.noBg ? holColor.bg : '';
@@ -8051,7 +8535,6 @@
       if (onlyRec) staffList = staffList.filter(n => recordedStaffSet.has(n.id));
       if (searchTxt) staffList = staffList.filter(n => (n.name || '').toLowerCase().includes(searchTxt));
 
-      // Compute reference official schedule once if showRef is checked
       const refEff = (showRef && state.swapBaseline)
         ? computeEffectiveSwapData(state.swapBaseline, state.swapRecords)
         : null;
@@ -8061,7 +8544,7 @@
 
       const jumpBtn = document.getElementById('btnPLeaveJumpToday');
       if (jumpBtn) {
-        jumpBtn.textContent = `📍 定位今日 (${nowDate.getMonth() + 1}/${nowDate.getDate()})`;
+        jumpBtn.textContent = `📍 定位今日 (${tYMD.month}/${tYMD.day})`;
       }
 
       let html = '<thead><tr class="bg-slate-100 text-slate-800">';
@@ -8098,9 +8581,6 @@
       }
       html += '</tr></thead><tbody>';
 
-      const dailyHrs = new Array(days + 1).fill(0);
-      const dailyLeaveCnt = new Array(days + 1).fill(0);
-
       if (staffList.length === 0) {
         html += `<tr><td colspan="${days + 3}" class="p-8 text-center text-slate-400 text-xs">${
           state.staff.length === 0
@@ -8131,11 +8611,14 @@
             const rec = pRecords[k] || null;
             const hrs = (rec && Number(rec.hours) < 0) ? Number(rec.hours) : 0;
             const lv = (rec && rec.leaveType) ? String(rec.leaveType).trim() : '';
+            const hasRec = hrs < 0 || !!lv;
+            const isLocked = isPLeaveRecordLocked(rec);
             const isHol = isWeekendOrHoliday(d);
             const isToday = d === todayDay;
+            const canEditCell = isAdmin || (isToday && !isLocked);
 
-            if (hrs < 0) { nHrs += hrs; dailyHrs[d] += hrs; }
-            if (lv) { nLeaveCnt++; dailyLeaveCnt[d]++; }
+            if (hrs < 0) nHrs += hrs;
+            if (lv) nLeaveCnt++;
 
             let cellBg = '';
             let inner = '';
@@ -8154,15 +8637,35 @@
               }
             }
 
+            let statusCornerHtml = '';
+            if (hasRec) {
+              if (isLocked) {
+                statusCornerHtml = '<span class="pleave-cell-locked-badge" title="已封存">🔒</span>';
+              } else {
+                extraCls += ' pleave-cell-pending';
+                statusCornerHtml = '<span class="pleave-cell-locked-badge" title="尚未封存（3分鐘自動封存）">⏳</span>';
+              }
+            }
+
+            const interactCls = canEditCell
+              ? 'cursor-pointer hover:bg-rose-100/60'
+              : (isToday ? 'cursor-not-allowed' : 'cursor-not-allowed opacity-70');
+
             const tipParts = [`${nurse.name} ${state.month}/${d}`];
             if (hrs < 0) tipParts.push(`⏱️ P休：${formatPLeaveHoursVal(hrs)} 小時`);
             if (lv) tipParts.push(`📝 臨時請假：${lv}`);
             if (rec && rec.note) tipParts.push(`備註：${rec.note}`);
             if (rec && rec.updatedBy) tipParts.push(`登錄者：${rec.updatedBy}`);
-            if (!hrs && !lv) tipParts.push('點擊登錄 P休時數 (-0.5~-8) 或臨時請假');
+            if (hasRec) {
+              tipParts.push(isLocked ? '🔒 已封存（唯有管理員可修改或解除封存）' : '⏳ 尚未封存（請點擊上方「立即封存已登入時數」，3分鐘後自動封存）');
+            } else if (!isAdmin && !isToday) {
+              tipParts.push(`🔒 無權限者僅限登錄今日 (${tYMD.month}/${tYMD.day})`);
+            } else {
+              tipParts.push('點擊登錄 P休時數 (-0.5~-8) 或臨時請假');
+            }
 
             html += `<td data-pl-staff="${nurse.id}" data-pl-day="${d}" data-col-day="${d}" style="${cellBg}" title="${escapeHtmlText(tipParts.join('\n'))}"
-              class="pleave-grid-cell ${extraCls} text-center h-7 cursor-pointer hover:bg-rose-100/60 transition-none">${inner}</td>`;
+              class="pleave-grid-cell relative ${extraCls} text-center h-7 ${interactCls} transition-none">${inner}${statusCornerHtml}</td>`;
           }
 
           const nHrsRound = Math.round(nHrs * 10) / 10;
@@ -8172,17 +8675,6 @@
         });
       }
 
-      // Bottom Daily Totals
-      const totHrsRound = Math.round(dailyHrs.reduce((a, b) => a + b, 0) * 10) / 10;
-      const totLvSum = dailyLeaveCnt.reduce((a, b) => a + b, 0);
-      html += '<tr class="border-t-2 border-rose-400 bg-rose-50 font-bold"><td class="sticky-col bg-rose-50 text-rose-900 px-2 py-1 whitespace-nowrap">每日 P休合計</td>';
-      for (let d = 1; d <= days; d++) {
-        const v = Math.round(dailyHrs[d] * 10) / 10;
-        const isToday = d === todayDay;
-        html += `<td data-col-day="${d}" class="text-center py-1 ${isToday ? 'pleave-today-col-bottom' : ''} ${v < 0 ? 'text-rose-600 font-extrabold' : 'text-slate-300'}">${v < 0 ? v : ''}</td>`;
-      }
-      html += `<td class="text-center py-1 text-rose-700 font-extrabold bg-rose-100">${totHrsRound < 0 ? `${totHrsRound}h` : '0h'}</td>`;
-      html += `<td class="text-center py-1 text-amber-800 bg-amber-100">${totLvSum}</td></tr>`;
       html += '</tbody>';
 
       table.innerHTML = html;
@@ -8207,10 +8699,23 @@
         td.onclick = () => openPLeaveCellModal(sid, d);
         td.oncontextmenu = e => {
           e.preventDefault();
+          autoLockExpiredPLeaveRecords(false);
           const k = cellKey(sid, d);
-          if (state.pLeaveRecords && state.pLeaveRecords[k]) {
-            const n = state.staff.find(x => x.id === sid);
-            savePLeaveCellRecord(sid, d, { hours: 0, leaveType: '', note: '' });
+          const rec = state.pLeaveRecords && state.pLeaveRecords[k];
+          if (!hasPLeaveContent(rec)) return;
+          if (!isPLeaveAdmin()) {
+            const t = getTodayYMD();
+            if (!isPLeaveDateToday(state.year, state.month, d)) {
+              showToast(`🔒 無權限者僅限操作今日（${t.month}/${t.day}）的紀錄`);
+              return;
+            }
+            if (isPLeaveRecordLocked(rec)) {
+              showToast('🔒 此格已封存鎖定，唯有管理員有權限修改或解除封存');
+              return;
+            }
+          }
+          const n = state.staff.find(x => x.id === sid);
+          if (savePLeaveCellRecord(sid, d, { hours: 0, leaveType: '', note: '' })) {
             showToast(`🧹 已清空 ${n ? n.name : ''} (${state.month}/${d}) 的紀錄`);
           }
         };
@@ -12766,6 +13271,7 @@
             showToast(`⏱️ 已進入當月份「${curY} 年 ${curM} 月」P休請假登入（今日 ${curM}/${_now.getDate()} 已自動框選）`);
           }
         } else if (mode === 'preview') {
+          applyPreviewFontScaleUI();
           updateOfficialTabVisibility();
           renderScheduleGrid();
           renderOfficialTab();
@@ -12894,6 +13400,30 @@
           showToast(`📍 已定位今日：${curY}年${curM}月${_now.getDate()}日`);
         };
       }
+      const btnSealPL = document.getElementById('btnSealPLeaveNow');
+      if (btnSealPL) btnSealPL.onclick = () => sealPendingPLeaveRecords(false);
+      const btnAdminSealPL = document.getElementById('btnAdminSealAllPLeave');
+      if (btnAdminSealPL) btnAdminSealPL.onclick = () => sealPendingPLeaveRecords(true);
+      const btnAdminUnlockTodayPL = document.getElementById('btnAdminUnlockTodayPLeave');
+      if (btnAdminUnlockTodayPL) btnAdminUnlockTodayPL.onclick = () => adminUnlockPLeaveRecords('today');
+      const btnAdminUnlockMonthPL = document.getElementById('btnAdminUnlockMonthPLeave');
+      if (btnAdminUnlockMonthPL) {
+        btnAdminUnlockMonthPL.onclick = () => {
+          showModal('🔓 確認解除本月全部 P休封存', `
+            <div class="text-xs text-slate-700 p-3 rounded-xl bg-amber-50 border border-amber-200">
+              確定要解除 <strong>${state.year}年${state.month}月</strong> 所有已封存的 P休／臨時請假紀錄嗎？
+            </div>
+          `, [
+            { text: '取消', onClick: closeModal },
+            {
+              text: '🔓 確認解除本月全部封存',
+              className: 'px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold',
+              onClick: () => { closeModal(); adminUnlockPLeaveRecords('month'); }
+            }
+          ]);
+        };
+      }
+      startPLeaveAutoLockTicker();
 
       // Preview Mode Staff Pick Focus / Show All Buttons
       const btnPrevFocus = document.getElementById('btnPreviewFocusPickedNow');
@@ -12927,6 +13457,50 @@
       if (btnPrevShowAll) btnPrevShowAll.onclick = clearPreviewPick;
       const btnFloatPrevShowAll = document.getElementById('floatingPreviewShowAllBtn');
       if (btnFloatPrevShowAll) btnFloatPrevShowAll.onclick = clearPreviewPick;
+      const btnFloatPrevFocus = document.getElementById('floatingPreviewFocusBtn');
+      if (btnFloatPrevFocus) {
+        btnFloatPrevFocus.onclick = () => {
+          if (state.previewUi && (state.previewUi.checkedStaffIds || []).length > 0) {
+            state.previewUi.focusCheckedStaff = true;
+            renderScheduleGrid();
+            renderOfficialTab();
+          }
+        };
+      }
+
+      // Preview Mode Font Size Control (100% ~ 200%)
+      try {
+        const savedPrevScale = parseInt(localStorage.getItem(PREVIEW_FONT_STORAGE_KEY) || '100', 10);
+        if (PREVIEW_FONT_STEPS.includes(savedPrevScale)) {
+          if (!state.previewUi) state.previewUi = { checkedStaffIds: [], focusCheckedStaff: false, fontScale: 100 };
+          state.previewUi.fontScale = savedPrevScale;
+        }
+      } catch (_) {}
+      const stepPreviewFont = delta => {
+        const cur = (state.previewUi && state.previewUi.fontScale) || 100;
+        const idx = PREVIEW_FONT_STEPS.indexOf(cur);
+        const nextIdx = Math.max(0, Math.min(PREVIEW_FONT_STEPS.length - 1, (idx === -1 ? 0 : idx) + delta));
+        setPreviewFontScale(PREVIEW_FONT_STEPS[nextIdx]);
+        showToast(`🔤 預覽班表字體：${state.previewUi.fontScale}%`);
+      };
+      ['previewFontScaleSelect', 'floatingPreviewFontScaleSelect'].forEach(id => {
+        const sEl = document.getElementById(id);
+        if (sEl) {
+          sEl.onchange = e => {
+            setPreviewFontScale(parseInt(e.target.value, 10));
+            showToast(`🔤 預覽班表字體已調整為 ${state.previewUi.fontScale}%`);
+          };
+        }
+      });
+      ['btnPreviewFontDec', 'btnFloatPreviewFontDec'].forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.onclick = () => stepPreviewFont(-1);
+      });
+      ['btnPreviewFontInc', 'btnFloatPreviewFontInc'].forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.onclick = () => stepPreviewFont(1);
+      });
+      applyPreviewFontScaleUI();
       const btnSwapBack = document.getElementById('btnSwapBackToPortal');
       if (btnSwapBack) btnSwapBack.onclick = () => enterPortalMode('home');
       const btnFocusNow = document.getElementById('btnSwapFocusPickedNow');
@@ -13333,6 +13907,11 @@ service cloud.firestore {
       const isAdminOnly = isGoogle && cloud.role === 'admin';
       const relockBtn = el('btnRelockSwapBaseline');
       if (relockBtn) relockBtn.classList.toggle('hidden', !isAdminOnly);
+      // Re-render P-Leave tab if visible so admin unlock controls & edit guards sync immediately
+      const plTabEl = el('tab-pleave');
+      if (plTabEl && !plTabEl.classList.contains('hidden') && typeof renderPLeaveTab === 'function') {
+        renderPLeaveTab();
+      }
       if (isPasscode) {
         setBadge('🔑 密碼模式同步中', 'bg-sky-50 text-sky-800 border-sky-300');
       } else if (readOnlyLock && typeof window.showToast === 'function') {
