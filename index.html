@@ -281,6 +281,56 @@
     tr.swap-row-picked td.sticky-col {
       box-shadow: inset 4px 0 0 #0d9488 !important;
     }
+    /* Real-Time Collaborative Presence (Google Sheets Style) */
+    @keyframes remoteDragPulse {
+      0%, 100% {
+        box-shadow: inset 0 0 0 2.5px var(--rc-color, #2563eb), inset 0 0 0 999px var(--rc-tint, rgba(37, 99, 235, 0.16));
+      }
+      50% {
+        box-shadow: inset 0 0 0 3px var(--rc-color, #2563eb), inset 0 0 0 999px var(--rc-tint-strong, rgba(37, 99, 235, 0.30));
+      }
+    }
+    .remote-cursor-cell {
+      box-shadow: inset 0 0 0 2.5px var(--rc-color, #2563eb) !important;
+      z-index: 16 !important;
+    }
+    .remote-drag-src {
+      box-shadow: inset 0 0 0 2.5px var(--rc-color, #2563eb), inset 0 0 0 999px var(--rc-tint, rgba(37, 99, 235, 0.18)) !important;
+      z-index: 17 !important;
+    }
+    .remote-drag-tgt {
+      outline: 2.5px dashed var(--rc-color, #2563eb) !important;
+      outline-offset: -2px;
+      animation: remoteDragPulse 0.9s ease-in-out infinite;
+      z-index: 18 !important;
+    }
+    .remote-cursor-flag {
+      position: absolute;
+      top: -15px;
+      left: -1px;
+      z-index: 36;
+      pointer-events: none;
+      font-size: 9.5px;
+      line-height: 1.2;
+      font-weight: 800;
+      color: #ffffff;
+      padding: 1px 5px;
+      border-radius: 5px 5px 5px 0;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
+    }
+    .remote-cursor-flag.flag-bottom {
+      top: auto;
+      bottom: -15px;
+      border-radius: 0 5px 5px 5px;
+    }
+    @keyframes liveDotBlink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .live-dot-pulse {
+      animation: liveDotBlink 1.5s ease-in-out infinite;
+    }
     .swap-cell-staged-empty {
       box-shadow: inset 0 0 0 2px #a855f7 !important;
       background-color: #faf5ff !important;
@@ -853,7 +903,7 @@
       gap: 8px !important;
     }
     body.portal-swap #swapScrollWrap {
-      max-height: calc(100vh - 215px) !important;
+      max-height: calc(100vh - 246px) !important;
     }
 
     /* Mode 3: Read-Only Preview Mode (預覽班表 - 僅限原始班表、正式班表、列印與最大化預覽) */
@@ -1498,6 +1548,26 @@
 
         <!-- Interactive Swap Comparison Table -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <!-- Google-Sheets-Style Live Collaborator Presence Strip -->
+          <div id="swapLivePresenceBar" class="px-3 py-1.5 bg-gradient-to-r from-sky-50/90 via-white to-teal-50/80 border-b border-sky-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-extrabold shrink-0">
+                <span class="live-dot-pulse w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+                <span id="swapOnlineCountBadge">即時協作：1 人在線</span>
+              </span>
+              <button type="button" id="btnSwapEditOperatorName" title="點擊設定或修改您的顯示姓名（將即時顯示給其他同步中的同仁）"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white hover:bg-sky-50 text-slate-700 border border-slate-300 font-bold transition shrink-0 cursor-pointer">
+                <span id="swapMyOperatorDot" class="w-2.5 h-2.5 rounded-full inline-block" style="background:#0284C7;"></span>
+                <span>我：</span>
+                <span id="swapMyOperatorName" class="text-slate-900">操作者</span>
+                <span class="text-[10px] text-sky-600 font-semibold ml-0.5">✏️</span>
+              </button>
+              <div id="swapPresenceList" class="flex flex-wrap items-center gap-1.5"></div>
+            </div>
+            <button type="button" id="btnPresenceRulesHint" class="hidden px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-bold text-[10.5px] transition shrink-0">
+              ⚠️ 即時移動游標需更新 Firestore 規則（點此複製）
+            </button>
+          </div>
           <div class="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
             <div class="flex flex-wrap items-center gap-3">
               <span class="font-bold text-slate-800" id="swapGridTitle">換班對照總表</span>
@@ -1924,6 +1994,10 @@
         <p id="passcodeModalSubtitle" class="text-xs text-slate-500 mt-1">無須 Google 登入，驗證通過即可使用</p>
       </div>
       <div class="space-y-2.5 text-left">
+        <div>
+          <input id="passcodeOperatorNameInput" type="text" maxlength="16" autocomplete="off" placeholder="您的姓名（選填，換班時即時顯示給他人看）"
+            class="w-full px-3.5 py-2 text-center text-xs font-bold border border-slate-300 focus:border-sky-500 focus:outline-none rounded-xl bg-slate-50 focus:bg-white transition" />
+        </div>
         <div class="relative">
           <input id="passcodeInput" type="password" inputmode="numeric" autocomplete="off" placeholder="輸入操作密碼"
             class="w-full px-4 py-2.5 pr-11 text-center text-lg font-extrabold tracking-[0.25em] border-2 border-slate-300 focus:border-sky-500 focus:outline-none rounded-2xl bg-slate-50 focus:bg-white transition" />
@@ -2472,7 +2546,7 @@
       }
     }
 
-    function hydrateMonthFromData(data) {
+    function hydrateMonthFromData(data, { preserveUi = false } = {}) {
       state.swapDeadline = data.swapDeadline ?? `換班至${state.month === 1 ? 12 : state.month - 1}/21`;
       state.holidays = Array.isArray(data.holidays) ? [...data.holidays] : [];
       state.holidayNames = data.holidayNames ? { ...data.holidayNames } : {};
@@ -2491,12 +2565,14 @@
       state.officialDirty = !!data.officialDirty;
       state.swapBaseline = data.swapBaseline ? JSON.parse(JSON.stringify(data.swapBaseline)) : null;
       state.swapRecords = Array.isArray(data.swapRecords) ? JSON.parse(JSON.stringify(data.swapRecords)) : [];
-      state.swapUi.locateSwapId = null;
-      state.swapUi.lastSwappedKeys = [];
-      state.swapUi.rangeSel = null;
-      state.swapUi.multiDraft = null;
-      state.swapUi.checkedStaffIds = [];
-      state.swapUi.focusCheckedStaff = false;
+      if (!preserveUi) {
+        state.swapUi.locateSwapId = null;
+        state.swapUi.lastSwappedKeys = [];
+        state.swapUi.rangeSel = null;
+        state.swapUi.multiDraft = null;
+        state.swapUi.checkedStaffIds = [];
+        state.swapUi.focusCheckedStaff = false;
+      }
       state.notes = data.notes ?? DEFAULT_NOTES;
     }
 
@@ -3393,6 +3469,12 @@
         modalCountdownTimer = null;
       }
       document.getElementById('modalOverlay').classList.add('hidden');
+      if (state.swapUi && state.swapUi._editingModalOpen) {
+        state.swapUi._editingModalOpen = false;
+        if (typeof window.broadcastSwapPresence === 'function') {
+          window.broadcastSwapPresence({ action: 'viewing' }, true);
+        }
+      }
     }
 
     function openClearScheduleModal() {
@@ -6157,10 +6239,12 @@
           syncOriginalToSwapZone({ updateOfficial: false });
         }
         renderSwapTab();
+        if (typeof window.enterSwapPresence === 'function') window.enterSwapPresence();
       } else {
         const box = document.getElementById('swapStagingFloatBox');
         if (box) box.classList.add('hidden');
         closeSwapTokenContextMenu();
+        if (typeof window.leaveSwapPresence === 'function') window.leaveSwapPresence();
       }
       updateDailyAlertIndicators();
       if (tab === 'stats') renderStatsTab();
@@ -6684,12 +6768,12 @@
       state.swapUi.focusCheckedStaff = false;
       if (flashKeys.length > 0) triggerSwapCellFlash(flashKeys);
 
-      // Zero-lag UI refresh: auto-saved to official schedule & defer storage/cloud push
+      // Immediate local save & instant cloud push for real-time swap collaboration
       updateSwapTabBadge();
       updateOfficialTabVisibility();
       renderSwapGrid();
       renderSwapLedger();
-      scheduleSaveState();
+      saveStateToStorage({ immediateCloud: true });
       return newRec;
     }
 
@@ -7350,7 +7434,7 @@
             autoSyncOfficialFromSwap();
             if (state.swapUi.locateSwapId === swapId) state.swapUi.locateSwapId = null;
             state.swapUi.multiDraft = null;
-            scheduleSaveState();
+            saveStateToStorage({ immediateCloud: true });
             updateSwapTabBadge();
             updateOfficialTabVisibility();
             renderSwapTab();
@@ -7369,7 +7453,7 @@
       if (state.swapUi.locateSwapId === last.id) state.swapUi.locateSwapId = null;
       const keys = (last.changes || []).map(c => cellKey(c.staffId, c.day));
       triggerSwapCellFlash(keys);
-      scheduleSaveState();
+      saveStateToStorage({ immediateCloud: true });
       updateSwapTabBadge();
       updateOfficialTabVisibility();
       renderSwapGrid();
@@ -7716,6 +7800,9 @@
         scrollWrap.scrollLeft = prevScrollLeft;
         scrollWrap.scrollTop = prevScrollTop;
       }
+      if (typeof window.applyRemotePresenceOverlays === 'function') {
+        window.applyRemotePresenceOverlays();
+      }
     }
 
     // -------------------------------------------------------------------------
@@ -7826,6 +7913,14 @@
             state.swapUi.rangeSel = { staffId: swapPtr.staffId, startDay: newStart, endDay: newEnd };
             applySwapRangeSelectionDOM();
             updateSwapRangeControlsUI();
+            if (typeof window.broadcastSwapPresence === 'function') {
+              window.broadcastSwapPresence({
+                action: 'range-select',
+                staffId: swapPtr.staffId,
+                startDay: newStart,
+                endDay: newEnd
+              });
+            }
           }
         }
         return;
@@ -7850,10 +7945,32 @@
           if (!prev || prev.staffId !== tgtStaffId || prev.startDay !== tStart || prev.endDay !== tEnd) {
             swapPtr.hoverTargetRange = { staffId: tgtStaffId, startDay: tStart, endDay: tEnd };
             applySwapRangeTargetDOM(swapPtr.hoverTargetRange);
+            if (typeof window.broadcastSwapPresence === 'function') {
+              window.broadcastSwapPresence({
+                action: 'range-drag',
+                staffId: r.staffId,
+                startDay: r.startDay,
+                endDay: r.endDay,
+                targetStaffId: tgtStaffId,
+                targetStartDay: tStart,
+                targetEndDay: tEnd
+              });
+            }
           }
         } else if (swapPtr.hoverTargetRange) {
           swapPtr.hoverTargetRange = null;
           applySwapRangeTargetDOM(null);
+          if (typeof window.broadcastSwapPresence === 'function' && swapPtr.srcRange) {
+            window.broadcastSwapPresence({
+              action: 'range-drag',
+              staffId: swapPtr.srcRange.staffId,
+              startDay: swapPtr.srcRange.startDay,
+              endDay: swapPtr.srcRange.endDay,
+              targetStaffId: '',
+              targetStartDay: 0,
+              targetEndDay: 0
+            });
+          }
         }
         return;
       }
@@ -7900,10 +8017,32 @@
           if (swapPtr.hoverCellEl) swapPtr.hoverCellEl.classList.remove('swap-drop-hover');
           cell.classList.add('swap-drop-hover');
           swapPtr.hoverCellEl = cell;
+          if (typeof window.broadcastSwapPresence === 'function') {
+            window.broadcastSwapPresence({
+              action: 'drag',
+              staffId: swapPtr.kind === 'token-multi' ? '' : swapPtr.staffId,
+              day: swapPtr.kind === 'token-multi' ? 0 : swapPtr.day,
+              shift: swapPtr.shift || '',
+              targetStaffId: cell.dataset.swapStaff || '',
+              targetDay: parseInt(cell.dataset.swapDay, 10) || 0,
+              targetShift: cell.dataset.swapShift || ''
+            });
+          }
         }
       } else if (swapPtr.hoverCellEl) {
         swapPtr.hoverCellEl.classList.remove('swap-drop-hover');
         swapPtr.hoverCellEl = null;
+        if (typeof window.broadcastSwapPresence === 'function') {
+          window.broadcastSwapPresence({
+            action: 'drag',
+            staffId: swapPtr.kind === 'token-multi' ? '' : swapPtr.staffId,
+            day: swapPtr.kind === 'token-multi' ? 0 : swapPtr.day,
+            shift: swapPtr.shift || '',
+            targetStaffId: '',
+            targetDay: 0,
+            targetShift: ''
+          });
+        }
       }
     }
 
@@ -7938,14 +8077,27 @@
           renderSwapGrid();
         });
 
-        // Crosshair ruler highlight for swap table
+        // Crosshair ruler highlight + live hover presence broadcast for swap table
         swapTable.addEventListener('mouseover', e => {
           const cell = e.target.closest('.swap-grid-cell');
           if (!cell) return;
-          applySwapCrosshairHighlight(cell.dataset.swapStaff, parseInt(cell.dataset.swapDay, 10), cell);
+          const sid = cell.dataset.swapStaff;
+          const d = parseInt(cell.dataset.swapDay, 10);
+          applySwapCrosshairHighlight(sid, d, cell);
+          if (!swapPtr.active && typeof window.broadcastSwapPresence === 'function') {
+            window.broadcastSwapPresence({
+              action: 'hover',
+              staffId: sid,
+              day: d,
+              shift: cell.dataset.swapShift || ''
+            });
+          }
         });
         swapTable.addEventListener('mouseleave', () => {
           clearSwapCrosshairHighlights();
+          if (!swapPtr.active && typeof window.broadcastSwapPresence === 'function') {
+            window.broadcastSwapPresence({ action: 'viewing' });
+          }
         });
 
         swapTable.addEventListener('pointerdown', e => {
@@ -7996,6 +8148,14 @@
               // Start dragging the already selected range!
               swapPtr.kind = 'range-drag';
               swapPtr.srcRange = { staffId: sel.staffId, startDay: sel.startDay, endDay: sel.endDay, grabDay: day };
+              if (typeof window.broadcastSwapPresence === 'function') {
+                window.broadcastSwapPresence({
+                  action: 'range-drag',
+                  staffId: sel.staffId,
+                  startDay: sel.startDay,
+                  endDay: sel.endDay
+                }, true);
+              }
             } else {
               // Start selecting a new range horizontally!
               swapPtr.kind = 'range-select';
@@ -8003,13 +8163,27 @@
               state.swapUi.rangeSel = { staffId: sid, startDay: day, endDay: day };
               applySwapRangeSelectionDOM();
               updateSwapRangeControlsUI();
+              if (typeof window.broadcastSwapPresence === 'function') {
+                window.broadcastSwapPresence({
+                  action: 'range-select',
+                  staffId: sid,
+                  startDay: day,
+                  endDay: day
+                }, true);
+              }
             }
           } else if (mode === 'multi') {
             swapPtr.kind = 'cell-multi';
             cell.classList.add('swap-cell-dragging');
+            if (typeof window.broadcastSwapPresence === 'function') {
+              window.broadcastSwapPresence({ action: 'drag', staffId: sid, day, shift }, true);
+            }
           } else {
             swapPtr.kind = 'cell-direct';
             cell.classList.add('swap-cell-dragging');
+            if (typeof window.broadcastSwapPresence === 'function') {
+              window.broadcastSwapPresence({ action: 'drag', staffId: sid, day, shift }, true);
+            }
           }
         });
       }
@@ -8072,6 +8246,19 @@
         swapPtr.active = false;
         swapPtr.started = false;
         clearSwapPtrVisuals();
+
+        if (typeof window.broadcastSwapPresence === 'function') {
+          if (hoverCell) {
+            window.broadcastSwapPresence({
+              action: 'hover',
+              staffId: hoverCell.dataset.swapStaff || '',
+              day: parseInt(hoverCell.dataset.swapDay, 10) || 0,
+              shift: hoverCell.dataset.swapShift || ''
+            }, true);
+          } else {
+            window.broadcastSwapPresence({ action: 'viewing' }, true);
+          }
+        }
 
         if (!started) return;
 
@@ -8194,6 +8381,16 @@
     function openSwapCellEditModal(staffId, day) {
       if (!state.swapBaseline) return;
       const nurse = state.staff.find(n => n.id === staffId);
+      state.swapUi._editingModalOpen = true;
+      if (typeof window.broadcastSwapPresence === 'function') {
+        const effNow = computeEffectiveSwapData(state.swapBaseline, state.swapRecords);
+        window.broadcastSwapPresence({
+          action: 'edit',
+          staffId,
+          day,
+          shift: effNow.schedule[cellKey(staffId, day)] || ''
+        }, true);
+      }
       const eff = computeEffectiveSwapData(state.swapBaseline, state.swapRecords);
       const k = cellKey(staffId, day);
       const curShift = eff.schedule[k] || '';
@@ -10445,6 +10642,7 @@
           const box = document.getElementById('swapStagingFloatBox');
           if (box) box.classList.add('hidden');
           closeSwapTokenContextMenu();
+          if (typeof window.leaveSwapPresence === 'function') window.leaveSwapPresence();
           updatePortalHomeSummary();
         } else if (mode === 'swap') {
           switchActiveTab('swap');
@@ -10575,8 +10773,8 @@
       getAuth, GoogleAuthProvider, signInWithPopup, signInAnonymously, signOut, onAuthStateChanged
     } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
     import {
-      getFirestore, doc, getDoc, setDoc, updateDoc, getDocs, collection,
-      onSnapshot, serverTimestamp, enableIndexedDbPersistence
+      getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection,
+      query, where, onSnapshot, serverTimestamp, enableIndexedDbPersistence
     } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
     // Built-in Firebase project configuration (anes-duty)
@@ -10659,11 +10857,29 @@ service cloud.firestore {
       allow read, create: if isScheduler();
       allow delete: if isAdmin();
     }
+
+    // 6. 即時協作游標與在線狀態（換班區塊即時顯示操作者姓名、所在格子與拖拉移動狀態）
+    match /presence/{sessionId} {
+      allow read: if canUseSwapAndPreview();
+      allow create: if canUseSwapAndPreview()
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if canUseSwapAndPreview()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if isAdmin()
+        || (canUseSwapAndPreview() && resource.data.uid == request.auth.uid);
+    }
   }
 }`;
 
     const PASSCODE_SESSION_KEY = 'anes_duty_passcode_session_v1';
     const PASSCODE_REMEMBER_KEY = 'anes_duty_passcode_remember_v1';
+    const OPERATOR_NAME_KEY = 'anes_duty_operator_name_v1';
+    const PRESENCE_STALE_MS = 45000;
+    const COLLAB_COLORS = [
+      '#2563EB', '#E11D48', '#059669', '#9333EA', '#EA580C',
+      '#0891B2', '#D97706', '#DB2777', '#4F46E5', '#15803D'
+    ];
 
     const ROLE_LABELS = {
       admin: '管理員 (admin)',
@@ -10674,6 +10890,9 @@ service cloud.firestore {
       locked: '未解鎖',
       pending: '待審核 (pending)'
     };
+
+    const tabRandomId = Math.random().toString(36).slice(2, 8);
+    const myCollabColor = COLLAB_COLORS[Math.floor(Math.random() * COLLAB_COLORS.length)];
 
     const cloud = {
       enabled: false,
@@ -10687,6 +10906,20 @@ service cloud.firestore {
       dbError: null,
       unsubSettings: null,
       unsubMonth: null,
+      unsubPresence: null,
+      presenceMonthKey: '',
+      presenceDenied: false,
+      sessionId: '',
+      myColor: myCollabColor,
+      customOperatorName: '',
+      remotePresences: new Map(), // sessionId -> presenceData
+      lastPresencePayloadKey: '',
+      lastPresenceWriteAt: 0,
+      presenceThrottleTimer: null,
+      pendingPresencePayload: null,
+      presenceHeartbeatTimer: null,
+      presenceCleanupTimer: null,
+      currentPresenceState: { action: 'viewing' },
       activeMonthKey: '',
       settingsLoaded: false,
       monthLoadedKeys: new Set(),
@@ -10694,6 +10927,40 @@ service cloud.firestore {
       isApplyingRemote: false,
       pushTimer: null
     };
+
+    try {
+      cloud.customOperatorName = localStorage.getItem(OPERATOR_NAME_KEY) || '';
+    } catch (_) {}
+
+    function getSessionId() {
+      if (!cloud.user) return '';
+      if (!cloud.sessionId || !cloud.sessionId.startsWith(cloud.user.uid + '_')) {
+        cloud.sessionId = `${cloud.user.uid}_${tabRandomId}`;
+      }
+      return cloud.sessionId;
+    }
+
+    function getOperatorDisplayName() {
+      if (cloud.customOperatorName && cloud.customOperatorName.trim()) {
+        return cloud.customOperatorName.trim();
+      }
+      if (isGoogleSignedIn()) {
+        return cloud.user.displayName || (cloud.user.email ? cloud.user.email.split('@')[0] : '管理員');
+      }
+      if (cloud.user && cloud.user.uid) {
+        return '同仁-' + cloud.user.uid.slice(-4).toUpperCase();
+      }
+      return '操作者';
+    }
+
+    function hexToRgba(hex, alpha) {
+      const c = String(hex || '#2563EB').replace('#', '').trim();
+      if (c.length !== 6) return `rgba(37, 99, 235, ${alpha})`;
+      const r = parseInt(c.slice(0, 2), 16);
+      const g = parseInt(c.slice(2, 4), 16);
+      const b = parseInt(c.slice(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
 
     function hasPasscodeUnlockFlag() {
       try {
@@ -10841,9 +11108,21 @@ service cloud.firestore {
       }
     }
 
+    function detachPresenceListener() {
+      if (cloud.unsubPresence) { cloud.unsubPresence(); cloud.unsubPresence = null; }
+      cloud.presenceMonthKey = '';
+      cloud.remotePresences.clear();
+      if (cloud.presenceHeartbeatTimer) { clearInterval(cloud.presenceHeartbeatTimer); cloud.presenceHeartbeatTimer = null; }
+      if (cloud.presenceCleanupTimer) { clearInterval(cloud.presenceCleanupTimer); cloud.presenceCleanupTimer = null; }
+      if (cloud.presenceThrottleTimer) { clearTimeout(cloud.presenceThrottleTimer); cloud.presenceThrottleTimer = null; }
+      renderSwapPresenceUI();
+      applyRemotePresenceOverlays();
+    }
+
     function detachListeners() {
       if (cloud.unsubSettings) { cloud.unsubSettings(); cloud.unsubSettings = null; }
       if (cloud.unsubMonth) { cloud.unsubMonth(); cloud.unsubMonth = null; }
+      detachPresenceListener();
       cloud.activeMonthKey = '';
       cloud.settingsLoaded = false;
       cloud.monthLoadedKeys.clear();
@@ -10851,6 +11130,17 @@ service cloud.firestore {
 
     function refreshAllViews() {
       try {
+        if (state.portalMode === 'swap') {
+          if (typeof renderSwapTab === 'function') renderSwapTab();
+          renderSwapPresenceUI();
+          applyRemotePresenceOverlays();
+          return;
+        }
+        if (state.portalMode === 'preview') {
+          if (typeof renderScheduleGrid === 'function') renderScheduleGrid();
+          if (typeof renderOfficialTab === 'function') renderOfficialTab();
+          return;
+        }
         if (typeof renderStaffTable === 'function') renderStaffTable();
         if (typeof renderSettingsTab === 'function') renderSettingsTab();
         if (typeof renderColorsTab === 'function') renderColorsTab();
@@ -10922,6 +11212,8 @@ service cloud.firestore {
       });
 
       subscribeActiveMonth();
+      if (isSwapTabVisibleNow()) subscribeSwapPresence();
+      renderSwapPresenceUI();
     }
 
     function subscribeActiveMonth() {
@@ -10940,12 +11232,29 @@ service cloud.firestore {
         }
         const data = snap.data();
         if (!data || !data.payload) return;
+        const isFromOtherSession = !!(data.updatedBySession && data.updatedBySession !== getSessionId());
+        const prevRecIds = new Set((state.swapRecords || []).map(r => r.id));
         cloud.isApplyingRemote = true;
         try {
           const monthObj = JSON.parse(data.payload);
           dbStore.schedules[mKey] = monthObj;
           if (monthDocId(state.year, state.month) === mKey) {
-            hydrateMonthFromData(monthObj);
+            hydrateMonthFromData(monthObj, { preserveUi: true });
+            // Flash newly-swapped cells from remote collaborator in real time!
+            if (isFromOtherSession && Array.isArray(monthObj.swapRecords)) {
+              const newRecs = monthObj.swapRecords.filter(r => !prevRecIds.has(r.id));
+              if (newRecs.length > 0) {
+                const changedKeys = [];
+                newRecs.forEach(r => (r.changes || []).forEach(c => changedKeys.push(cellKey(c.staffId, c.day))));
+                if (changedKeys.length > 0 && typeof triggerSwapCellFlash === 'function') {
+                  triggerSwapCellFlash(changedKeys);
+                }
+                const lastNew = newRecs[newRecs.length - 1];
+                if (state.portalMode === 'swap' && typeof showToast === 'function') {
+                  showToast(`⚡ ${data.updatedBy || '其他同仁'} 已同步換班 #${String(lastNew.seq).padStart(2, '0')}（${lastNew.type || '異動'}）`);
+                }
+              }
+            }
             refreshAllViews();
           }
           setBadge('☁️ 已即時同步', 'bg-emerald-50 text-emerald-700 border-emerald-300');
@@ -10963,7 +11272,397 @@ service cloud.firestore {
       });
     }
 
-    function scheduleCloudPush() {
+    // =========================================================================
+    // LIVE COLLABORATION PRESENCE ENGINE (Google Sheets Style)
+    // =========================================================================
+    function isSwapTabVisibleNow() {
+      if (state.portalMode === 'swap') return true;
+      const t = el('tab-swap');
+      return !!(t && !t.classList.contains('hidden') && state.portalMode === 'scheduler');
+    }
+
+    function getStaffNameById(sid) {
+      if (!sid) return '';
+      const n = (state.staff || []).find(x => x.id === sid);
+      return n ? n.name : '';
+    }
+
+    function formatPresenceActivityText(p) {
+      if (!p) return '檢視中';
+      const m = state.month;
+      const sName = getStaffNameById(p.staffId);
+      const tName = getStaffNameById(p.targetStaffId);
+      if (p.action === 'drag') {
+        const srcTxt = sName && p.day ? `${sName} ${m}/${p.day}${p.shift ? `(${p.shift})` : ''}` : (p.shift || '暫存項目');
+        if (tName && p.targetDay) {
+          const tgtTxt = `${tName} ${m}/${p.targetDay}${p.targetShift ? `(${p.targetShift})` : ''}`;
+          return `⇄ 拖拉中：${srcTxt} ➜ ${tgtTxt}`;
+        }
+        return `✋ 拖拉中：${srcTxt}`;
+      }
+      if (p.action === 'range-drag') {
+        const srcTxt = sName && p.startDay ? `${sName} ${m}/${p.startDay}~${p.endDay}` : '區段';
+        if (tName && p.targetStartDay) {
+          return `↔️ 整段移動：${srcTxt} ➜ ${tName} ${m}/${p.targetStartDay}~${p.targetEndDay}`;
+        }
+        return `↔️ 整段拖拉：${srcTxt}`;
+      }
+      if (p.action === 'range-select') {
+        if (sName && p.startDay) return `📐 框選中：${sName} ${m}/${p.startDay}~${p.endDay}`;
+        return '📐 框選區段中';
+      }
+      if (p.action === 'edit') {
+        if (sName && p.day) return `✏️ 編修中：${sName} ${m}/${p.day}`;
+        return '✏️ 單格編修中';
+      }
+      if (p.action === 'hover' && sName && p.day) {
+        return `👆 ${sName} ${m}/${p.day}${p.shift ? ` (${p.shift})` : ''}`;
+      }
+      return '檢視班表中';
+    }
+
+    function getActiveRemotePresences() {
+      const now = Date.now();
+      const mySid = getSessionId();
+      const mKey = monthDocId(state.year, state.month);
+      const list = [];
+      cloud.remotePresences.forEach((p, sid) => {
+        if (sid === mySid) return;
+        if (!p || p.monthKey !== mKey) return;
+        const ts = typeof p.lastSeenMs === 'number' ? p.lastSeenMs : 0;
+        if (ts > 0 && now - ts > PRESENCE_STALE_MS) return;
+        list.push({ sessionId: sid, ...p });
+      });
+      // Active draggers / editors first
+      const prio = { drag: 0, 'range-drag': 0, edit: 1, 'range-select': 2, hover: 3, viewing: 4 };
+      list.sort((a, b) => (prio[a.action] ?? 9) - (prio[b.action] ?? 9));
+      return list;
+    }
+
+    function renderSwapPresenceUI() {
+      const myNameEl = el('swapMyOperatorName');
+      const myDotEl = el('swapMyOperatorDot');
+      const cntEl = el('swapOnlineCountBadge');
+      const listEl = el('swapPresenceList');
+      const hintBtn = el('btnPresenceRulesHint');
+      if (myNameEl) myNameEl.textContent = getOperatorDisplayName();
+      if (myDotEl) myDotEl.style.backgroundColor = cloud.myColor;
+      if (hintBtn) hintBtn.classList.toggle('hidden', !cloud.presenceDenied);
+
+      const remotes = getActiveRemotePresences();
+      const totalOnline = remotes.length + (cloud.enabled && isAuthorizedForSwapAndPreview() ? 1 : 0);
+      if (cntEl) {
+        cntEl.textContent = cloud.enabled
+          ? `即時協作：${Math.max(1, totalOnline)} 人在線`
+          : '本機模式';
+      }
+      if (!listEl) return;
+
+      if (remotes.length === 0) {
+        listEl.innerHTML = `<span class="text-slate-400 text-[10.5px]">目前無其他人在線操作本月換班</span>`;
+        return;
+      }
+
+      listEl.innerHTML = remotes.map(p => {
+        const col = p.color || '#2563EB';
+        const isBusy = ['drag', 'range-drag', 'edit', 'range-select'].includes(p.action);
+        const actTxt = formatPresenceActivityText(p);
+        const focusStaff = p.targetStaffId || p.staffId || '';
+        const focusDay = p.targetDay || p.targetStartDay || p.day || p.startDay || 0;
+        const chipBg = isBusy ? hexToRgba(col, 0.13) : '#FFFFFF';
+        return `<button type="button" data-presence-jump-staff="${focusStaff}" data-presence-jump-day="${focusDay}"
+          style="border-color:${col};background-color:${chipBg};"
+          title="點擊定位「${p.name || '同仁'}」目前操作的位置"
+          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border-2 text-[11px] transition hover:brightness-95 cursor-pointer ${isBusy ? 'shadow-xs' : ''}">
+          <span class="w-2 h-2 rounded-full shrink-0 ${isBusy ? 'live-dot-pulse' : ''}" style="background-color:${col};"></span>
+          <span class="font-extrabold text-slate-900">${p.name || '同仁'}</span>
+          <span class="font-semibold ${isBusy ? 'text-slate-900' : 'text-slate-600'}">${actTxt}</span>
+        </button>`;
+      }).join('');
+
+      listEl.querySelectorAll('[data-presence-jump-staff]').forEach(btn => {
+        btn.onclick = () => {
+          const sid = btn.dataset.presenceJumpStaff;
+          const d = parseInt(btn.dataset.presenceJumpDay, 10);
+          const tbl = el('swapTable');
+          if (!tbl || !sid || !d) return;
+          const cell = tbl.querySelector(`.swap-grid-cell[data-swap-staff="${sid}"][data-swap-day="${d}"]`);
+          if (cell) {
+            cell.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+          } else {
+            showToast('該操作者目前位於已隱藏的人員列中，可點「👥 顯示所有人員」檢視');
+          }
+        };
+      });
+    }
+
+    function applyRemotePresenceOverlays() {
+      const tbl = el('swapTable');
+      if (!tbl) return;
+      // Clear previous remote visual classes & floating flags cleanly
+      tbl.querySelectorAll('.remote-cursor-cell, .remote-drag-src, .remote-drag-tgt').forEach(td => {
+        td.classList.remove('remote-cursor-cell', 'remote-drag-src', 'remote-drag-tgt');
+        td.style.removeProperty('--rc-color');
+        td.style.removeProperty('--rc-tint');
+        td.style.removeProperty('--rc-tint-strong');
+      });
+      tbl.querySelectorAll('.remote-cursor-flag').forEach(fl => fl.remove());
+
+      const remotes = getActiveRemotePresences();
+      if (remotes.length === 0) return;
+
+      const rows = Array.from(tbl.querySelectorAll('tbody tr[data-swap-row-staff]'));
+      const firstRowStaffId = rows.length > 0 ? rows[0].dataset.swapRowStaff : '';
+
+      const attachFlag = (td, label, color, isFirstRow) => {
+        const flag = document.createElement('span');
+        flag.className = 'remote-cursor-flag' + (isFirstRow ? ' flag-bottom' : '');
+        flag.style.backgroundColor = color;
+        flag.textContent = label;
+        td.appendChild(flag);
+      };
+
+      const styleCell = (td, cls, color) => {
+        td.classList.add(cls);
+        td.style.setProperty('--rc-color', color);
+        td.style.setProperty('--rc-tint', hexToRgba(color, 0.17));
+        td.style.setProperty('--rc-tint-strong', hexToRgba(color, 0.34));
+      };
+
+      remotes.forEach(p => {
+        const col = p.color || '#2563EB';
+        const shortName = p.name || '同仁';
+
+        if (p.action === 'hover' || p.action === 'edit') {
+          if (!p.staffId || !p.day) return;
+          const td = tbl.querySelector(`.swap-grid-cell[data-swap-staff="${p.staffId}"][data-swap-day="${p.day}"]`);
+          if (!td) return;
+          styleCell(td, p.action === 'edit' ? 'remote-drag-tgt' : 'remote-cursor-cell', col);
+          attachFlag(td, p.action === 'edit' ? `✏️ ${shortName}` : shortName, col, p.staffId === firstRowStaffId);
+        } else if (p.action === 'drag') {
+          if (p.staffId && p.day) {
+            const srcTd = tbl.querySelector(`.swap-grid-cell[data-swap-staff="${p.staffId}"][data-swap-day="${p.day}"]`);
+            if (srcTd) {
+              styleCell(srcTd, 'remote-drag-src', col);
+              attachFlag(srcTd, `✋ ${shortName}`, col, p.staffId === firstRowStaffId);
+            }
+          }
+          if (p.targetStaffId && p.targetDay) {
+            const tgtTd = tbl.querySelector(`.swap-grid-cell[data-swap-staff="${p.targetStaffId}"][data-swap-day="${p.targetDay}"]`);
+            if (tgtTd) {
+              styleCell(tgtTd, 'remote-drag-tgt', col);
+              attachFlag(tgtTd, `➜ ${shortName}`, col, p.targetStaffId === firstRowStaffId);
+            }
+          }
+        } else if (p.action === 'range-select' || p.action === 'range-drag') {
+          if (p.staffId && p.startDay && p.endDay) {
+            for (let d = p.startDay; d <= p.endDay; d++) {
+              const td = tbl.querySelector(`.swap-grid-cell[data-swap-staff="${p.staffId}"][data-swap-day="${d}"]`);
+              if (!td) continue;
+              styleCell(td, 'remote-drag-src', col);
+              if (d === p.startDay) {
+                attachFlag(td, p.action === 'range-drag' ? `↔️ ${shortName}` : `📐 ${shortName}`, col, p.staffId === firstRowStaffId);
+              }
+            }
+          }
+          if (p.action === 'range-drag' && p.targetStaffId && p.targetStartDay && p.targetEndDay) {
+            for (let d = p.targetStartDay; d <= p.targetEndDay; d++) {
+              const td = tbl.querySelector(`.swap-grid-cell[data-swap-staff="${p.targetStaffId}"][data-swap-day="${d}"]`);
+              if (!td) continue;
+              styleCell(td, 'remote-drag-tgt', col);
+              if (d === p.targetStartDay) {
+                attachFlag(td, `➜ ${shortName}`, col, p.targetStaffId === firstRowStaffId);
+              }
+            }
+          }
+        }
+      });
+    }
+
+    async function writePresenceDocNow(payload) {
+      if (!cloud.enabled || !cloud.db || !isAuthorizedForSwapAndPreview()) return;
+      if (!isSwapTabVisibleNow() || cloud.presenceDenied) return;
+      const sid = getSessionId();
+      if (!sid) return;
+      const mKey = monthDocId(state.year, state.month);
+      cloud.lastPresenceWriteAt = Date.now();
+      cloud.currentPresenceState = payload || { action: 'viewing' };
+      try {
+        await setDoc(doc(cloud.db, 'presence', sid), {
+          uid: cloud.user.uid,
+          sessionId: sid,
+          name: getOperatorDisplayName(),
+          color: cloud.myColor,
+          monthKey: mKey,
+          action: payload.action || 'viewing',
+          staffId: payload.staffId || '',
+          day: payload.day || 0,
+          shift: payload.shift || '',
+          startDay: payload.startDay || 0,
+          endDay: payload.endDay || 0,
+          targetStaffId: payload.targetStaffId || '',
+          targetDay: payload.targetDay || 0,
+          targetShift: payload.targetShift || '',
+          targetStartDay: payload.targetStartDay || 0,
+          targetEndDay: payload.targetEndDay || 0,
+          lastSeenMs: Date.now(),
+          updatedAt: serverTimestamp()
+        });
+      } catch (err) {
+        if (err && err.code === 'permission-denied') {
+          cloud.presenceDenied = true;
+          renderSwapPresenceUI();
+        } else {
+          console.warn('Presence write warn:', err);
+        }
+      }
+    }
+
+    function broadcastSwapPresence(payload = { action: 'viewing' }, immediate = false) {
+      if (!cloud.enabled || !cloud.db || !isAuthorizedForSwapAndPreview()) return;
+      if (!isSwapTabVisibleNow() || cloud.presenceDenied) return;
+
+      const key = JSON.stringify(payload || {});
+      if (!immediate && key === cloud.lastPresencePayloadKey && (Date.now() - cloud.lastPresenceWriteAt) < 15000) {
+        return;
+      }
+      cloud.lastPresencePayloadKey = key;
+      cloud.pendingPresencePayload = payload;
+
+      const minInterval = (payload && ['drag', 'range-drag', 'range-select'].includes(payload.action)) ? 110 : 180;
+      const elapsed = Date.now() - cloud.lastPresenceWriteAt;
+
+      if (immediate || elapsed >= minInterval) {
+        if (cloud.presenceThrottleTimer) {
+          clearTimeout(cloud.presenceThrottleTimer);
+          cloud.presenceThrottleTimer = null;
+        }
+        const p = cloud.pendingPresencePayload;
+        cloud.pendingPresencePayload = null;
+        writePresenceDocNow(p);
+      } else if (!cloud.presenceThrottleTimer) {
+        cloud.presenceThrottleTimer = setTimeout(() => {
+          cloud.presenceThrottleTimer = null;
+          if (cloud.pendingPresencePayload) {
+            const p = cloud.pendingPresencePayload;
+            cloud.pendingPresencePayload = null;
+            writePresenceDocNow(p);
+          }
+        }, minInterval - elapsed);
+      }
+    }
+
+    async function clearOwnPresenceDoc() {
+      if (!cloud.db || !cloud.user || !cloud.sessionId || cloud.presenceDenied) return;
+      try {
+        await deleteDoc(doc(cloud.db, 'presence', cloud.sessionId));
+      } catch (_) {}
+    }
+
+    function subscribeSwapPresence() {
+      if (!cloud.enabled || !cloud.db || !isAuthorizedForSwapAndPreview()) return;
+      if (!isSwapTabVisibleNow()) return;
+      const mKey = monthDocId(state.year, state.month);
+      if (cloud.presenceMonthKey === mKey && cloud.unsubPresence) {
+        broadcastSwapPresence(cloud.currentPresenceState || { action: 'viewing' }, true);
+        return;
+      }
+      if (cloud.unsubPresence) { cloud.unsubPresence(); cloud.unsubPresence = null; }
+      cloud.presenceMonthKey = mKey;
+      cloud.presenceDenied = false;
+      cloud.remotePresences.clear();
+
+      const q = query(collection(cloud.db, 'presence'), where('monthKey', '==', mKey));
+      cloud.unsubPresence = onSnapshot(q, snap => {
+        cloud.presenceDenied = false;
+        const freshMap = new Map();
+        snap.forEach(d => freshMap.set(d.id, d.data()));
+        cloud.remotePresences = freshMap;
+        renderSwapPresenceUI();
+        applyRemotePresenceOverlays();
+      }, err => {
+        console.warn('Presence snapshot warn:', err);
+        if (err && err.code === 'permission-denied') {
+          cloud.presenceDenied = true;
+          renderSwapPresenceUI();
+        }
+      });
+
+      broadcastSwapPresence({ action: 'viewing' }, true);
+
+      if (!cloud.presenceHeartbeatTimer) {
+        cloud.presenceHeartbeatTimer = setInterval(() => {
+          if (isSwapTabVisibleNow() && cloud.enabled && isAuthorizedForSwapAndPreview() && !cloud.presenceDenied) {
+            writePresenceDocNow(cloud.currentPresenceState || { action: 'viewing' });
+          }
+        }, 20000);
+      }
+      if (!cloud.presenceCleanupTimer) {
+        cloud.presenceCleanupTimer = setInterval(() => {
+          if (isSwapTabVisibleNow()) {
+            renderSwapPresenceUI();
+            applyRemotePresenceOverlays();
+          }
+        }, 8000);
+      }
+    }
+
+    function openEditOperatorNameModal() {
+      const curName = getOperatorDisplayName();
+      const staffChips = (state.staff || []).map(n => `
+        <button type="button" data-pick-op-name="${n.name}"
+          class="op-name-pick px-2.5 py-1 rounded-lg border ${curName === n.name ? 'bg-sky-600 text-white border-sky-700 font-extrabold' : 'bg-slate-50 hover:bg-sky-50 text-slate-700 border-slate-300 font-semibold'} text-xs transition">
+          ${n.name}
+        </button>`).join('');
+
+      showModal('✏️ 設定即時協作顯示姓名', `
+        <div class="space-y-3 text-xs">
+          <p class="text-slate-500">設定後，當您在換班區移動或點選格子時，其他同步中的電腦上方與格子旁都會即時顯示您的姓名。</p>
+          <div class="flex items-center gap-2">
+            <input id="inpModalOperatorName" type="text" maxlength="16" value="${cloud.customOperatorName || curName}" placeholder="輸入您的姓名或暱稱"
+              class="flex-1 px-3 py-2 border-2 border-slate-300 focus:border-sky-500 focus:outline-none rounded-xl font-bold text-sm" />
+          </div>
+          ${staffChips ? `<div class="space-y-1.5">
+            <div class="font-bold text-slate-600">或快速點選同仁姓名：</div>
+            <div class="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto p-2 rounded-xl bg-slate-50 border border-slate-200">${staffChips}</div>
+          </div>` : ''}
+        </div>
+      `, [
+        { text: '取消', onClick: closeModal },
+        {
+          text: '💾 儲存姓名',
+          className: 'px-4 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold',
+          onClick: () => {
+            const val = (el('inpModalOperatorName')?.value || '').trim();
+            cloud.customOperatorName = val;
+            try {
+              if (val) localStorage.setItem(OPERATOR_NAME_KEY, val);
+              else localStorage.removeItem(OPERATOR_NAME_KEY);
+            } catch (_) {}
+            renderSwapPresenceUI();
+            broadcastSwapPresence(cloud.currentPresenceState || { action: 'viewing' }, true);
+            closeModal();
+            showToast(`✅ 已更新操作者姓名為「${getOperatorDisplayName()}」`);
+          }
+        }
+      ]);
+
+      document.querySelectorAll('.op-name-pick').forEach(btn => {
+        btn.onclick = () => {
+          const val = btn.dataset.pickOpName;
+          const inp = el('inpModalOperatorName');
+          if (inp) inp.value = val;
+          cloud.customOperatorName = val;
+          try { localStorage.setItem(OPERATOR_NAME_KEY, val); } catch (_) {}
+          renderSwapPresenceUI();
+          broadcastSwapPresence(cloud.currentPresenceState || { action: 'viewing' }, true);
+          closeModal();
+          showToast(`✅ 已更新操作者姓名為「${val}」`);
+        };
+      });
+    }
+
+    function scheduleCloudPush(immediate = false) {
       if (!cloud.enabled || !cloud.db || !cloud.user) return;
       if (state._suppressCloudPush || cloud.isApplyingRemote) return;
       if (state.portalMode === 'preview' || state.portalMode === 'home') return;
@@ -10975,10 +11674,11 @@ service cloud.firestore {
       if (!cloud.monthLoadedKeys.has(mKey)) return;
       if (cloud.pushTimer) clearTimeout(cloud.pushTimer);
       setBadge('⏫ 同步上傳中…', 'bg-amber-50 text-amber-700 border-amber-300');
+      const delay = (immediate || isOpenSwap) ? 40 : 450;
       cloud.pushTimer = setTimeout(async () => {
         cloud.pushTimer = null;
         await pushCurrentMonthAndSettingsToCloud(false);
-      }, 450);
+      }, delay);
     }
 
     async function pushCurrentMonthAndSettingsToCloud(showMsg = false) {
@@ -10991,13 +11691,15 @@ service cloud.firestore {
       if (!isSchedRole && !isOpenSwap) return;
       const mKey = monthDocId(state.year, state.month);
       if (!cloud.monthLoadedKeys.has(mKey)) return;
-      const actorName = cloud.user.isAnonymous ? '密碼模式操作者' : (cloud.user.displayName || cloud.user.email || '');
+      const actorName = getOperatorDisplayName();
+      const actorSession = getSessionId();
       try {
         if (isSchedRole && cloud.settingsLoaded) {
           await setDoc(doc(cloud.db, 'settings', 'global'), {
             payload: JSON.stringify(dbStore.settings || {}),
             updatedAt: serverTimestamp(),
-            updatedBy: actorName
+            updatedBy: actorName,
+            updatedBySession: actorSession
           }, { merge: true });
         }
 
@@ -11005,7 +11707,8 @@ service cloud.firestore {
           isArchived: !!state.isArchived,
           payload: JSON.stringify(dbStore.schedules[mKey] || {}),
           updatedAt: serverTimestamp(),
-          updatedBy: actorName
+          updatedBy: actorName,
+          updatedBySession: actorSession
         }, { merge: true });
 
         if (cloud.dbError) { cloud.dbError = null; applyRoleUI(); }
@@ -11253,11 +11956,11 @@ service cloud.firestore {
     // Wrap saveStateToStorage so every edit also pushes to Firestore (when enabled & approved)
     const origSave = window.saveStateToStorage;
     if (typeof origSave === 'function') {
-      window.saveStateToStorage = function () {
+      window.saveStateToStorage = function (opts) {
         origSave.apply(this, arguments);
         if (cloud.enabled && isAuthorizedForSwapAndPreview() && !cloud.isApplyingRemote && !state._suppressCloudPush) {
           subscribeActiveMonth();
-          scheduleCloudPush();
+          scheduleCloudPush(!!(opts && opts.immediateCloud));
         }
       };
     }
@@ -11301,6 +12004,7 @@ service cloud.firestore {
       if (el('btnCloudSignInFromModal')) el('btnCloudSignInFromModal').onclick = doGoogleSignIn;
 
       const doSignOut = async () => {
+        await clearOwnPresenceDoc();
         clearPasscodeUnlockFlags();
         if (cloud.auth) await signOut(cloud.auth);
         detachListeners();
@@ -11369,6 +12073,11 @@ service cloud.firestore {
             updatedAt: serverTimestamp()
           });
 
+          const opNameVal = (el('passcodeOperatorNameInput')?.value || '').trim();
+          if (opNameVal) {
+            cloud.customOperatorName = opNameVal;
+            try { localStorage.setItem(OPERATOR_NAME_KEY, opNameVal); } catch (_) {}
+          }
           try { sessionStorage.setItem(PASSCODE_SESSION_KEY, '1'); } catch (_) {}
           try {
             if (el('chkPasscodeRemember')?.checked) localStorage.setItem(PASSCODE_REMEMBER_KEY, '1');
@@ -11431,8 +12140,43 @@ service cloud.firestore {
       if (el('btnPullCloudNow')) el('btnPullCloudNow').onclick = () => { attachRealtimeListeners(); showToast('🔄 已向雲端重新同步最新設定與本月班表'); };
       if (el('btnReloadCloudUsers')) el('btnReloadCloudUsers').onclick = () => loadAdminUsersTable();
 
+      if (el('btnSwapEditOperatorName')) {
+        el('btnSwapEditOperatorName').onclick = () => openEditOperatorNameModal();
+      }
+      if (el('btnPresenceRulesHint')) {
+        el('btnPresenceRulesHint').onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(FIRESTORE_RULES_TEXT);
+            showToast('📋 已複製含即時協作權限的 Firestore 安全規則，請至 Firebase Console → Firestore → 規則 貼上並發布');
+          } catch (_) {
+            showToast('請從管理員設定視窗或 firestore.rules 複製最新規則');
+          }
+        };
+      }
+      if (el('passcodeOperatorNameInput')) {
+        el('passcodeOperatorNameInput').addEventListener('keydown', e => {
+          if (e.key === 'Enter') { e.preventDefault(); el('passcodeInput')?.focus(); }
+        });
+      }
+
+      window.broadcastSwapPresence = broadcastSwapPresence;
+      window.applyRemotePresenceOverlays = applyRemotePresenceOverlays;
+      window.enterSwapPresence = () => {
+        renderSwapPresenceUI();
+        if (cloud.enabled && isAuthorizedForSwapAndPreview()) subscribeSwapPresence();
+      };
+      window.leaveSwapPresence = () => {
+        clearOwnPresenceDoc();
+        detachPresenceListener();
+      };
+      window.addEventListener('pagehide', () => { clearOwnPresenceDoc(); });
+      window.addEventListener('beforeunload', () => { clearOwnPresenceDoc(); });
+
       window.syncCloudMonthSubscription = () => {
-        if (cloud.enabled && isAuthorizedForSwapAndPreview()) subscribeActiveMonth();
+        if (cloud.enabled && isAuthorizedForSwapAndPreview()) {
+          subscribeActiveMonth();
+          if (isSwapTabVisibleNow()) subscribeSwapPresence();
+        }
       };
       window.canEnterSchedulerMode = () => {
         if (!cloud.enabled) return { allowed: false, needLogin: true };
@@ -11455,6 +12199,8 @@ service cloud.firestore {
         if (title) title.textContent = targetMode === 'preview' ? '預覽班表 — 請輸入操作密碼' : '換班區塊 — 請輸入操作密碼';
         if (sub) sub.textContent = '無須 Google 登入，驗證通過即可同步使用';
         if (errEl) errEl.classList.add('hidden');
+        const opInp = el('passcodeOperatorNameInput');
+        if (opInp) opInp.value = cloud.customOperatorName || '';
         if (inp) { inp.value = ''; inp.type = 'password'; }
         el('cloudAuthOverlay')?.classList.add('hidden');
         if (overlay) overlay.classList.remove('hidden');
