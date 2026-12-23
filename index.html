@@ -906,7 +906,37 @@
       max-height: calc(100vh - 246px) !important;
     }
 
-    /* Mode 3: Read-Only Preview Mode (預覽班表 - 僅限原始班表、正式班表、列印與最大化預覽) */
+    /* Mode 4: Standalone P-Leave & Temp Leave Entry Module (P休請假登入) */
+    body.portal-pleave > header {
+      display: none !important;
+    }
+    body.portal-pleave main {
+      padding: 6px 10px !important;
+      gap: 6px !important;
+    }
+    body.portal-pleave #tab-pleave {
+      gap: 8px !important;
+    }
+    body.portal-pleave #pLeaveScrollWrap {
+      max-height: calc(100vh - 172px) !important;
+    }
+    body.edit-mode #pLeaveScrollWrap {
+      max-height: calc(100vh - 120px) !important;
+      height: calc(100vh - 120px) !important;
+    }
+    body.edit-mode.edit-mode-ultra #pLeaveMonthBanner {
+      display: none !important;
+    }
+    .pleave-red-text {
+      color: #dc2626 !important;
+      font-weight: 800;
+      text-shadow: 0 0 2px rgba(255, 255, 255, 0.92), 0 0 4px rgba(255, 255, 255, 0.78);
+    }
+    .pleave-today-col {
+      box-shadow: inset 1.5px 0 0 rgba(225, 29, 72, 0.5), inset -1.5px 0 0 rgba(225, 29, 72, 0.5);
+    }
+
+    /* Mode 3: Read-Only Preview Mode (預覽班表 - 僅限原始班表、正式班表、列印、最大化預覽與只顯示P休時數) */
     body.portal-preview #btnSyncGoogleSheet,
     body.portal-preview #btnUndo,
     body.portal-preview #btnClearSchedule,
@@ -917,6 +947,7 @@
     body.portal-preview #violationSummaryBadge,
     body.portal-preview #dbStatusBadge,
     body.portal-preview #mainNavBar [data-tab="swap"],
+    body.portal-preview #mainNavBar [data-tab="pleave"],
     body.portal-preview #mainNavBar [data-tab="stats"],
     body.portal-preview #mainNavBar [data-tab="staff"],
     body.portal-preview #mainNavBar [data-tab="settings"],
@@ -931,6 +962,9 @@
       display: none !important;
     }
     body.portal-preview #navTabOfficial {
+      display: inline-flex !important;
+    }
+    body.portal-preview #previewOnlyPLeaveWrap {
       display: inline-flex !important;
     }
     body.portal-preview .schedule-cell,
@@ -1008,9 +1042,9 @@
       </div>
     </div>
 
-    <!-- Clean 3-Card Image + Title Portal Grid -->
-    <div class="flex-1 max-w-5xl w-full mx-auto px-4 py-10 sm:py-14 flex items-center justify-center">
-      <div class="w-full grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7">
+    <!-- Clean 4-Card Image + Title Portal Grid -->
+    <div class="flex-1 max-w-6xl w-full mx-auto px-4 py-10 sm:py-14 flex items-center justify-center">
+      <div class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
 
         <!-- Card 1: 換班區塊 (Prominent pulsing border + clear month badge) -->
         <button type="button" id="btnPortalEnterSwap"
@@ -1139,6 +1173,47 @@
           </div>
         </button>
 
+        <!-- Card 4: P休請假登入 -->
+        <button type="button" id="btnPortalEnterPLeave"
+          class="portal-img-card group bg-white rounded-3xl border-2 border-rose-200 hover:border-rose-500 p-7 sm:p-8 flex flex-col items-center justify-center gap-5 cursor-pointer shadow-sm transition-all hover:-translate-y-1.5 hover:shadow-xl focus:outline-none">
+          <div class="w-full h-6 flex items-center justify-start">
+            <span id="portalPLeaveMonthChip" class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-800 border border-rose-200 text-xs font-extrabold">📅 2027年1月</span>
+          </div>
+          <!-- Vector Illustration: P-Leave Clock & Quick Leave Form -->
+          <div class="portal-card-svg w-36 h-32 flex items-center justify-center">
+            <svg viewBox="0 0 180 150" class="w-full h-full drop-shadow-sm" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="pleaveBgGrad" x1="0" y1="0" x2="180" y2="150" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFE4E6"/>
+                  <stop offset="100%" stop-color="#FCE7F3"/>
+                </linearGradient>
+              </defs>
+              <rect x="8" y="8" width="164" height="134" rx="28" fill="url(#pleaveBgGrad)"/>
+              <!-- Leave Sheet -->
+              <rect x="28" y="24" width="92" height="102" rx="14" fill="#FFFFFF" stroke="#E11D48" stroke-width="3.5"/>
+              <rect x="42" y="40" width="48" height="9" rx="4.5" fill="#FDA4AF"/>
+              <rect x="42" y="58" width="64" height="10" rx="5" fill="#FFE4E6"/>
+              <rect x="42" y="76" width="44" height="10" rx="5" fill="#FECDD3"/>
+              <rect x="42" y="94" width="56" height="10" rx="5" fill="#FDE68A"/>
+              <!-- -4 Badge -->
+              <rect x="82" y="34" width="32" height="18" rx="6" fill="#DC2626"/>
+              <text x="98" y="47" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800" font-family="Inter, sans-serif">-4</text>
+              <!-- Clock Dial -->
+              <circle cx="130" cy="96" r="28" fill="#FFFFFF" stroke="#BE123C" stroke-width="4.5"/>
+              <circle cx="130" cy="96" r="21" fill="#FFF1F2"/>
+              <line x1="130" y1="96" x2="130" y2="82" stroke="#BE123C" stroke-width="4" stroke-linecap="round"/>
+              <line x1="130" y1="96" x2="142" y2="102" stroke="#E11D48" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="130" cy="96" r="3.5" fill="#BE123C"/>
+            </svg>
+          </div>
+          <div class="w-full pt-1 text-center space-y-2">
+            <div class="text-2xl font-black tracking-tight text-slate-900">P休請假登入</div>
+            <div class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-rose-600 to-pink-600 group-hover:from-rose-700 group-hover:to-pink-700 text-white text-sm font-extrabold shadow-sm transition">
+              進入登入 →
+            </div>
+          </div>
+        </button>
+
       </div>
     </div>
   </div>
@@ -1224,6 +1299,10 @@
           <span>🔄 換班系統</span>
           <span id="swapTabCountBadge" class="hidden px-1.5 py-0.2 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold">0</span>
         </button>
+        <button type="button" data-tab="pleave" class="nav-tab-btn px-3.5 py-2 text-xs font-semibold border-b-2 border-transparent text-rose-700 hover:text-rose-900 whitespace-nowrap flex items-center gap-1.5">
+          <span>⏱️ P休請假登入</span>
+          <span id="pLeaveTabCountBadge" class="hidden px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">0</span>
+        </button>
         <button type="button" data-tab="stats" class="nav-tab-btn px-3.5 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
           📊 班別與假別統計
         </button>
@@ -1236,6 +1315,10 @@
         <button type="button" data-tab="colors" class="nav-tab-btn px-3.5 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
           🎨 配色排版設定
         </button>
+        <label id="previewOnlyPLeaveWrap" class="hidden ml-auto my-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 text-rose-800 text-xs font-extrabold cursor-pointer select-none shadow-2xs transition whitespace-nowrap" title="勾選後班表僅顯示同仁的 P 休時數（-0.5～-8）">
+          <input id="chkPreviewOnlyPLeave" type="checkbox" class="accent-rose-600 w-3.5 h-3.5 rounded" />
+          <span>⏱️ 只顯示P休時數</span>
+        </label>
       </div>
     </nav>
   </header>
@@ -1406,6 +1489,10 @@
           <div id="officialSheetTitle" class="font-extrabold text-sm text-slate-900">正式班表</div>
 
           <div class="no-print flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-800 font-bold cursor-pointer select-none transition">
+              <input id="chkOfficialOnlyPLeave" type="checkbox" class="accent-rose-600 rounded" />
+              <span>⏱️ 只顯示P休時數</span>
+            </label>
             <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-slate-300 text-slate-700 font-semibold cursor-pointer select-none">
               <input id="chkOfficialShowDiff" type="checkbox" checked class="accent-sky-600 rounded" />
               <span>🔵 標示換班圓點</span>
@@ -1623,6 +1710,68 @@
               <tbody id="swapLedgerBody" class="divide-y divide-slate-200"></tbody>
             </table>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1.9: P-LEAVE & TEMPORARY LEAVE ENTRY (P休請假登入) -->
+    <section id="tab-pleave" class="tab-panel hidden flex-col gap-3">
+      <!-- High-Visibility Month Confirmation Banner -->
+      <div id="pLeaveMonthBanner" class="bg-gradient-to-r from-rose-50 via-pink-50 to-amber-50 rounded-2xl border-2 border-rose-300 shadow-sm px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="px-2.5 py-1 rounded-xl bg-rose-600 text-white text-xs font-black tracking-wide shadow-xs">⏱️ P休請假登入</span>
+          <span id="pLeaveMonthBannerText" class="text-lg sm:text-2xl font-black text-slate-900 tracking-tight">2027 年 1 月</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-white text-rose-700 border border-rose-200 text-[11px] font-bold">當日控台人員專用：點格子輸入提前下班時數 (-0.5~-8) 或臨時請假</span>
+        </div>
+        <div class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-xl border-2 border-rose-300 shadow-2xs text-xs font-extrabold text-slate-800">
+          <button type="button" id="btnPLeavePrevMonth" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-900 border border-slate-300 transition">◀ 上月</button>
+          <select id="pLeaveYearSelect" class="bg-transparent focus:outline-none cursor-pointer text-sm font-black px-0.5"></select>
+          <span>年</span>
+          <select id="pLeaveMonthSelect" class="bg-transparent focus:outline-none cursor-pointer text-sm font-black px-0.5"></select>
+          <span>月</span>
+          <button type="button" id="btnPLeaveNextMonth" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-900 border border-slate-300 transition">下月 ▶</button>
+        </div>
+      </div>
+
+      <!-- Control Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btnPLeaveBackToPortal" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-xl text-sm font-extrabold transition flex items-center gap-1.5 shrink-0" title="返回入口網站首頁">
+            <span>🏠</span><span>入口首頁</span>
+          </button>
+          <div class="relative">
+            <input id="pLeaveSearchInput" type="text" placeholder="🔍 搜尋姓名..." class="w-32 sm:w-40 px-2.5 py-1.5 border border-slate-300 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-rose-400" />
+          </div>
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 font-semibold cursor-pointer select-none">
+            <input id="chkPLeaveOnlyRecorded" type="checkbox" class="accent-rose-600 rounded" />
+            <span>僅顯示有紀錄人員</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-semibold cursor-pointer select-none" title="勾選後空白格會以極淡灰字顯示該員當日正式班別以供對照；預設完全空白">
+            <input id="chkPLeaveShowRefShift" type="checkbox" class="accent-slate-600 rounded" />
+            <span>淡色對照原班別</span>
+          </label>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="pLeaveSummaryPill" class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-800 border border-rose-200 font-bold">本月 P 休：0h ｜ 臨時請假：0 次</span>
+          <button type="button" id="btnToggleExpandPLeave" class="px-2.5 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 rounded-xl font-semibold transition">
+            🔍 放大編輯
+          </button>
+          <span class="px-2.5 py-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl font-bold">✅ 即時同步正式班表</span>
+        </div>
+      </div>
+
+      <!-- P-Leave Entry Table Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+        <div class="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="font-bold text-slate-800" id="pLeaveGridTitle">P休時數與臨時請假登錄表</span>
+            <span class="inline-flex items-center gap-1"><span class="font-extrabold text-rose-600">-4</span> 提前下班 P 休時數（紅字計入正式班表）</span>
+            <span class="inline-flex items-center gap-1"><span class="px-1 rounded bg-rose-100 text-rose-700 font-bold">病 / 事假</span> 臨時請假（正式班表將原班畫線並顯示假別）</span>
+          </div>
+          <span class="text-slate-400">💡 左鍵點擊任一格登錄／修改 ｜ 右鍵快速清空</span>
+        </div>
+        <div id="pLeaveScrollWrap" class="overflow-auto max-h-[64vh] no-select relative">
+          <table id="pLeaveTable" class="schedule-table w-full text-[11px]"></table>
         </div>
       </div>
     </section>
@@ -2347,7 +2496,13 @@
       officialSchedule: null,   // saved final schedule (正式班表)
       officialCellTags: null,
       officialDirty: false,
-      officialUi: { showDiff: true },
+      officialUi: { showDiff: true, onlyPLeaveHours: false },
+      pLeaveRecords: {},        // `${staffId}_${day}` -> { hours: -0.5..-8 | 0, leaveType: '', note: '', updatedBy: '', updatedAt: 0 }
+      pLeaveUi: {
+        onlyRecorded: false,
+        showRefShift: false,
+        searchText: ''
+      },
       swapBaseline: null,       // { lockedAt, schedule, preLeaveMarks, cellTags, cellColors }
       swapRecords: [],          // [{ id, seq, createdAt, type, note, changes: [{ staffId, day, fromShift, toShift }] }]
       swapUi: {
@@ -2563,6 +2718,7 @@
       state.officialSchedule = data.officialSchedule ? JSON.parse(JSON.stringify(data.officialSchedule)) : null;
       state.officialCellTags = data.officialCellTags ? JSON.parse(JSON.stringify(data.officialCellTags)) : null;
       state.officialDirty = !!data.officialDirty;
+      state.pLeaveRecords = data.pLeaveRecords ? JSON.parse(JSON.stringify(data.pLeaveRecords)) : {};
       state.swapBaseline = data.swapBaseline ? JSON.parse(JSON.stringify(data.swapBaseline)) : null;
       state.swapRecords = Array.isArray(data.swapRecords) ? JSON.parse(JSON.stringify(data.swapRecords)) : [];
       if (!preserveUi) {
@@ -2626,6 +2782,7 @@
           officialSchedule: state.officialSchedule ? JSON.parse(JSON.stringify(state.officialSchedule)) : null,
           officialCellTags: state.officialCellTags ? JSON.parse(JSON.stringify(state.officialCellTags)) : null,
           officialDirty: !!state.officialDirty,
+          pLeaveRecords: JSON.parse(JSON.stringify(state.pLeaveRecords || {})),
           swapBaseline: state.swapBaseline ? JSON.parse(JSON.stringify(state.swapBaseline)) : null,
           swapRecords: JSON.parse(JSON.stringify(state.swapRecords || [])),
           notes: state.notes,
@@ -2663,6 +2820,7 @@
           officialSchedule: state.officialSchedule ? JSON.parse(JSON.stringify(state.officialSchedule)) : null,
           officialCellTags: state.officialCellTags ? JSON.parse(JSON.stringify(state.officialCellTags)) : null,
           officialDirty: !!state.officialDirty,
+          pLeaveRecords: JSON.parse(JSON.stringify(state.pLeaveRecords || {})),
           swapBaseline: state.swapBaseline ? JSON.parse(JSON.stringify(state.swapBaseline)) : null,
           swapRecords: JSON.parse(JSON.stringify(state.swapRecords || [])),
           notes: state.notes
@@ -4110,6 +4268,13 @@
       if (swapExpandBtn) {
         swapExpandBtn.textContent = state.editMode ? '↙ 還原視窗 (ESC)' : '🔍 放大編輯';
         swapExpandBtn.className = state.editMode
+          ? 'px-2.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-bold transition'
+          : 'px-2.5 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 rounded-xl font-semibold transition';
+      }
+      const pLeaveExpandBtn = document.getElementById('btnToggleExpandPLeave');
+      if (pLeaveExpandBtn) {
+        pLeaveExpandBtn.textContent = state.editMode ? '↙ 還原視窗 (ESC)' : '🔍 放大編輯';
+        pLeaveExpandBtn.className = state.editMode
           ? 'px-2.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-bold transition'
           : 'px-2.5 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 rounded-xl font-semibold transition';
       }
@@ -6211,6 +6376,8 @@
     function switchActiveTab(tab) {
       if (state.portalMode === 'swap' && tab !== 'swap') {
         tab = 'swap';
+      } else if (state.portalMode === 'pleave' && tab !== 'pleave') {
+        tab = 'pleave';
       } else if (state.portalMode === 'preview' && tab !== 'schedule' && tab !== 'official') {
         tab = 'schedule';
       }
@@ -6247,6 +6414,7 @@
         if (typeof window.leaveSwapPresence === 'function') window.leaveSwapPresence();
       }
       updateDailyAlertIndicators();
+      if (tab === 'pleave') renderPLeaveTab();
       if (tab === 'stats') renderStatsTab();
       if (tab === 'staff') renderStaffTable();
       if (tab === 'settings') renderSettingsTab();
@@ -6336,6 +6504,21 @@
       showToast(`💾 已儲存為「✅ 正式班表」（共套用 ${state.swapRecords.length} 筆換班單 / ${diffCnt} 格異動）`);
     }
 
+    function formatPLeaveHoursVal(h) {
+      const num = Number(h);
+      if (!num || isNaN(num)) return '';
+      const rounded = Math.round(num * 10) / 10;
+      return rounded > 0 ? `-${rounded}` : `${rounded}`;
+    }
+
+    function escapeHtmlText(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     function renderOfficialTab() {
       const tbl = document.getElementById('officialScheduleTable');
       if (!tbl) return;
@@ -6350,14 +6533,31 @@
       const baseSched = (state.swapBaseline && state.swapBaseline.schedule) ? state.swapBaseline.schedule : state.schedule;
       const baseTags = (state.swapBaseline && state.swapBaseline.cellTags) ? state.swapBaseline.cellTags : state.cellTags;
       const showDiff = !!(state.officialUi && state.officialUi.showDiff);
+      const onlyPLeave = !!(state.officialUi && state.officialUi.onlyPLeaveHours);
+      const pRecords = state.pLeaveRecords || {};
+      const hasAnyPLeaveHours = Object.values(pRecords).some(r => r && Number(r.hours) < 0);
 
       document.getElementById('officialLeaveBadge').textContent = computeLeaveStructure();
-      document.getElementById('officialSheetTitle').textContent = `${state.year}年${state.month}月 正式班表`;
-      document.getElementById('chkOfficialShowDiff').checked = showDiff;
+      document.getElementById('officialSheetTitle').textContent = onlyPLeave
+        ? `${state.year}年${state.month}月 P休時數總覽（僅顯示P休時數）`
+        : `${state.year}年${state.month}月 正式班表`;
+      const chkDiff = document.getElementById('chkOfficialShowDiff');
+      if (chkDiff) chkDiff.checked = showDiff;
+      const chkOffOnlyP = document.getElementById('chkOfficialOnlyPLeave');
+      if (chkOffOnlyP) chkOffOnlyP.checked = onlyPLeave;
+      const chkPrevOnlyP = document.getElementById('chkPreviewOnlyPLeave');
+      if (chkPrevOnlyP) chkPrevOnlyP.checked = onlyPLeave;
       document.getElementById('officialPendingWarnBadge').classList.toggle('hidden', !state.officialDirty);
 
       const savedEl = document.getElementById('officialSavedTimeBadge');
-      if (state.officialSavedAt) {
+      if (onlyPLeave) {
+        let totHrs = 0, totCnt = 0;
+        Object.values(pRecords).forEach(r => {
+          if (r && Number(r.hours) < 0) { totHrs += Number(r.hours); totCnt++; }
+        });
+        const totStr = totHrs ? `${Math.round(totHrs * 10) / 10}h` : '0h';
+        savedEl.textContent = `⏱️ 本月 P休合計：${totStr}（共 ${totCnt} 筆）`;
+      } else if (state.officialSavedAt) {
         const ts = new Date(state.officialSavedAt).toLocaleString('zh-TW', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
         savedEl.textContent = `✅ 正式版儲存時間：${ts}`;
       } else if (state.isArchived) {
@@ -6370,7 +6570,10 @@
       const offRedCfg = state.colors.offRed || { bg: '#FFFFFF', text: '#DC2626', noBg: true };
       const holCellBg = !holColor.noBg ? holColor.bg : '';
       const ctrlObj = getCtrlTagObj();
-      const extraRightCount = 2 + (state.showHolidayWorkStat ? 1 : 0) + (state.showOvertimeStats ? 3 : 0);
+      const showPLeaveRightCol = !onlyPLeave && hasAnyPLeaveHours;
+      const extraRightCount = onlyPLeave
+        ? 2
+        : (2 + (state.showHolidayWorkStat ? 1 : 0) + (state.showOvertimeStats ? 3 : 0) + (showPLeaveRightCol ? 1 : 0));
 
       let html = '<thead><tr class="bg-slate-100 text-slate-800">';
       html += '<th rowspan="2" class="sticky-col bg-slate-100 px-2 py-0.5 text-left min-w-[134px] whitespace-nowrap">日期 / 姓名</th>';
@@ -6388,16 +6591,24 @@
         }
         html += `<th ${styleAttr} class="${thBgCls} px-0.5 py-0.5 text-center min-w-[32px] font-bold">${d}${dayEv ? '<span class="day-event-dot"></span>' : ''}</th>`;
       }
-      html += '<th rowspan="2" class="bg-slate-200 px-1.5 py-0.5 text-center font-bold min-w-[40px] whitespace-nowrap">實休</th>';
-      if (state.showHolidayWorkStat) {
-        html += '<th rowspan="2" class="col-extra-stat bg-sky-100 text-sky-900 px-1 py-0.5 text-center font-bold min-w-[44px] whitespace-nowrap">假日班</th>';
+      if (onlyPLeave) {
+        html += '<th rowspan="2" class="bg-rose-100 text-rose-900 px-1.5 py-0.5 text-center font-bold min-w-[56px] whitespace-nowrap">P休合計</th>';
+        html += '<th rowspan="2" class="bg-slate-200 text-slate-800 px-1.5 py-0.5 text-center font-bold min-w-[44px] whitespace-nowrap">次數</th>';
+      } else {
+        html += '<th rowspan="2" class="bg-slate-200 px-1.5 py-0.5 text-center font-bold min-w-[40px] whitespace-nowrap">實休</th>';
+        if (state.showHolidayWorkStat) {
+          html += '<th rowspan="2" class="col-extra-stat bg-sky-100 text-sky-900 px-1 py-0.5 text-center font-bold min-w-[44px] whitespace-nowrap">假日班</th>';
+        }
+        if (state.showOvertimeStats) {
+          html += '<th rowspan="2" class="col-extra-stat bg-amber-100 text-amber-900 px-1 py-0.5 text-center font-bold min-w-[34px] whitespace-nowrap">a線</th>';
+          html += '<th rowspan="2" class="col-extra-stat bg-amber-100 text-amber-900 px-1 py-0.5 text-center font-bold min-w-[34px] whitespace-nowrap">b線</th>';
+          html += '<th rowspan="2" class="col-extra-stat bg-amber-100 text-amber-900 px-1 py-0.5 text-center font-bold min-w-[34px] whitespace-nowrap">c/F</th>';
+        }
+        if (showPLeaveRightCol) {
+          html += '<th rowspan="2" class="col-extra-stat bg-rose-100 text-rose-900 px-1 py-0.5 text-center font-bold min-w-[46px] whitespace-nowrap">P休時數</th>';
+        }
+        html += '<th rowspan="2" class="bg-slate-200 px-1.5 py-0.5 text-center font-bold min-w-[58px] whitespace-nowrap">累積時數</th>';
       }
-      if (state.showOvertimeStats) {
-        html += '<th rowspan="2" class="col-extra-stat bg-amber-100 text-amber-900 px-1 py-0.5 text-center font-bold min-w-[34px] whitespace-nowrap">a線</th>';
-        html += '<th rowspan="2" class="col-extra-stat bg-amber-100 text-amber-900 px-1 py-0.5 text-center font-bold min-w-[34px] whitespace-nowrap">b線</th>';
-        html += '<th rowspan="2" class="col-extra-stat bg-amber-100 text-amber-900 px-1 py-0.5 text-center font-bold min-w-[34px] whitespace-nowrap">c/F</th>';
-      }
-      html += '<th rowspan="2" class="bg-slate-200 px-1.5 py-0.5 text-center font-bold min-w-[58px] whitespace-nowrap">累積時數</th>';
       html += '</tr><tr class="bg-slate-50 text-slate-600">';
       for (let d = 1; d <= days; d++) {
         const dow = getDayOfWeek(state.year, state.month, d);
@@ -6415,6 +6626,10 @@
         html += `<th ${styleAttr} class="${thBgCls} px-0.5 py-0.5 text-center text-[10px] font-semibold">${WEEKDAY_NAMES[dow]}</th>`;
       }
       html += '</tr></thead><tbody>';
+
+      const dailyPLeaveTotals = new Array(days + 1).fill(0);
+      let grandPLeaveHours = 0;
+      let grandPLeaveCount = 0;
 
       if (state.staff.length === 0) {
         html += `<tr><td colspan="${days + 1 + extraRightCount}" class="p-8 text-center text-slate-500 text-xs bg-slate-50">目前雲端尚未有班表資料，請通知管理員登入並上傳班表。</td></tr>`;
@@ -6444,6 +6659,8 @@
         </td>`;
 
         let offCnt = 0, holWorkCnt = 0, otACnt = 0, otBCnt = 0, otCCnt = 0;
+        let nursePLeaveHrs = 0, nursePLeaveCnt = 0;
+
         for (let d = 1; d <= days; d++) {
           const k = cellKey(nurse.id, d);
           const s = offSched[k] || '';
@@ -6452,11 +6669,38 @@
           const origTagId = baseTags[k] || '';
           const isChanged = (s !== origS || curTagId !== origTagId);
           const isHol = isWeekendOrHoliday(d);
+          const pRec = pRecords[k] || null;
+          const pHours = (pRec && Number(pRec.hours) < 0) ? Number(pRec.hours) : 0;
+          const pLeaveType = (pRec && pRec.leaveType) ? String(pRec.leaveType).trim() : '';
+
+          if (pHours < 0) {
+            nursePLeaveHrs += pHours;
+            nursePLeaveCnt++;
+            dailyPLeaveTotals[d] += pHours;
+            grandPLeaveHours += pHours;
+            grandPLeaveCount++;
+          }
+
+          if (onlyPLeave) {
+            // 只顯示P休時數模式：僅呈現紅色 -X 時數，其餘留白
+            const holBg = (isHol && holCellBg) ? `background-color:${holCellBg};` : '';
+            const pCellBg = pHours < 0 ? 'background-color:#FFF1F2;' : holBg;
+            const pHrsText = pHours < 0 ? formatPLeaveHoursVal(pHours) : '';
+            const tipParts = [];
+            if (pHours < 0) {
+              tipParts.push(`⏱️ P休：${pHrsText} 小時（原班：${s || '空'}）`);
+              if (pRec.note) tipParts.push(`備註：${pRec.note}`);
+              if (pRec.updatedBy) tipParts.push(`登錄者：${pRec.updatedBy}`);
+            }
+            html += `<td style="${pCellBg}" title="${escapeHtmlText(tipParts.join('\n'))}" class="relative text-center h-6 ${pHours < 0 ? 'pleave-red-text text-[11px]' : 'normal-base-cell'}">${pHrsText}</td>`;
+            continue;
+          }
+
           const preRed = !isChanged && isPreLeaveMarked(nurse.id, d);
           const customCol = !isChanged ? getCellCustomColor(nurse.id, d) : null;
           const tagObj = curTagId ? (state.customTags.find(t => t.id === curTagId) || (curTagId === ctrlObj.id ? ctrlObj : null)) : null;
 
-          if (LEAVE_SHIFTS.includes(s)) offCnt++;
+          if (LEAVE_SHIFTS.includes(s) || pLeaveType) offCnt++;
           else if (s !== '' && isHol) holWorkCnt++;
           if (nurse.fixedE) {
             if (s === 'Ea') otACnt++; else if (s === 'Eb') otBCnt++; else if (s === 'EF') otCCnt++;
@@ -6493,42 +6737,89 @@
               ? `<span class="swap-pair-dots">${offDots.slice(-3).map(dt => `<span class="swap-pair-dot" style="background-color:${dt.color};"></span>`).join('')}</span>`
               : '<span class="official-swapped-dot"></span>')
             : '';
-          const tip = isChanged
-            ? `🔄 已換班：原「${origS || '空'}」→ 正式「${s || '空'}」${curTagId !== origTagId ? '（含控台異動）' : ''}`
-            : (tagObj ? `🏷️ ${tagObj.name}` : '');
-          html += `<td style="${inlineStyle}" title="${tip}" class="relative text-center h-6">${s}${dotHtml}</td>`;
+
+          let cellInnerHtml = escapeHtmlText(s);
+          if (pLeaveType) {
+            // 臨時請假：原班別畫刪除線，下方紀錄假別（如 病、事假）
+            const hrsSub = pHours < 0 ? ` <span class="pleave-red-text text-[9px]">${formatPLeaveHoursVal(pHours)}</span>` : '';
+            cellInnerHtml = `<div class="leading-none py-0.5">
+              ${s ? `<div class="text-[8.5px] line-through opacity-65 font-normal">${escapeHtmlText(s)}</div>` : ''}
+              <div class="text-[10px] pleave-red-text">${escapeHtmlText(pLeaveType)}${hrsSub}</div>
+            </div>`;
+          } else if (pHours < 0) {
+            // P休提前下班：人名班別內紀錄紅色 -X（如 -4）
+            const hrsText = formatPLeaveHoursVal(pHours);
+            cellInnerHtml = s
+              ? `<div class="leading-none py-0.5"><div>${escapeHtmlText(s)}</div><div class="text-[9.5px] pleave-red-text">${hrsText}</div></div>`
+              : `<span class="pleave-red-text">${hrsText}</span>`;
+          }
+
+          const tipParts = [];
+          if (isChanged) tipParts.push(`🔄 已換班：原「${origS || '空'}」→ 正式「${s || '空'}」${curTagId !== origTagId ? '（含控台異動）' : ''}`);
+          else if (tagObj) tipParts.push(`🏷️ ${tagObj.name}`);
+          if (pHours < 0) tipParts.push(`⏱️ P休提前下班：${formatPLeaveHoursVal(pHours)} 小時`);
+          if (pLeaveType) tipParts.push(`📝 臨時請假：${pLeaveType}（原班：${s || '空'}）`);
+          if (pRec && pRec.note) tipParts.push(`備註：${pRec.note}`);
+          if (pRec && pRec.updatedBy) tipParts.push(`登錄者：${pRec.updatedBy}`);
+
+          html += `<td style="${inlineStyle}" title="${escapeHtmlText(tipParts.join('\n'))}" class="relative text-center h-7">${cellInnerHtml}${dotHtml}</td>`;
         }
 
-        html += `<td class="px-1 text-center font-bold bg-slate-50/70">${offCnt}</td>`;
-        if (state.showHolidayWorkStat) {
-          html += `<td class="col-extra-stat px-1 text-center font-bold ${holWorkCnt > 0 ? 'text-sky-800 bg-sky-50/60' : 'text-slate-400 bg-slate-50/40'}">${holWorkCnt}</td>`;
+        const nurseHrsRound = Math.round(nursePLeaveHrs * 10) / 10;
+        if (onlyPLeave) {
+          html += `<td class="px-1 text-center font-extrabold ${nurseHrsRound < 0 ? 'text-rose-600 bg-rose-50' : 'text-slate-300 bg-slate-50/60'}">${nurseHrsRound < 0 ? `${nurseHrsRound}h` : '-'}</td>`;
+          html += `<td class="px-1 text-center font-bold ${nursePLeaveCnt > 0 ? 'text-slate-800 bg-slate-100' : 'text-slate-300 bg-slate-50/40'}">${nursePLeaveCnt || '-'}</td></tr>`;
+        } else {
+          html += `<td class="px-1 text-center font-bold bg-slate-50/70">${offCnt}</td>`;
+          if (state.showHolidayWorkStat) {
+            html += `<td class="col-extra-stat px-1 text-center font-bold ${holWorkCnt > 0 ? 'text-sky-800 bg-sky-50/60' : 'text-slate-400 bg-slate-50/40'}">${holWorkCnt}</td>`;
+          }
+          if (state.showOvertimeStats) {
+            html += `<td class="col-extra-stat px-0.5 text-center font-bold ${otACnt > 0 ? 'text-amber-800 bg-amber-50/50' : 'text-slate-300'}">${otACnt || ''}</td>`;
+            html += `<td class="col-extra-stat px-0.5 text-center font-bold ${otBCnt > 0 ? 'text-amber-800 bg-amber-50/50' : 'text-slate-300'}">${otBCnt || ''}</td>`;
+            html += `<td class="col-extra-stat px-0.5 text-center font-bold ${otCCnt > 0 ? 'text-amber-800 bg-amber-50/50' : 'text-slate-300'}">${otCCnt || ''}</td>`;
+          }
+          if (showPLeaveRightCol) {
+            html += `<td class="col-extra-stat px-1 text-center font-extrabold ${nurseHrsRound < 0 ? 'text-rose-600 bg-rose-50/70' : 'text-slate-300'}">${nurseHrsRound < 0 ? nurseHrsRound : ''}</td>`;
+          }
+          html += `<td class="px-1 text-right font-mono bg-slate-50/60">${nurse.cumHours}</td></tr>`;
         }
-        if (state.showOvertimeStats) {
-          html += `<td class="col-extra-stat px-0.5 text-center font-bold ${otACnt > 0 ? 'text-amber-800 bg-amber-50/50' : 'text-slate-300'}">${otACnt || ''}</td>`;
-          html += `<td class="col-extra-stat px-0.5 text-center font-bold ${otBCnt > 0 ? 'text-amber-800 bg-amber-50/50' : 'text-slate-300'}">${otBCnt || ''}</td>`;
-          html += `<td class="col-extra-stat px-0.5 text-center font-bold ${otCCnt > 0 ? 'text-amber-800 bg-amber-50/50' : 'text-slate-300'}">${otCCnt || ''}</td>`;
-        }
-        html += `<td class="px-1 text-right font-mono bg-slate-50/60">${nurse.cumHours}</td></tr>`;
       });
 
-      // Bottom Day 8 Summary
-      html += '<tr class="border-t-2 border-slate-500 bg-slate-100 font-bold"><td class="sticky-col bg-slate-100 px-2 py-1 whitespace-nowrap">白班8人數</td>';
-      for (let d = 1; d <= days; d++) {
-        let actual = 0;
-        state.staff.forEach(n => { if (['8', '8a', '8b', '8c'].includes(offSched[cellKey(n.id, d)] || '')) actual++; });
-        const effDow = isWeekendOrHoliday(d) ? (getDayOfWeek(state.year, state.month, d) === 6 ? 6 : 0) : getDayOfWeek(state.year, state.month, d);
-        const req = state.demand['8'][effDow];
-        const cls = actual < req ? 'bg-rose-100 text-rose-700' : (actual > req ? 'bg-sky-100 text-sky-800' : 'bg-emerald-50 text-emerald-700');
-        html += `<td class="text-center py-1 ${cls}">${actual}</td>`;
-      }
-      html += `<td colspan="${extraRightCount}" class="bg-slate-100"></td></tr>`;
+      if (onlyPLeave) {
+        const grandRound = Math.round(grandPLeaveHours * 10) / 10;
+        html += '<tr class="border-t-2 border-rose-400 bg-rose-50 font-bold"><td class="sticky-col bg-rose-50 text-rose-900 px-2 py-1 whitespace-nowrap">每日 P休合計</td>';
+        for (let d = 1; d <= days; d++) {
+          const v = Math.round(dailyPLeaveTotals[d] * 10) / 10;
+          html += `<td class="text-center py-1 ${v < 0 ? 'text-rose-600 font-extrabold' : 'text-slate-300'}">${v < 0 ? v : ''}</td>`;
+        }
+        html += `<td class="text-center py-1 text-rose-700 font-extrabold bg-rose-100">${grandRound < 0 ? `${grandRound}h` : '0h'}</td>`;
+        html += `<td class="text-center py-1 text-slate-800 bg-slate-100">${grandPLeaveCount}</td></tr></tbody>`;
+      } else {
+        // Bottom Day 8 Summary
+        html += '<tr class="border-t-2 border-slate-500 bg-slate-100 font-bold"><td class="sticky-col bg-slate-100 px-2 py-1 whitespace-nowrap">白班8人數</td>';
+        for (let d = 1; d <= days; d++) {
+          let actual = 0;
+          state.staff.forEach(n => {
+            const k = cellKey(n.id, d);
+            const pRec = pRecords[k];
+            if (pRec && pRec.leaveType) return; // 臨時請假不計入白班實際人數
+            if (['8', '8a', '8b', '8c'].includes(offSched[k] || '')) actual++;
+          });
+          const effDow = isWeekendOrHoliday(d) ? (getDayOfWeek(state.year, state.month, d) === 6 ? 6 : 0) : getDayOfWeek(state.year, state.month, d);
+          const req = state.demand['8'][effDow];
+          const cls = actual < req ? 'bg-rose-100 text-rose-700' : (actual > req ? 'bg-sky-100 text-sky-800' : 'bg-emerald-50 text-emerald-700');
+          html += `<td class="text-center py-1 ${cls}">${actual}</td>`;
+        }
+        html += `<td colspan="${extraRightCount}" class="bg-slate-100"></td></tr>`;
 
-      html += '<tr class="bg-slate-50 font-semibold text-slate-700"><td class="sticky-col bg-slate-100 px-2 py-1 whitespace-nowrap">需要人</td>';
-      for (let d = 1; d <= days; d++) {
-        const effDow = isWeekendOrHoliday(d) ? (getDayOfWeek(state.year, state.month, d) === 6 ? 6 : 0) : getDayOfWeek(state.year, state.month, d);
-        html += `<td class="text-center py-1">${state.demand['8'][effDow]}</td>`;
+        html += '<tr class="bg-slate-50 font-semibold text-slate-700"><td class="sticky-col bg-slate-100 px-2 py-1 whitespace-nowrap">需要人</td>';
+        for (let d = 1; d <= days; d++) {
+          const effDow = isWeekendOrHoliday(d) ? (getDayOfWeek(state.year, state.month, d) === 6 ? 6 : 0) : getDayOfWeek(state.year, state.month, d);
+          html += `<td class="text-center py-1">${state.demand['8'][effDow]}</td>`;
+        }
+        html += `<td colspan="${extraRightCount}" class="bg-slate-50"></td></tr></tbody>`;
       }
-      html += `<td colspan="${extraRightCount}" class="bg-slate-50"></td></tr></tbody>`;
       tbl.innerHTML = html;
 
       // Sync Code Legend & Notes into Official Tab
@@ -6537,6 +6828,407 @@
       if (legWrap && mainLegWrap) legWrap.innerHTML = mainLegWrap.innerHTML;
       const notesDisp = document.getElementById('officialNotesDisplay');
       if (notesDisp) notesDisp.textContent = state.notes || '';
+      updatePLeaveTabBadge();
+    }
+
+    // =========================================================================
+    // SECTION 8.6: P-LEAVE & TEMPORARY LEAVE ENTRY MODULE (P休請假登入)
+    // =========================================================================
+    const PLEAVE_HOUR_OPTIONS = [-0.5, -1, -1.5, -2, -2.5, -3, -3.5, -4, -4.5, -5, -5.5, -6, -6.5, -7, -7.5, -8];
+    const TEMP_LEAVE_PRESETS = ['病', '事', '病假', '事假', '公假', '喪假', '婚假', '特休', '產檢', '家庭照顧'];
+
+    function updatePLeaveTabBadge() {
+      const badge = document.getElementById('pLeaveTabCountBadge');
+      if (!badge) return;
+      const cnt = Object.values(state.pLeaveRecords || {}).filter(r => r && (Number(r.hours) < 0 || (r.leaveType && r.leaveType.trim()))).length;
+      if (cnt > 0) {
+        badge.textContent = cnt;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function getEffectiveShiftForPLeaveRef(staffId, day) {
+      const k = cellKey(staffId, day);
+      if (state.officialSchedule && Object.prototype.hasOwnProperty.call(state.officialSchedule, k)) {
+        return state.officialSchedule[k] || '';
+      }
+      if (state.swapBaseline) {
+        const eff = computeEffectiveSwapData(state.swapBaseline, state.swapRecords);
+        return eff.schedule[k] || '';
+      }
+      return state.schedule[k] || '';
+    }
+
+    function savePLeaveCellRecord(staffId, day, { hours = 0, leaveType = '', note = '' } = {}) {
+      if (!state.pLeaveRecords || typeof state.pLeaveRecords !== 'object') {
+        state.pLeaveRecords = {};
+      }
+      const k = cellKey(staffId, day);
+      const cleanHrs = Number(hours) < 0 ? Math.max(-8, Math.min(-0.5, Math.round(Number(hours) * 2) / 2)) : 0;
+      const cleanLeave = String(leaveType || '').trim();
+      const cleanNote = String(note || '').trim();
+      const actor = typeof window.getCurrentOperatorName === 'function' ? window.getCurrentOperatorName() : '控台人員';
+
+      if (!cleanHrs && !cleanLeave) {
+        delete state.pLeaveRecords[k];
+      } else {
+        state.pLeaveRecords[k] = {
+          hours: cleanHrs,
+          leaveType: cleanLeave,
+          note: cleanNote,
+          updatedBy: actor,
+          updatedAt: Date.now()
+        };
+      }
+      saveStateToStorage({ immediateCloud: true });
+      updatePLeaveTabBadge();
+      renderPLeaveTab();
+      renderOfficialTab();
+    }
+
+    function openPLeaveCellModal(staffId, day) {
+      const nurse = state.staff.find(n => n.id === staffId);
+      if (!nurse) return;
+      const k = cellKey(staffId, day);
+      const cur = (state.pLeaveRecords && state.pLeaveRecords[k]) ? state.pLeaveRecords[k] : {};
+      const curHours = Number(cur.hours) < 0 ? Number(cur.hours) : 0;
+      const curLeave = cur.leaveType ? String(cur.leaveType).trim() : '';
+      const curNote = cur.note ? String(cur.note) : '';
+      const refShift = getEffectiveShiftForPLeaveRef(staffId, day);
+      const dowName = WEEKDAY_NAMES[getDayOfWeek(state.year, state.month, day)];
+
+      const hoursGridHtml = PLEAVE_HOUR_OPTIONS.map(h => {
+        const active = curHours === h;
+        const label = formatPLeaveHoursVal(h);
+        return `<button type="button" data-pl-hour="${h}"
+          class="pl-hour-btn py-2 px-1 rounded-xl border-2 text-xs font-extrabold transition cursor-pointer ${
+            active
+              ? 'bg-rose-600 text-white border-rose-700 ring-2 ring-rose-300 shadow-sm'
+              : 'bg-rose-50/70 hover:bg-rose-100 text-rose-700 border-rose-200'
+          }">${label} 小時</button>`;
+      }).join('');
+
+      const leavePresetsHtml = TEMP_LEAVE_PRESETS.map(lv => {
+        const active = curLeave === lv;
+        return `<button type="button" data-pl-leave="${lv}"
+          class="pl-leave-btn py-1.5 px-2.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
+            active
+              ? 'bg-amber-600 text-white border-amber-700 ring-2 ring-amber-300 shadow-sm'
+              : 'bg-amber-50/80 hover:bg-amber-100 text-amber-900 border-amber-300'
+          }">${lv}</button>`;
+      }).join('');
+
+      const curStatusTxt = curLeave
+        ? `臨時請假「${escapeHtmlText(curLeave)}」${curHours < 0 ? ` ＋ P休 ${formatPLeaveHoursVal(curHours)}h` : ''}`
+        : (curHours < 0 ? `P休 ${formatPLeaveHoursVal(curHours)} 小時` : '尚無紀錄（空白）');
+
+      showModal(`⏱️ P休／臨時請假登錄：${nurse.name} (${state.month}/${day} 週${dowName})`, `
+        <div class="space-y-3.5 text-xs">
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>當日正式班別：<strong class="text-sm text-slate-900">${escapeHtmlText(refShift) || '（無班別／空白）'}</strong></div>
+            <div class="text-rose-700 font-bold">目前紀錄：${curStatusTxt}</div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="font-extrabold text-rose-800 flex items-center justify-between">
+              <span>1️⃣ 提前下班 P 休時數（點擊立即儲存，正式班表顯示紅字 -X）</span>
+              <span class="text-[10.5px] font-normal text-slate-500">-0.5 ～ -8 小時</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">${hoursGridHtml}</div>
+          </div>
+
+          <div class="border-t border-slate-200 pt-3 space-y-2">
+            <div class="font-extrabold text-amber-900">2️⃣ 臨時請假（正式班表將原班別畫線，下方顯示假別）</div>
+            <div class="flex flex-wrap gap-1.5">${leavePresetsHtml}</div>
+            <div class="flex items-center gap-2 pt-1">
+              <input id="pLeaveCustomTypeInp" type="text" maxlength="12" value="${escapeHtmlText(curLeave)}" placeholder="或自行輸入假別（例：臨時病假、事假、補休）"
+                class="flex-1 px-3 py-1.5 border border-slate-300 focus:border-amber-500 focus:outline-none rounded-xl font-bold" />
+              <button type="button" id="btnApplyCustomPLeaveType" class="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold whitespace-nowrap transition">
+                ✅ 套用假別
+              </button>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-200 pt-2.5">
+            <input id="pLeaveNoteInp" type="text" maxlength="40" value="${escapeHtmlText(curNote)}" placeholder="備註（選填，例：14:00 提前下班、臨時不適）"
+              class="w-full px-3 py-1.5 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:outline-none" />
+          </div>
+        </div>
+      `, [
+        {
+          text: '🧹 清空此格',
+          className: 'px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-bold',
+          onClick: () => {
+            savePLeaveCellRecord(staffId, day, { hours: 0, leaveType: '', note: '' });
+            closeModal();
+            showToast(`🧹 已清空 ${nurse.name} (${state.month}/${day}) 的 P休／臨時請假紀錄`);
+          }
+        },
+        { text: '取消', onClick: closeModal }
+      ]);
+
+      document.querySelectorAll('.pl-hour-btn').forEach(btn => {
+        btn.onclick = () => {
+          const h = parseFloat(btn.dataset.plHour);
+          const note = (document.getElementById('pLeaveNoteInp')?.value || '').trim();
+          savePLeaveCellRecord(staffId, day, { hours: h, leaveType: '', note });
+          closeModal();
+          showToast(`⏱️ 已登錄 ${nurse.name} (${state.month}/${day}) P休 ${formatPLeaveHoursVal(h)} 小時（已同步正式班表）`);
+        };
+      });
+
+      document.querySelectorAll('.pl-leave-btn').forEach(btn => {
+        btn.onclick = () => {
+          const lv = btn.dataset.plLeave;
+          const note = (document.getElementById('pLeaveNoteInp')?.value || '').trim();
+          savePLeaveCellRecord(staffId, day, { hours: 0, leaveType: lv, note });
+          closeModal();
+          showToast(`📝 已登錄 ${nurse.name} (${state.month}/${day}) 臨時請假「${lv}」（已同步正式班表）`);
+        };
+      });
+
+      const applyCustom = () => {
+        const lv = (document.getElementById('pLeaveCustomTypeInp')?.value || '').trim();
+        const note = (document.getElementById('pLeaveNoteInp')?.value || '').trim();
+        if (!lv) {
+          showToast('請先輸入臨時請假假別文字');
+          return;
+        }
+        savePLeaveCellRecord(staffId, day, { hours: 0, leaveType: lv, note });
+        closeModal();
+        showToast(`📝 已登錄 ${nurse.name} (${state.month}/${day}) 臨時請假「${lv}」（已同步正式班表）`);
+      };
+      const btnCustom = document.getElementById('btnApplyCustomPLeaveType');
+      if (btnCustom) btnCustom.onclick = applyCustom;
+      const inpCustom = document.getElementById('pLeaveCustomTypeInp');
+      if (inpCustom) {
+        inpCustom.onkeydown = e => {
+          if (e.key === 'Enter') { e.preventDefault(); applyCustom(); }
+        };
+      }
+    }
+
+    function renderPLeaveTab() {
+      const table = document.getElementById('pLeaveTable');
+      const scrollWrap = document.getElementById('pLeaveScrollWrap');
+      if (!table) return;
+
+      const prevScrollLeft = scrollWrap ? scrollWrap.scrollLeft : 0;
+      const prevScrollTop = scrollWrap ? scrollWrap.scrollTop : 0;
+
+      syncPortalSelectors();
+      updatePLeaveTabBadge();
+      syncEditZoomModeUI();
+
+      const days = getDaysInMonth(state.year, state.month);
+      const pRecords = state.pLeaveRecords || {};
+      const onlyRec = !!(state.pLeaveUi && state.pLeaveUi.onlyRecorded);
+      const showRef = !!(state.pLeaveUi && state.pLeaveUi.showRefShift);
+      const searchTxt = ((state.pLeaveUi && state.pLeaveUi.searchText) || '').trim().toLowerCase();
+
+      const chkOnly = document.getElementById('chkPLeaveOnlyRecorded');
+      if (chkOnly) chkOnly.checked = onlyRec;
+      const chkRef = document.getElementById('chkPLeaveShowRefShift');
+      if (chkRef) chkRef.checked = showRef;
+      const titleEl = document.getElementById('pLeaveGridTitle');
+      if (titleEl) titleEl.textContent = `${state.year}年${state.month}月 P休時數與臨時請假登錄表`;
+
+      // Month totals across all staff
+      let monthTotHrs = 0, monthTempCnt = 0;
+      const recordedStaffSet = new Set();
+      Object.entries(pRecords).forEach(([k, r]) => {
+        if (!r) return;
+        const hrs = Number(r.hours) < 0 ? Number(r.hours) : 0;
+        const lv = r.leaveType ? String(r.leaveType).trim() : '';
+        if (hrs < 0 || lv) {
+          const sepIdx = k.lastIndexOf('_');
+          if (sepIdx > 0) recordedStaffSet.add(k.slice(0, sepIdx));
+          if (hrs < 0) monthTotHrs += hrs;
+          if (lv) monthTempCnt++;
+        }
+      });
+      const pill = document.getElementById('pLeaveSummaryPill');
+      if (pill) {
+        const hrsRound = Math.round(monthTotHrs * 10) / 10;
+        pill.textContent = `本月 P 休：${hrsRound < 0 ? `${hrsRound}h` : '0h'} ｜ 臨時請假：${monthTempCnt} 次`;
+      }
+
+      const nowDate = new Date();
+      const todayDay = (nowDate.getFullYear() === state.year && (nowDate.getMonth() + 1) === state.month)
+        ? nowDate.getDate()
+        : -1;
+
+      const holColor = state.colors.holiday;
+      const holCellBg = !holColor.noBg ? holColor.bg : '';
+
+      let staffList = state.staff;
+      if (onlyRec) staffList = staffList.filter(n => recordedStaffSet.has(n.id));
+      if (searchTxt) staffList = staffList.filter(n => (n.name || '').toLowerCase().includes(searchTxt));
+
+      // Compute reference official schedule once if showRef is checked
+      const refEff = (showRef && state.swapBaseline)
+        ? computeEffectiveSwapData(state.swapBaseline, state.swapRecords)
+        : null;
+      const refSched = showRef
+        ? (state.officialSchedule || (refEff ? refEff.schedule : state.schedule) || {})
+        : null;
+
+      let html = '<thead><tr class="bg-slate-100 text-slate-800">';
+      html += '<th rowspan="2" class="sticky-col bg-slate-100 px-2 py-0.5 text-left min-w-[130px] whitespace-nowrap">日期 / 姓名</th>';
+      for (let d = 1; d <= days; d++) {
+        const isHol = isWeekendOrHoliday(d);
+        const isToday = d === todayDay;
+        let styleAttr = '';
+        let thCls = 'bg-slate-100';
+        if (isToday) {
+          styleAttr = 'style="background-color:#E11D48;color:#FFFFFF;"';
+          thCls = '';
+        } else if (isHol) {
+          styleAttr = `style="${holColor.noBg ? '' : `background-color:${holColor.bg};`}color:${holColor.text};"`;
+          thCls = holColor.noBg ? 'bg-slate-100' : '';
+        }
+        html += `<th data-col-day="${d}" ${styleAttr} class="${thCls} px-0.5 py-0.5 text-center min-w-[34px] font-bold">${d}${isToday ? '<span class="block text-[8px] leading-none">今日</span>' : ''}</th>`;
+      }
+      html += '<th rowspan="2" class="bg-rose-100 text-rose-900 px-1.5 py-0.5 text-center font-bold min-w-[54px] whitespace-nowrap">P休合計</th>';
+      html += '<th rowspan="2" class="bg-amber-100 text-amber-900 px-1.5 py-0.5 text-center font-bold min-w-[46px] whitespace-nowrap">臨時假</th>';
+      html += '</tr><tr class="bg-slate-50 text-slate-600">';
+      for (let d = 1; d <= days; d++) {
+        const dow = getDayOfWeek(state.year, state.month, d);
+        const isHol = isWeekendOrHoliday(d);
+        const isToday = d === todayDay;
+        let styleAttr = '';
+        let thCls = 'bg-slate-50';
+        if (isToday) {
+          styleAttr = 'style="background-color:#FFE4E6;color:#BE123C;"';
+          thCls = '';
+        } else if (isHol) {
+          styleAttr = `style="${holColor.noBg ? '' : `background-color:${holColor.bg};`}color:${holColor.text};"`;
+          thCls = holColor.noBg ? 'bg-slate-50' : '';
+        }
+        html += `<th data-col-day="${d}" ${styleAttr} class="${thCls} px-0.5 py-0.5 text-center text-[10px] font-semibold">${WEEKDAY_NAMES[dow]}</th>`;
+      }
+      html += '</tr></thead><tbody>';
+
+      const dailyHrs = new Array(days + 1).fill(0);
+      const dailyLeaveCnt = new Array(days + 1).fill(0);
+
+      if (staffList.length === 0) {
+        html += `<tr><td colspan="${days + 3}" class="p-8 text-center text-slate-400 text-xs">${
+          state.staff.length === 0
+            ? '目前尚未載入人員名單，請通知管理員同步資料。'
+            : '查無符合條件的人員（可取消勾選「僅顯示有紀錄人員」或清空搜尋欄）'
+        }</td></tr>`;
+      } else {
+        staffList.forEach((nurse, rIdx) => {
+          const rowParity = rIdx % 2 === 0 ? 'staff-row-even' : 'staff-row-odd';
+          const dividerCls = (rIdx + 1) % 5 === 0 ? 'group-divider-row' : '';
+          const nameStyle = getNurseNameCellStyle(nurse);
+          let nameInlineStyle = '';
+          if (nameStyle) {
+            if (!nameStyle.noBg && nameStyle.bg) nameInlineStyle += `background-color:${nameStyle.bg} !important;`;
+            if (nameStyle.text) nameInlineStyle += `color:${nameStyle.text} !important;`;
+          }
+          html += `<tr data-pleave-row="${nurse.id}" class="${rowParity} ${dividerCls}">`;
+          html += `<td style="${nameInlineStyle}" class="sticky-col px-2 py-0.5 font-bold whitespace-nowrap">
+            <div class="flex items-center justify-between gap-1">
+              <span>${nurse.name}</span>
+              ${recordedStaffSet.has(nurse.id) ? '<span class="w-2 h-2 rounded-full bg-rose-500 inline-block shrink-0" title="本月有紀錄"></span>' : ''}
+            </div>
+          </td>`;
+
+          let nHrs = 0, nLeaveCnt = 0;
+          for (let d = 1; d <= days; d++) {
+            const k = cellKey(nurse.id, d);
+            const rec = pRecords[k] || null;
+            const hrs = (rec && Number(rec.hours) < 0) ? Number(rec.hours) : 0;
+            const lv = (rec && rec.leaveType) ? String(rec.leaveType).trim() : '';
+            const isHol = isWeekendOrHoliday(d);
+            const isToday = d === todayDay;
+
+            if (hrs < 0) { nHrs += hrs; dailyHrs[d] += hrs; }
+            if (lv) { nLeaveCnt++; dailyLeaveCnt[d]++; }
+
+            let cellBg = '';
+            let inner = '';
+            let extraCls = isToday ? 'pleave-today-col' : '';
+            if (lv) {
+              cellBg = 'background-color:#FEF3C7;';
+              inner = `<span class="text-rose-700 font-extrabold text-[11px]">${escapeHtmlText(lv)}</span>`;
+            } else if (hrs < 0) {
+              cellBg = 'background-color:#FFF1F2;';
+              inner = `<span class="text-rose-600 font-extrabold text-[11.5px]">${formatPLeaveHoursVal(hrs)}</span>`;
+            } else {
+              if (isHol && holCellBg) cellBg = `background-color:${holCellBg};`;
+              else extraCls += ' normal-base-cell';
+              if (showRef && refSched && refSched[k]) {
+                inner = `<span class="text-[9.5px] text-slate-400/75 font-normal pointer-events-none">${escapeHtmlText(refSched[k])}</span>`;
+              }
+            }
+
+            const tipParts = [`${nurse.name} ${state.month}/${d}`];
+            if (hrs < 0) tipParts.push(`⏱️ P休：${formatPLeaveHoursVal(hrs)} 小時`);
+            if (lv) tipParts.push(`📝 臨時請假：${lv}`);
+            if (rec && rec.note) tipParts.push(`備註：${rec.note}`);
+            if (rec && rec.updatedBy) tipParts.push(`登錄者：${rec.updatedBy}`);
+            if (!hrs && !lv) tipParts.push('點擊登錄 P休時數 (-0.5~-8) 或臨時請假');
+
+            html += `<td data-pl-staff="${nurse.id}" data-pl-day="${d}" data-col-day="${d}" style="${cellBg}" title="${escapeHtmlText(tipParts.join('\n'))}"
+              class="pleave-grid-cell ${extraCls} text-center h-7 cursor-pointer hover:bg-rose-100/60 transition-none">${inner}</td>`;
+          }
+
+          const nHrsRound = Math.round(nHrs * 10) / 10;
+          html += `<td class="px-1 text-center font-extrabold ${nHrsRound < 0 ? 'text-rose-600 bg-rose-50' : 'text-slate-300 bg-slate-50/60'}">${nHrsRound < 0 ? `${nHrsRound}h` : '-'}</td>`;
+          html += `<td class="px-1 text-center font-bold ${nLeaveCnt > 0 ? 'text-amber-800 bg-amber-50' : 'text-slate-300 bg-slate-50/40'}">${nLeaveCnt || '-'}</td>`;
+          html += '</tr>';
+        });
+      }
+
+      // Bottom Daily Totals
+      const totHrsRound = Math.round(dailyHrs.reduce((a, b) => a + b, 0) * 10) / 10;
+      const totLvSum = dailyLeaveCnt.reduce((a, b) => a + b, 0);
+      html += '<tr class="border-t-2 border-rose-400 bg-rose-50 font-bold"><td class="sticky-col bg-rose-50 text-rose-900 px-2 py-1 whitespace-nowrap">每日 P休合計</td>';
+      for (let d = 1; d <= days; d++) {
+        const v = Math.round(dailyHrs[d] * 10) / 10;
+        html += `<td class="text-center py-1 ${v < 0 ? 'text-rose-600 font-extrabold' : 'text-slate-300'}">${v < 0 ? v : ''}</td>`;
+      }
+      html += `<td class="text-center py-1 text-rose-700 font-extrabold bg-rose-100">${totHrsRound < 0 ? `${totHrsRound}h` : '0h'}</td>`;
+      html += `<td class="text-center py-1 text-amber-800 bg-amber-100">${totLvSum}</td></tr>`;
+      html += '</tbody>';
+
+      table.innerHTML = html;
+      if (scrollWrap) {
+        scrollWrap.scrollLeft = prevScrollLeft;
+        scrollWrap.scrollTop = prevScrollTop;
+      }
+
+      // Bind cell click, right-click & crosshair hover
+      table.querySelectorAll('.pleave-grid-cell').forEach(td => {
+        const sid = td.dataset.plStaff;
+        const d = parseInt(td.dataset.plDay, 10);
+        td.onclick = () => openPLeaveCellModal(sid, d);
+        td.oncontextmenu = e => {
+          e.preventDefault();
+          const k = cellKey(sid, d);
+          if (state.pLeaveRecords && state.pLeaveRecords[k]) {
+            const n = state.staff.find(x => x.id === sid);
+            savePLeaveCellRecord(sid, d, { hours: 0, leaveType: '', note: '' });
+            showToast(`🧹 已清空 ${n ? n.name : ''} (${state.month}/${d}) 的紀錄`);
+          }
+        };
+        td.onmouseenter = () => {
+          table.querySelectorAll('.edit-row-active').forEach(el => el.classList.remove('edit-row-active'));
+          table.querySelectorAll('.edit-col-active').forEach(el => el.classList.remove('edit-col-active'));
+          const tr = table.querySelector(`tr[data-pleave-row="${sid}"]`);
+          if (tr) tr.classList.add('edit-row-active');
+          table.querySelectorAll(`[data-col-day="${d}"]`).forEach(el => el.classList.add('edit-col-active'));
+        };
+      });
+      table.onmouseleave = () => {
+        table.querySelectorAll('.edit-row-active').forEach(el => el.classList.remove('edit-row-active'));
+        table.querySelectorAll('.edit-col-active').forEach(el => el.classList.remove('edit-col-active'));
+      };
     }
 
     function updateSwapTabBadge() {
@@ -9632,6 +10324,29 @@
                   cell.fill = holFill;
                 }
               }
+
+              // Include P-leave red hours (-X) or strikethrough temp leave in Official Excel export
+              if (useOfficial && state.pLeaveRecords && state.pLeaveRecords[k]) {
+                const pRec = state.pLeaveRecords[k];
+                const pHrs = Number(pRec.hours) < 0 ? Number(pRec.hours) : 0;
+                const pLv = pRec.leaveType ? String(pRec.leaveType).trim() : '';
+                const origTxtColor = (cell.font && cell.font.color) ? cell.font.color : { argb: 'FF000000' };
+                if (pLv) {
+                  const parts = [];
+                  if (s) parts.push({ text: String(s) + '\n', font: { size: 8, strike: true, color: { argb: 'FF64748B' } } });
+                  parts.push({ text: pLv + (pHrs < 0 ? ` ${formatPLeaveHoursVal(pHrs)}` : ''), font: { size: 9, bold: true, color: { argb: 'FFDC2626' } } });
+                  cell.value = { richText: parts };
+                  cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+                  row.height = Math.max(row.height || 19, 25);
+                } else if (pHrs < 0) {
+                  const parts = [];
+                  if (s) parts.push({ text: String(s) + '\n', font: { size: 9, bold: shouldBold, color: origTxtColor } });
+                  parts.push({ text: formatPLeaveHoursVal(pHrs), font: { size: 9, bold: true, color: { argb: 'FFDC2626' } } });
+                  cell.value = { richText: parts };
+                  cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+                  row.height = Math.max(row.height || 19, 25);
+                }
+              }
             }
           });
         });
@@ -9853,6 +10568,7 @@
         state.officialSchedule = null;
         state.officialCellTags = null;
         state.officialDirty = false;
+        state.pLeaveRecords = {};
         state.swapBaseline = null;
         state.swapRecords = [];
         state.swapUi.locateSwapId = null;
@@ -9879,6 +10595,7 @@
         renderScheduleGrid();
         renderOfficialTab();
         renderSwapTab();
+        renderPLeaveTab();
         updatePortalHomeSummary();
       } finally {
         state._suppressCloudPush = false;
@@ -10022,7 +10739,24 @@
         btn.onclick = () => switchActiveTab(btn.dataset.quickSheet);
       });
 
-      // Official Schedule Tab Buttons
+      // Official Schedule Tab & Preview「只顯示P休時數」Buttons
+      const toggleOnlyPLeaveHours = checked => {
+        state.officialUi.onlyPLeaveHours = !!checked;
+        const chkA = document.getElementById('chkOfficialOnlyPLeave');
+        const chkB = document.getElementById('chkPreviewOnlyPLeave');
+        if (chkA) chkA.checked = !!checked;
+        if (chkB) chkB.checked = !!checked;
+        if (checked && state.portalMode === 'preview') {
+          switchActiveTab('official');
+        } else {
+          renderOfficialTab();
+        }
+      };
+      const chkOffOnlyP = document.getElementById('chkOfficialOnlyPLeave');
+      if (chkOffOnlyP) chkOffOnlyP.onchange = e => toggleOnlyPLeaveHours(e.target.checked);
+      const chkPrevOnlyP = document.getElementById('chkPreviewOnlyPLeave');
+      if (chkPrevOnlyP) chkPrevOnlyP.onchange = e => toggleOnlyPLeaveHours(e.target.checked);
+
       document.getElementById('chkOfficialShowDiff').onchange = e => {
         state.officialUi.showDiff = e.target.checked;
         renderOfficialTab();
@@ -10532,7 +11266,7 @@
     function syncPortalSelectors() {
       const mY = document.getElementById('yearSelect');
       const mM = document.getElementById('monthSelect');
-      [['portalYearSelect', 'portalMonthSelect'], ['swapYearSelect', 'swapMonthSelect']].forEach(([yId, mId]) => {
+      [['portalYearSelect', 'portalMonthSelect'], ['swapYearSelect', 'swapMonthSelect'], ['pLeaveYearSelect', 'pLeaveMonthSelect']].forEach(([yId, mId]) => {
         const yEl = document.getElementById(yId);
         const mEl = document.getElementById(mId);
         if (yEl && mY) {
@@ -10546,8 +11280,12 @@
       });
       const swapChip = document.getElementById('portalSwapMonthChip');
       if (swapChip) swapChip.textContent = `📅 ${state.year}年${state.month}月`;
+      const pLeaveChip = document.getElementById('portalPLeaveMonthChip');
+      if (pLeaveChip) pLeaveChip.textContent = `📅 ${state.year}年${state.month}月`;
       const bannerTxt = document.getElementById('swapMonthBannerText');
       if (bannerTxt) bannerTxt.textContent = `${state.year} 年 ${state.month} 月`;
+      const pLeaveBannerTxt = document.getElementById('pLeaveMonthBannerText');
+      if (pLeaveBannerTxt) pLeaveBannerTxt.textContent = `${state.year} 年 ${state.month} 月`;
     }
 
     function updatePortalHomeSummary() {
@@ -10563,11 +11301,13 @@
       await switchMonth(y, m);
       if (state.portalMode === 'swap') {
         showToast(`📅 已切換至「${state.year} 年 ${state.month} 月」換班區`);
+      } else if (state.portalMode === 'pleave') {
+        showToast(`📅 已切換至「${state.year} 年 ${state.month} 月」P休請假登入`);
       }
     }
 
     function enterPortalMode(mode, { updateUrl = true } = {}) {
-      const valid = ['home', 'swap', 'scheduler', 'preview'];
+      const valid = ['home', 'swap', 'scheduler', 'preview', 'pleave'];
       if (!valid.includes(mode)) mode = 'home';
 
       // RBAC gate when Firebase Cloud is active
@@ -10582,13 +11322,13 @@
           return;
         }
       }
-      if ((mode === 'swap' || mode === 'preview') && typeof window.canEnterGeneralCloudMode === 'function') {
+      if ((mode === 'swap' || mode === 'preview' || mode === 'pleave') && typeof window.canEnterGeneralCloudMode === 'function') {
         const check = window.canEnterGeneralCloudMode();
         if (!check.allowed) {
           if (check.needPasscode && typeof window.promptPasscodeModal === 'function') {
             window.promptPasscodeModal(mode);
           } else if (check.needLogin && typeof window.promptCloudLogin === 'function') {
-            const msg = mode === 'swap' ? '進入「換班區塊」前，請先驗證登入' : '進入「預覽班表」前，請先驗證登入';
+            const msg = mode === 'swap' ? '進入「換班區塊」前，請先驗證登入' : (mode === 'pleave' ? '進入「P休請假登入」前，請先驗證登入' : '進入「預覽班表」前，請先驗證登入');
             window.promptCloudLogin(msg, mode);
           }
           return;
@@ -10606,7 +11346,7 @@
       }
 
       state.portalMode = mode;
-      document.body.classList.remove('portal-home', 'portal-swap', 'portal-scheduler', 'portal-preview');
+      document.body.classList.remove('portal-home', 'portal-swap', 'portal-scheduler', 'portal-preview', 'portal-pleave');
       document.body.classList.add('portal-' + mode);
 
       const titleEl = document.getElementById('headerMainTitle');
@@ -10647,6 +11387,9 @@
         } else if (mode === 'swap') {
           switchActiveTab('swap');
           showToast(`📅 已進入「${state.year} 年 ${state.month} 月」換班區，請確認月份後再操作`);
+        } else if (mode === 'pleave') {
+          switchActiveTab('pleave');
+          showToast(`⏱️ 已進入「${state.year} 年 ${state.month} 月」P休請假登入`);
         } else if (mode === 'preview') {
           updateOfficialTabVisibility();
           // Default preview to Official Schedule if archived/saved, otherwise Original Schedule
@@ -10696,10 +11439,52 @@
       const btnBack = document.getElementById('btnBackToPortal');
       const btnPCloud = document.getElementById('btnPortalOpenCloud');
 
+      const btnPLeave = document.getElementById('btnPortalEnterPLeave');
       if (btnSwap) btnSwap.onclick = () => enterPortalMode('swap');
       if (btnSched) btnSched.onclick = () => enterPortalMode('scheduler');
       if (btnPrev) btnPrev.onclick = () => enterPortalMode('preview');
+      if (btnPLeave) btnPLeave.onclick = () => enterPortalMode('pleave');
       if (btnBack) btnBack.onclick = () => enterPortalMode('home');
+
+      // P-Leave Month Selectors & Controls
+      const plY = document.getElementById('pLeaveYearSelect');
+      const plM = document.getElementById('pLeaveMonthSelect');
+      if (plY) plY.onchange = () => switchMonth(parseInt(plY.value, 10), state.month);
+      if (plM) plM.onchange = () => switchMonth(state.year, parseInt(plM.value, 10));
+      const plPrev = document.getElementById('btnPLeavePrevMonth');
+      const plNext = document.getElementById('btnPLeaveNextMonth');
+      if (plPrev) plPrev.onclick = () => shiftCurrentMonthBy(-1);
+      if (plNext) plNext.onclick = () => shiftCurrentMonthBy(1);
+      const plBack = document.getElementById('btnPLeaveBackToPortal');
+      if (plBack) plBack.onclick = () => enterPortalMode('home');
+      const plOnlyRec = document.getElementById('chkPLeaveOnlyRecorded');
+      if (plOnlyRec) {
+        plOnlyRec.onchange = e => {
+          state.pLeaveUi.onlyRecorded = e.target.checked;
+          renderPLeaveTab();
+        };
+      }
+      const plShowRef = document.getElementById('chkPLeaveShowRefShift');
+      if (plShowRef) {
+        plShowRef.onchange = e => {
+          state.pLeaveUi.showRefShift = e.target.checked;
+          renderPLeaveTab();
+        };
+      }
+      const plSearch = document.getElementById('pLeaveSearchInput');
+      if (plSearch) {
+        plSearch.oninput = e => {
+          state.pLeaveUi.searchText = e.target.value || '';
+          renderPLeaveTab();
+        };
+      }
+      const plExpand = document.getElementById('btnToggleExpandPLeave');
+      if (plExpand) {
+        plExpand.onclick = () => {
+          state.editMode = !state.editMode;
+          syncEditZoomModeUI();
+        };
+      }
       const btnSwapBack = document.getElementById('btnSwapBackToPortal');
       if (btnSwapBack) btnSwapBack.onclick = () => enterPortalMode('home');
       const btnFocusNow = document.getElementById('btnSwapFocusPickedNow');
@@ -10758,7 +11543,7 @@
       try {
         const params = new URLSearchParams(window.location.search);
         const qm = (params.get('mode') || window.location.hash.replace('#', '') || '').toLowerCase();
-        if (['swap', 'scheduler', 'preview'].includes(qm)) startMode = qm;
+        if (['swap', 'scheduler', 'preview', 'pleave'].includes(qm)) startMode = qm;
       } catch (_) {}
       enterPortalMode(startMode, { updateUrl: false });
     });
@@ -11136,6 +11921,11 @@ service cloud.firestore {
           applyRemotePresenceOverlays();
           return;
         }
+        if (state.portalMode === 'pleave') {
+          if (typeof renderPLeaveTab === 'function') renderPLeaveTab();
+          if (typeof renderOfficialTab === 'function') renderOfficialTab();
+          return;
+        }
         if (state.portalMode === 'preview') {
           if (typeof renderScheduleGrid === 'function') renderScheduleGrid();
           if (typeof renderOfficialTab === 'function') renderOfficialTab();
@@ -11148,6 +11938,7 @@ service cloud.firestore {
         if (typeof renderScheduleGrid === 'function') renderScheduleGrid();
         if (typeof renderOfficialTab === 'function') renderOfficialTab();
         if (typeof renderSwapTab === 'function') renderSwapTab();
+        if (typeof renderPLeaveTab === 'function') renderPLeaveTab();
         if (typeof updatePortalHomeSummary === 'function') updatePortalHomeSummary();
       } catch (err) {
         console.warn('Cloud UI refresh warning:', err);
@@ -11161,7 +11952,7 @@ service cloud.firestore {
       cloud.role = 'locked';
       applyRoleUI();
       if (typeof showToast === 'function') showToast('⚠️ 操作密碼已變更或驗證失效，請重新輸入');
-      if (state.portalMode === 'swap' || state.portalMode === 'preview') {
+      if (state.portalMode === 'swap' || state.portalMode === 'preview' || state.portalMode === 'pleave') {
         window.promptPasscodeModal(state.portalMode);
       }
     }
@@ -11668,7 +12459,7 @@ service cloud.firestore {
       if (state.portalMode === 'preview' || state.portalMode === 'home') return;
       if (!isAuthorizedForSwapAndPreview()) return;
       const isSchedRole = isGoogleSignedIn() && ['admin', 'scheduler'].includes(cloud.role);
-      const isOpenSwap = state.portalMode === 'swap';
+      const isOpenSwap = state.portalMode === 'swap' || state.portalMode === 'pleave';
       if (!isSchedRole && !isOpenSwap) return;
       const mKey = monthDocId(state.year, state.month);
       if (!cloud.monthLoadedKeys.has(mKey)) return;
@@ -11687,7 +12478,7 @@ service cloud.firestore {
       if (state.portalMode === 'preview' || state.portalMode === 'home') return;
       if (!isAuthorizedForSwapAndPreview()) return;
       const isSchedRole = isGoogleSignedIn() && ['admin', 'scheduler'].includes(cloud.role);
-      const isOpenSwap = state.portalMode === 'swap';
+      const isOpenSwap = state.portalMode === 'swap' || state.portalMode === 'pleave';
       if (!isSchedRole && !isOpenSwap) return;
       const mKey = monthDocId(state.year, state.month);
       if (!cloud.monthLoadedKeys.has(mKey)) return;
@@ -11850,7 +12641,7 @@ service cloud.firestore {
             cloud.role = 'locked';
             cloud.passcodeUnlocked = false;
             detachListeners();
-            if (state.portalMode === 'swap' || state.portalMode === 'preview') {
+            if (state.portalMode === 'swap' || state.portalMode === 'preview' || state.portalMode === 'pleave') {
               if (overlay) overlay.classList.add('hidden');
               if (typeof window.promptPasscodeModal === 'function') window.promptPasscodeModal(state.portalMode);
             } else if (state.portalMode === 'scheduler') {
@@ -11896,7 +12687,7 @@ service cloud.firestore {
             clearPasscodeUnlockFlags();
             cloud.role = 'locked';
             detachListeners();
-            if (state.portalMode === 'swap' || state.portalMode === 'preview') {
+            if (state.portalMode === 'swap' || state.portalMode === 'preview' || state.portalMode === 'pleave') {
               if (overlay) overlay.classList.add('hidden');
               if (typeof window.promptPasscodeModal === 'function') window.promptPasscodeModal(state.portalMode);
             } else if (state.portalMode === 'scheduler') {
@@ -12091,7 +12882,7 @@ service cloud.firestore {
           attachRealtimeListeners();
           applyRoleUI();
 
-          const nextMode = cloud.pendingPortalMode || (state.portalMode === 'preview' ? 'preview' : 'swap');
+          const nextMode = cloud.pendingPortalMode || (['preview', 'pleave'].includes(state.portalMode) ? state.portalMode : 'swap');
           cloud.pendingPortalMode = null;
           if (typeof window.enterPortalMode === 'function') window.enterPortalMode(nextMode);
           if (typeof showToast === 'function') showToast('🔓 操作密碼驗證成功，正在同步雲端班表…');
@@ -12160,6 +12951,7 @@ service cloud.firestore {
       }
 
       window.broadcastSwapPresence = broadcastSwapPresence;
+      window.getCurrentOperatorName = getOperatorDisplayName;
       window.applyRemotePresenceOverlays = applyRemotePresenceOverlays;
       window.enterSwapPresence = () => {
         renderSwapPresenceUI();
@@ -12196,7 +12988,7 @@ service cloud.firestore {
         const sub = el('passcodeModalSubtitle');
         const errEl = el('passcodeErrMsg');
         const inp = el('passcodeInput');
-        if (title) title.textContent = targetMode === 'preview' ? '預覽班表 — 請輸入操作密碼' : '換班區塊 — 請輸入操作密碼';
+        if (title) title.textContent = targetMode === 'preview' ? '預覽班表 — 請輸入操作密碼' : (targetMode === 'pleave' ? 'P休請假登入 — 請輸入操作密碼' : '換班區塊 — 請輸入操作密碼');
         if (sub) sub.textContent = '無須 Google 登入，驗證通過即可同步使用';
         if (errEl) errEl.classList.add('hidden');
         const opInp = el('passcodeOperatorNameInput');
