@@ -12553,12 +12553,12 @@
       if (slHome) slHome.onclick = () => enterPortalMode('home');
       if (slHomeTop) slHomeTop.onclick = () => enterPortalMode('home');
 
-      const plPrev = document.getElementById('btnPreviewLockedPrevMonth');
-      const plNext = document.getElementById('btnPreviewLockedNextMonth');
-      const plHome = document.getElementById('btnPreviewLockedHome');
-      if (plPrev) plPrev.onclick = () => shiftCurrentMonthBy(-1);
-      if (plNext) plNext.onclick = () => shiftCurrentMonthBy(1);
-      if (plHome) plHome.onclick = () => enterPortalMode('home');
+      const prevLockPrev = document.getElementById('btnPreviewLockedPrevMonth');
+      const prevLockNext = document.getElementById('btnPreviewLockedNextMonth');
+      const prevLockHome = document.getElementById('btnPreviewLockedHome');
+      if (prevLockPrev) prevLockPrev.onclick = () => shiftCurrentMonthBy(-1);
+      if (prevLockNext) prevLockNext.onclick = () => shiftCurrentMonthBy(1);
+      if (prevLockHome) prevLockHome.onclick = () => enterPortalMode('home');
 
       if (btnSwap) btnSwap.onclick = () => enterPortalMode('swap');
       if (btnSched) btnSched.onclick = () => enterPortalMode('scheduler');
