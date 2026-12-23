@@ -355,8 +355,57 @@
       outline: 2px dashed #0d9488;
       transform: scale(1.06);
     }
+    .swap-token-chip.token-selected-active {
+      outline: 3px solid #0284c7 !important;
+      outline-offset: 1px;
+      box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.28), 0 6px 14px rgba(2, 132, 199, 0.25) !important;
+      transform: scale(1.05);
+    }
     #swapTable {
       touch-action: none;
+      --swap-scale: 1;
+      font-size: calc(11px * var(--swap-scale)) !important;
+    }
+    #swapTable thead tr:nth-child(1) th {
+      height: calc(26px * var(--swap-scale)) !important;
+      min-width: calc(34px * var(--swap-scale)) !important;
+      font-size: calc(11px * var(--swap-scale)) !important;
+    }
+    #swapTable thead tr:nth-child(2) th {
+      top: calc(26px * var(--swap-scale)) !important;
+      height: calc(22px * var(--swap-scale)) !important;
+      font-size: calc(10px * var(--swap-scale)) !important;
+    }
+    #swapTable th.sticky-col,
+    #swapTable td.sticky-col {
+      min-width: calc(130px * var(--swap-scale)) !important;
+      font-size: calc(11.5px * var(--swap-scale)) !important;
+    }
+    #swapTable tbody td {
+      height: calc(28px * var(--swap-scale)) !important;
+      font-size: calc(11px * var(--swap-scale)) !important;
+    }
+    #swapTable tbody td.swap-grid-cell {
+      min-width: calc(34px * var(--swap-scale)) !important;
+    }
+    #swapTable .swap-diff-orig {
+      font-size: calc(8.5px * var(--swap-scale)) !important;
+    }
+    #swapTable .swap-diff-cur {
+      font-size: calc(10.5px * var(--swap-scale)) !important;
+    }
+    #swapTable .swap-diff-tag {
+      font-size: calc(8px * var(--swap-scale)) !important;
+    }
+    #swapTable .swap-staged-label {
+      font-size: calc(8.5px * var(--swap-scale)) !important;
+    }
+    #swapTable .swap-staged-orig {
+      font-size: calc(9px * var(--swap-scale)) !important;
+    }
+    #swapTable .swap-staff-pick-chk {
+      width: calc(14px * min(var(--swap-scale), 1.45));
+      height: calc(14px * min(var(--swap-scale), 1.45));
     }
 
     /* Custom floating nurse history tooltip */
@@ -1735,6 +1784,20 @@
             <button type="button" id="btnRelockSwapBaseline" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl font-semibold transition" title="以目前原始班表重新覆蓋換班基準">
               🔄 重設基準
             </button>
+            <div class="inline-flex items-center gap-1 bg-slate-100 px-2 py-1 rounded-xl border border-slate-300 text-xs font-bold text-slate-700" title="調整換班區班表字體大小 (100%～200%)">
+              <span class="text-[11px] text-slate-500">🔤</span>
+              <button type="button" id="btnSwapFontDec" class="px-1.5 py-0.5 rounded bg-white hover:bg-slate-200 border border-slate-300 text-[11px] font-black leading-none transition" title="縮小字體">A-</button>
+              <select id="swapFontScaleSelect" class="bg-transparent focus:outline-none cursor-pointer text-xs font-extrabold text-slate-800">
+                <option value="100">100%</option>
+                <option value="115">115%</option>
+                <option value="125">125%</option>
+                <option value="140">140%</option>
+                <option value="150">150%</option>
+                <option value="175">175%</option>
+                <option value="200">200%</option>
+              </select>
+              <button type="button" id="btnSwapFontInc" class="px-1.5 py-0.5 rounded bg-white hover:bg-slate-200 border border-slate-300 text-[11px] font-black leading-none transition" title="放大字體">A+</button>
+            </div>
             <button type="button" id="btnToggleExpandSwap" class="px-2.5 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 rounded-xl font-semibold transition">
               🔍 放大編輯
             </button>
@@ -2218,7 +2281,7 @@
     </div>
     <div class="p-2.5 space-y-2">
       <div class="text-[11px] text-slate-600 leading-snug">
-        將班別從表格<strong>拖入下方方框</strong>暫存；在方框內對班別<strong>按右鍵</strong>可拆掉 <strong>a/b/c 加班線</strong>或<strong>控台</strong>，再拖拉給任意同仁（例：將 <span class="font-bold text-emerald-700">+a</span> 拖到 <span class="font-bold">8F</span> 變成 <span class="font-bold text-teal-700">8Fa</span>）。
+        將班別從表格<strong>拖入下方方框</strong>暫存；在方框內對班別<strong>按右鍵</strong>可拆掉 <strong>a/b/c 加班線</strong>或<strong>控台</strong>，再<strong>拖拉</strong>或<strong>先點一下選取再點目標格子</strong>丟給任意同仁（例：將 <span class="font-bold text-emerald-700">+a</span> 丟到 <span class="font-bold">8F</span> 變成 <span class="font-bold text-teal-700">8Fa</span>）。
       </div>
       <div id="swapStagingDropZone" class="min-h-[92px] max-h-[180px] overflow-y-auto p-2 rounded-xl border-2 border-dashed border-violet-300 bg-violet-50/50 flex flex-wrap content-start gap-1.5 transition">
       </div>
@@ -2683,7 +2746,9 @@
         rangeAlignDate: true,
         locateSwapId: null,
         lastSwappedKeys: [],
-        multiDraft: null        // { schedule, cellTags, tokens: [] }
+        multiDraft: null,       // { schedule, cellTags, tokens: [] }
+        activeTokenId: null,    // click-to-assign selected token in staging box
+        fontScale: 100          // 100 ~ 200 (%)
       },
       googleSheetUrl: DEFAULT_GSHEET_URL,
       notes: DEFAULT_NOTES,
@@ -2702,6 +2767,8 @@
       mode: 'click',            // 'click' | 'brush' | 'select' | 'type'
       brushShift: 'OFF',
       isMouseDown: false,
+      brushDirty: false,
+      brushDragged: false,
       isSelectingBox: false,
       selectAnchor: null,
       selectionRange: null,     // { r1, c1, r2, c2 }
@@ -5146,7 +5213,7 @@
         if (btnFocus) btnFocus.classList.add('hidden');
         if (btnAddMore) btnAddMore.classList.remove('hidden');
       } else {
-        pill.textContent = `☑️ 已勾選 ${ids.length} 人（${names.join('、')}）｜再勾選 1 人即自動隱藏其他人`;
+        pill.textContent = `☑️ 已勾選 ${ids.length} 人（${names.join('、')}）｜勾選完成後請點右側「只顯示勾選者」`;
         if (btnFocus) btnFocus.classList.remove('hidden');
         if (btnAddMore) btnAddMore.classList.add('hidden');
       }
@@ -5158,9 +5225,6 @@
       if (checked) {
         if (!list.includes(sid)) list.push(sid);
         state.previewUi.checkedStaffIds = list;
-        if (list.length >= 2) {
-          state.previewUi.focusCheckedStaff = true;
-        }
       } else {
         state.previewUi.checkedStaffIds = list.filter(id => id !== sid);
         if (state.previewUi.checkedStaffIds.length === 0) {
@@ -5552,7 +5616,11 @@
       updateTypeEditBar();
       updateSwapTabBadge();
       if (!isPreviewMode()) {
-        saveStateToStorage();
+        if (state.mode === 'brush' && state.isMouseDown) {
+          state.brushDirty = true;
+        } else {
+          saveStateToStorage();
+        }
       }
       updatePortalHomeSummary();
     }
@@ -5714,6 +5782,8 @@
           applyCrosshairHighlight(r, d, td);
 
           if (state.mode === 'brush' && state.isMouseDown && !state.isArchived) {
+            state.brushDragged = true;
+            state.lastTapInfo = { staffId: null, day: null, time: 0 };
             setShift(sid, d, state.brushShift);
             renderScheduleGrid();
           } else if (state.mode === 'select' && state.isSelectingBox && state.selectAnchor) {
@@ -5757,6 +5827,7 @@
             if (!ensureNotArchived()) return;
             e.preventDefault();
             state.isMouseDown = true;
+            state.brushDragged = false;
             pushUndo();
             setShift(sid, d, state.brushShift);
             renderScheduleGrid();
@@ -8569,6 +8640,7 @@
     function discardMultiDraft(silent = false) {
       closeSwapTokenContextMenu();
       state.swapUi.multiDraft = null;
+      state.swapUi.activeTokenId = null;
       const noteEl = document.getElementById('swapStagingNoteInput');
       if (noteEl) noteEl.value = '';
       renderSwapStagingBox();
@@ -8687,6 +8759,9 @@
         }
       }
 
+      if (state.swapUi.activeTokenId === tokenId && !draft.tokens.some(t => t.id === tokenId)) {
+        state.swapUi.activeTokenId = null;
+      }
       triggerSwapCellFlash([tgtKey]);
       renderSwapStagingBox();
       renderSwapGrid();
@@ -8815,16 +8890,18 @@
       if (btnOt) {
         btnOt.onclick = () => {
           tok.shift = parsed.base;
+          const newOtId = 'tok_' + Date.now() + '_' + Math.floor(Math.random() * 1000) + '_ot';
           draft.tokens.splice(idx + 1, 0, {
-            id: 'tok_' + Date.now() + '_ot',
+            id: newOtId,
             type: 'ot',
             line: parsed.line,
             originStaffId: tok.originStaffId || '',
             originDay: tok.originDay || 0
           });
+          state.swapUi.activeTokenId = newOtId;
           closeSwapTokenContextMenu();
           renderSwapStagingBox();
-          showToast(`✂️ 已拆為「${parsed.base}」與「⚡ +${parsed.line} 加班線」`);
+          showToast(`✂️ 已拆出「⚡ +${parsed.line} 加班線」！可直接拖拉或點擊目標同仁班格丟給對方`);
         };
       }
 
@@ -8832,8 +8909,9 @@
       if (btnTag) {
         btnTag.onclick = () => {
           tok.tag = '';
+          const newTagId = 'tok_' + Date.now() + '_' + Math.floor(Math.random() * 1000) + '_tag';
           draft.tokens.splice(idx + 1, 0, {
-            id: 'tok_' + Date.now() + '_tag',
+            id: newTagId,
             type: 'tag',
             tagId: tagObj.id,
             name: tagObj.name,
@@ -8842,9 +8920,10 @@
             originStaffId: tok.originStaffId || '',
             originDay: tok.originDay || 0
           });
+          state.swapUi.activeTokenId = newTagId;
           closeSwapTokenContextMenu();
           renderSwapStagingBox();
-          showToast(`✂️ 已拆出「🏷️ ${tagObj.name}」，可拖拉給其他人`);
+          showToast(`✂️ 已拆出「🏷️ ${tagObj.name}」！可直接拖拉或點擊目標同仁班格套用`);
         };
       }
 
@@ -8889,24 +8968,15 @@
         const shiftTok = draft.tokens[shiftIdx];
         restoredShift = shiftTok.shift || '';
         restoredTag = shiftTok.tag || '';
+        if (state.swapUi.activeTokenId === shiftTok.id) state.swapUi.activeTokenId = null;
         draft.tokens.splice(shiftIdx, 1);
-
-        const otIdx = draft.tokens.findIndex(t => t.type === 'ot' && t.originStaffId === staffId && t.originDay === day);
-        if (otIdx !== -1) {
-          const otTok = draft.tokens[otIdx];
-          if (restoredShift && !LEAVE_SHIFTS.includes(restoredShift)) {
-            restoredShift = parseOvertimeShift(restoredShift).base + otTok.line;
-          }
-          draft.tokens.splice(otIdx, 1);
-        }
-
-        const tagIdx = draft.tokens.findIndex(t => t.type === 'tag' && t.originStaffId === staffId && t.originDay === day);
-        if (tagIdx !== -1) {
-          restoredTag = draft.tokens[tagIdx].tagId || restoredTag;
-          draft.tokens.splice(tagIdx, 1);
-        }
+        // Keep any already-split overtime line (+a/+b/+c) or control tag inside the staging box so user can give them to someone else!
       } else {
-        draft.tokens = draft.tokens.filter(t => !(t.originStaffId === staffId && t.originDay === day));
+        // Only remove matching shift tokens; preserve split ot/tag tokens
+        const hasSplitOt = draft.tokens.some(t => t.type === 'ot' && t.originStaffId === staffId && t.originDay === day);
+        const hasSplitTag = draft.tokens.some(t => t.type === 'tag' && t.originStaffId === staffId && t.originDay === day);
+        if (hasSplitOt && restoredShift) restoredShift = parseOvertimeShift(restoredShift).base;
+        if (hasSplitTag) restoredTag = '';
       }
 
       if (restoredShift) draft.schedule[k] = restoredShift;
@@ -8984,19 +9054,24 @@
           📥 將班表上的格子<strong>拖拉到這裡</strong>暫存<br>（放進來後按右鍵可拆 a/b/c 加班線或控台）
         </div>`;
       } else {
+        if (state.swapUi.activeTokenId && !tokens.some(t => t.id === state.swapUi.activeTokenId)) {
+          state.swapUi.activeTokenId = null;
+        }
         zone.innerHTML = tokens.map(tok => {
+          const isSel = state.swapUi.activeTokenId === tok.id;
+          const selCls = isSel ? ' token-selected-active' : '';
           if (tok.type === 'ot') {
-            return `<div data-tok-id="${tok.id}" data-tok-label="⚡ +${tok.line} 加班線" title="拖拉到任意班表格上即可加上「${tok.line}」加班線（如 8F → 8F${tok.line}）"
-              class="swap-token-chip px-2.5 py-1.5 rounded-xl bg-emerald-100 border-2 border-emerald-500 text-emerald-900 font-extrabold shadow-xs flex items-center gap-1">
+            return `<div data-tok-id="${tok.id}" data-tok-label="⚡ +${tok.line} 加班線" title="拖拉到目標班格，或點一下選取後再點擊目標班格，即可加上「${tok.line}」加班線"
+              class="swap-token-chip${selCls} px-2.5 py-1.5 rounded-xl bg-emerald-100 border-2 border-emerald-500 text-emerald-900 font-extrabold shadow-xs flex items-center gap-1">
               <span>⚡ +${tok.line}</span>
-              <span class="text-[10px] font-semibold opacity-75">加班線</span>
+              <span class="text-[10px] font-semibold opacity-75">${isSel ? '已選取・點目標格' : '加班線'}</span>
             </div>`;
           }
           if (tok.type === 'tag') {
             return `<div data-tok-id="${tok.id}" data-tok-label="🏷️ ${tok.name}" style="background-color:${tok.bg || '#FFFF00'};color:${tok.text || '#000000'};"
-              title="拖拉到任意班表格上即可套用「${tok.name}」標記"
-              class="swap-token-chip px-2.5 py-1.5 rounded-xl border-2 border-amber-500 font-extrabold shadow-xs flex items-center gap-1">
-              <span>🏷️ ${tok.name}</span>
+              title="拖拉到目標班格，或點一下選取後再點擊目標班格，即可套用「${tok.name}」"
+              class="swap-token-chip${selCls} px-2.5 py-1.5 rounded-xl border-2 border-amber-500 font-extrabold shadow-xs flex items-center gap-1">
+              <span>🏷️ ${tok.name}${isSel ? ' (點目標格)' : ''}</span>
             </div>`;
           }
           const parsed = parseOvertimeShift(tok.shift);
@@ -9007,8 +9082,8 @@
             : (st && !st.noBg ? `background-color:${st.bg};color:${st.text};` : 'background-color:#ffffff;color:#0f172a;');
           const canSplit = !!parsed.line || !!tagObj;
           return `<div data-tok-id="${tok.id}" data-tok-label="${tok.shift || '(空)'}${tagObj ? ' +' + tagObj.name : ''}" style="${bgStyle}"
-            title="${canSplit ? '拖回班表放置，或按右鍵拆掉加班線 / 控台' : '拖回班表任意格即可放置或與該格交換'}"
-            class="swap-token-chip px-2.5 py-1 rounded-xl border-2 ${canSplit ? 'border-violet-500' : 'border-slate-400'} shadow-xs flex flex-col items-center leading-tight">
+            title="${canSplit ? '拖回班表放置、點擊選取放置，或按右鍵拆掉加班線 / 控台' : '拖回班表任意格或點擊選取再點目標格放置'}"
+            class="swap-token-chip${selCls} px-2.5 py-1 rounded-xl border-2 ${canSplit ? 'border-violet-500' : 'border-slate-400'} shadow-xs flex flex-col items-center leading-tight">
             <div class="font-extrabold text-xs flex items-center gap-1">
               <span>${tok.shift || '(空)'}</span>
               ${tagObj ? `<span class="text-[9px] px-1 rounded bg-black/10">${tagObj.name}</span>` : ''}
@@ -9100,7 +9175,7 @@
         if (btnFocus) btnFocus.classList.add('hidden');
         if (btnAddMore) btnAddMore.classList.remove('hidden');
       } else {
-        pill.textContent = `☑️ 已勾選 ${ids.length} 人（${names.join('、')}）｜再勾選 1 人即自動隱藏其他人`;
+        pill.textContent = `☑️ 已勾選 ${ids.length} 人（${names.join('、')}）｜勾選完成後請點「只顯示勾選者」`;
         if (btnFocus) btnFocus.classList.remove('hidden');
         if (btnAddMore) btnAddMore.classList.add('hidden');
       }
@@ -9313,8 +9388,8 @@
               extraCls += ' swap-cell-staged-empty';
               isStagedEmptyCell = true;
               innerHtml = `<div class="leading-none py-0.5 pointer-events-none">
-                <div class="text-[8.5px] font-bold text-violet-700">暫存</div>
-                <div class="text-[9px] font-extrabold text-violet-950">原:${prevBeforeDraft || '空'}</div>
+                <div class="swap-staged-label text-[8.5px] font-bold text-violet-700">暫存</div>
+                <div class="swap-staged-orig text-[9px] font-extrabold text-violet-950">原:${prevBeforeDraft || '空'}</div>
               </div>`;
             } else if (viewMode === 'final' && hasAnyDiffFromOrig) {
               // 換班後預覽：改以右下角同色圓點標示同組互換對象（不加藍框）
@@ -9330,18 +9405,18 @@
               const tagAdded = origTagId !== ctrlObj.id && curTagId === ctrlObj.id;
               const tagRemoved = origTagId === ctrlObj.id && curTagId !== ctrlObj.id;
               const tagBadgeHtml = tagAdded
-                ? `<div class="text-[8px] font-extrabold text-amber-800 bg-yellow-200 rounded px-0.5 leading-tight">+控台</div>`
-                : (tagRemoved ? `<div class="text-[8px] font-bold text-rose-600 line-through leading-tight">控台</div>` : '');
+                ? `<div class="swap-diff-tag text-[8px] font-extrabold text-amber-800 bg-yellow-200 rounded px-0.5 leading-tight">+控台</div>`
+                : (tagRemoved ? `<div class="swap-diff-tag text-[8px] font-bold text-rose-600 line-through leading-tight">控台</div>` : '');
               const curBoldCls = isBoldShift(curS) ? 'font-bold' : 'font-normal';
               if (shiftChanged) {
                 innerHtml = `<div class="leading-none py-0.5 pointer-events-none">
-                  <div class="text-[8.5px] line-through opacity-55 font-normal">${origS || '空'}</div>
-                  <div class="text-[10.5px] ${curBoldCls}">${curS || '空'}</div>
+                  <div class="swap-diff-orig text-[8.5px] line-through opacity-55 font-normal">${origS || '空'}</div>
+                  <div class="swap-diff-cur text-[10.5px] ${curBoldCls}">${curS || '空'}</div>
                   ${tagBadgeHtml}
                 </div>`;
               } else {
                 innerHtml = `<div class="leading-none py-0.5 pointer-events-none">
-                  <div class="text-[10px] ${curBoldCls}">${curS || '空'}</div>
+                  <div class="swap-diff-cur text-[10px] ${curBoldCls}">${curS || '空'}</div>
                   ${tagBadgeHtml}
                 </div>`;
               }
@@ -9681,10 +9756,6 @@
           if (chk.checked) {
             if (!list.includes(sid)) list.push(sid);
             state.swapUi.checkedStaffIds = list;
-            // In single-cell edit mode, 1 person triggers focus immediately; in swap modes, 2+ people auto-focus
-            if (state.swapUi.mode === 'edit' || list.length >= 2) {
-              state.swapUi.focusCheckedStaff = true;
-            }
           } else {
             state.swapUi.checkedStaffIds = list.filter(id => id !== sid);
             if (state.swapUi.checkedStaffIds.length === 0) {
@@ -9743,7 +9814,20 @@
             return;
           }
 
-          // Multi-person mode: clicking a staged-empty cell immediately returns its original shift from staging box
+          // Multi-person mode: if user clicked a token in staging box (e.g. ⚡ +a), clicking a cell drops it directly!
+          if (mode === 'multi' && state.swapUi.activeTokenId) {
+            const activeTokId = state.swapUi.activeTokenId;
+            const draftNow = ensureMultiDraft();
+            const tokObj = draftNow ? draftNow.tokens.find(t => t.id === activeTokId) : null;
+            if (tokObj) {
+              dropTokenOnCell(activeTokId, sid, day);
+              return;
+            } else {
+              state.swapUi.activeTokenId = null;
+            }
+          }
+
+          // Multi-person mode: clicking a staged-empty cell immediately returns its base shift from staging box
           if (mode === 'multi' && cell.dataset.swapStagedEmpty === '1') {
             returnStagedCellToOriginal(sid, day);
             return;
@@ -9803,6 +9887,90 @@
             }
           }
         });
+
+        // Right-click on any swapTable cell in diff mode -> quick split a/b/c overtime line or ctrl to give to another nurse!
+        swapTable.addEventListener('contextmenu', e => {
+          const cell = e.target.closest('.swap-grid-cell');
+          if (!cell || !state.swapBaseline || state.swapUi.viewMode !== 'diff') return;
+          const sid = cell.dataset.swapStaff;
+          const day = parseInt(cell.dataset.swapDay, 10);
+          const draftNow = state.swapUi.mode === 'multi' ? ensureMultiDraft() : null;
+          const effNow = computeEffectiveSwapData(state.swapBaseline, state.swapRecords);
+          const k = cellKey(sid, day);
+          const curS = draftNow ? (draftNow.schedule[k] || '') : (effNow.schedule[k] || '');
+          const curT = draftNow ? (draftNow.cellTags[k] || '') : (effNow.cellTags[k] || '');
+          const parsed = parseOvertimeShift(curS);
+          const ctrlObj = getCtrlTagObj();
+          const hasOt = !!parsed.line;
+          const hasTag = !!curT;
+          if (!hasOt && !hasTag) return;
+
+          e.preventDefault();
+          e.stopPropagation();
+          const menu = document.getElementById('swapTokenContextMenu');
+          if (!menu) return;
+          const nurse = state.staff.find(n => n.id === sid);
+          const tagObj = hasTag ? (state.customTags.find(t => t.id === curT) || ctrlObj) : null;
+
+          let mHtml = `
+            <div class="flex items-center justify-between border-b border-slate-200 pb-1.5 mb-2">
+              <span class="font-bold text-slate-800">${nurse ? nurse.name : ''} ${state.month}/${day}【${curS}】</span>
+              <button type="button" id="btnCloseSwapCellCtx" class="text-slate-400 hover:text-slate-700 font-bold px-1">✕</button>
+            </div>
+            <div class="space-y-1.5">`;
+          if (hasOt) {
+            mHtml += `
+              <button type="button" id="btnQuickSplitCellOt" class="w-full py-1.5 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold transition text-left">
+                ✂️ 拆出「⚡ +${parsed.line}」加班線丟給其他人
+              </button>`;
+          }
+          if (hasTag && tagObj) {
+            mHtml += `
+              <button type="button" id="btnQuickSplitCellTag" class="w-full py-1.5 px-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg font-bold transition text-left">
+                ✂️ 拆出「🏷️ ${tagObj.name}」丟給其他人
+              </button>`;
+          }
+          mHtml += `</div>`;
+          menu.innerHTML = mHtml;
+          menu.classList.remove('hidden');
+          const mRect = menu.getBoundingClientRect();
+          menu.style.left = Math.min(window.innerWidth - mRect.width - 10, Math.max(10, e.clientX + 6)) + 'px';
+          menu.style.top = Math.min(window.innerHeight - mRect.height - 10, Math.max(10, e.clientY + 6)) + 'px';
+
+          document.getElementById('btnCloseSwapCellCtx').onclick = closeSwapTokenContextMenu;
+          const qOt = document.getElementById('btnQuickSplitCellOt');
+          if (qOt) {
+            qOt.onclick = () => {
+              state.swapUi.mode = 'multi';
+              const dObj = ensureMultiDraft();
+              if (!dObj) return;
+              dObj.schedule[k] = parsed.base;
+              const newOtId = 'tok_' + Date.now() + '_' + Math.floor(Math.random() * 1000) + '_ot';
+              dObj.tokens.push({ id: newOtId, type: 'ot', line: parsed.line, originStaffId: sid, originDay: day });
+              state.swapUi.activeTokenId = newOtId;
+              closeSwapTokenContextMenu();
+              triggerSwapCellFlash([k]);
+              renderSwapTab();
+              showToast(`✂️ 已將「${curS}」拆出「⚡ +${parsed.line}」！直接點擊或拖拉給目標同仁，最後按「完成並登記換班單」`);
+            };
+          }
+          const qTag = document.getElementById('btnQuickSplitCellTag');
+          if (qTag && tagObj) {
+            qTag.onclick = () => {
+              state.swapUi.mode = 'multi';
+              const dObj = ensureMultiDraft();
+              if (!dObj) return;
+              delete dObj.cellTags[k];
+              const newTagId = 'tok_' + Date.now() + '_' + Math.floor(Math.random() * 1000) + '_tag';
+              dObj.tokens.push({ id: newTagId, type: 'tag', tagId: tagObj.id, name: tagObj.name, bg: tagObj.bg, text: tagObj.text, originStaffId: sid, originDay: day });
+              state.swapUi.activeTokenId = newTagId;
+              closeSwapTokenContextMenu();
+              triggerSwapCellFlash([k]);
+              renderSwapTab();
+              showToast(`✂️ 已拆出「🏷️ ${tagObj.name}」！直接點擊或拖拉給目標同仁，最後按「完成並登記換班單」`);
+            };
+          }
+        });
       }
 
       if (stagingZone) {
@@ -9842,23 +10010,47 @@
         }
       });
 
-      window.addEventListener('pointerup', () => {
+      window.addEventListener('pointerup', e => {
         if (!swapPtr.active) return;
         if (swapPtr.rafId) {
           cancelAnimationFrame(swapPtr.rafId);
           swapPtr.rafId = 0;
         }
+        if (e && typeof e.clientX === 'number' && typeof e.clientY === 'number') {
+          swapPtr.lastClientX = e.clientX;
+          swapPtr.lastClientY = e.clientY;
+        }
+
+        // Flush final hit-test at exact drop coordinates so fast drags NEVER miss the target cell!
+        if (swapPtr.started) {
+          processSwapPointerMove();
+        }
 
         const kind = swapPtr.kind;
         const started = swapPtr.started;
-        const hoverCell = swapPtr.hoverCellEl;
-        const hoverTok = swapPtr.hoverTokenEl;
+        let hoverCell = swapPtr.hoverCellEl;
+        let hoverTok = swapPtr.hoverTokenEl;
         const hoverStaging = swapPtr.hoverStaging;
         const hoverRange = swapPtr.hoverTargetRange;
         const srcRange = swapPtr.srcRange;
         const sid = swapPtr.staffId;
         const day = swapPtr.day;
         const tokenId = swapPtr.tokenId;
+        const dropX = swapPtr.lastClientX;
+        const dropY = swapPtr.lastClientY;
+
+        // Extra fallback for token-multi: if pointer landed right on a cell, resolve it directly
+        if (kind === 'token-multi' && started && !hoverTok && !hoverCell && typeof document.elementFromPoint === 'function') {
+          const dropEl = document.elementFromPoint(dropX, dropY);
+          if (dropEl) {
+            const c = dropEl.closest('.swap-grid-cell');
+            if (c) hoverCell = c;
+            else {
+              const tc = dropEl.closest('.swap-token-chip');
+              if (tc && tc.dataset.tokId !== tokenId) hoverTok = tc;
+            }
+          }
+        }
 
         swapPtr.active = false;
         swapPtr.started = false;
@@ -9877,7 +10069,17 @@
           }
         }
 
-        if (!started) return;
+        // Click without dragging on a staging token -> toggle click-to-assign selection!
+        if (!started) {
+          if (kind === 'token-multi' && tokenId) {
+            state.swapUi.activeTokenId = (state.swapUi.activeTokenId === tokenId) ? null : tokenId;
+            renderSwapStagingBox();
+            if (state.swapUi.activeTokenId) {
+              showToast(`👆 已選取「${swapPtr.shift || '暫存項目'}」，直接點擊目標同仁班格即可丟入（或直接拖拉）`);
+            }
+          }
+          return;
+        }
 
         if (kind === 'cell-direct' && hoverCell) {
           executeDirectDragSwap(sid, day, hoverCell.dataset.swapStaff, parseInt(hoverCell.dataset.swapDay, 10));
@@ -10086,6 +10288,25 @@
       });
     }
 
+    const SWAP_FONT_STEPS = [100, 115, 125, 140, 150, 175, 200];
+    const SWAP_FONT_STORAGE_KEY = 'anes_swap_font_scale_v1';
+
+    function applySwapFontScaleUI() {
+      const pct = Math.max(100, Math.min(200, Number(state.swapUi.fontScale) || 100));
+      state.swapUi.fontScale = pct;
+      const tbl = document.getElementById('swapTable');
+      if (tbl) tbl.style.setProperty('--swap-scale', (pct / 100).toFixed(2));
+      const sel = document.getElementById('swapFontScaleSelect');
+      if (sel) sel.value = String(pct);
+    }
+
+    function setSwapFontScale(pct) {
+      const clamped = Math.max(100, Math.min(200, Number(pct) || 100));
+      state.swapUi.fontScale = clamped;
+      try { localStorage.setItem(SWAP_FONT_STORAGE_KEY, String(clamped)); } catch (_) {}
+      applySwapFontScaleUI();
+    }
+
     function renderSwapTab() {
       updateSwapTabBadge();
       updateOfficialTabVisibility();
@@ -10143,6 +10364,7 @@
         baseBadgeEl.textContent = state.isArchived ? `🔒 已封存同步 (${lockTime})` : `🔄 即時同步原始班表`;
       }
       document.getElementById('chkSwapOnlyChanged').checked = !!state.swapUi.onlyChangedStaff;
+      applySwapFontScaleUI();
       syncEditZoomModeUI();
 
       // Sync 4-mode UI (direct / range / multi / edit)
@@ -11932,6 +12154,38 @@
         state.swapUi.onlyChangedStaff = e.target.checked;
         renderSwapGrid();
       };
+
+      // Swap Font Size Control (100% ~ 200%)
+      try {
+        const savedScale = parseInt(localStorage.getItem(SWAP_FONT_STORAGE_KEY) || '100', 10);
+        if (SWAP_FONT_STEPS.includes(savedScale)) state.swapUi.fontScale = savedScale;
+      } catch (_) {}
+      const swapFontSel = document.getElementById('swapFontScaleSelect');
+      const swapFontDec = document.getElementById('btnSwapFontDec');
+      const swapFontInc = document.getElementById('btnSwapFontInc');
+      if (swapFontSel) {
+        swapFontSel.onchange = e => {
+          setSwapFontScale(parseInt(e.target.value, 10));
+          showToast(`🔤 換班區字體已調整為 ${state.swapUi.fontScale}%`);
+        };
+      }
+      if (swapFontDec) {
+        swapFontDec.onclick = () => {
+          const idx = SWAP_FONT_STEPS.indexOf(state.swapUi.fontScale);
+          const nextIdx = Math.max(0, (idx === -1 ? 0 : idx) - 1);
+          setSwapFontScale(SWAP_FONT_STEPS[nextIdx]);
+          showToast(`🔤 換班區字體：${state.swapUi.fontScale}%`);
+        };
+      }
+      if (swapFontInc) {
+        swapFontInc.onclick = () => {
+          const idx = SWAP_FONT_STEPS.indexOf(state.swapUi.fontScale);
+          const nextIdx = Math.min(SWAP_FONT_STEPS.length - 1, (idx === -1 ? 0 : idx) + 1);
+          setSwapFontScale(SWAP_FONT_STEPS[nextIdx]);
+          showToast(`🔤 換班區字體：${state.swapUi.fontScale}%`);
+        };
+      }
+      applySwapFontScaleUI();
       document.getElementById('btnClearSwapLocate').onclick = () => {
         state.swapUi.locateSwapId = null;
         renderSwapGrid();
@@ -12227,10 +12481,17 @@
       document.getElementById('modalOverlay').onclick = e => {
         if (e.target.id === 'modalOverlay') closeModal();
       };
-      document.addEventListener('mouseup', () => {
+      const finalizePointerBrush = () => {
+        const needFlush = state.brushDirty;
         state.isMouseDown = false;
         state.isSelectingBox = false;
-      });
+        state.brushDirty = false;
+        if (needFlush && !isPreviewMode()) {
+          saveStateToStorage();
+        }
+      };
+      window.addEventListener('mouseup', finalizePointerBrush);
+      window.addEventListener('blur', finalizePointerBrush);
       document.addEventListener('click', e => {
         const pop = document.getElementById('shiftPopover');
         if (!pop.classList.contains('hidden') && !pop.contains(e.target) && !e.target.closest('.schedule-cell')) {
@@ -12878,7 +13139,8 @@ service cloud.firestore {
       monthLoadedKeys: new Set(),
       pendingPortalMode: null,
       isApplyingRemote: false,
-      pushTimer: null
+      pushTimer: null,
+      pushInFlight: 0
     };
 
     try {
@@ -13141,8 +13403,12 @@ service cloud.firestore {
           setBadge('☁️ 雲端已連線（待上傳設定）', 'bg-amber-50 text-amber-800 border-amber-300');
           return;
         }
+        if (snap.metadata && snap.metadata.hasPendingWrites) return;
         const data = snap.data();
         if (!data || !data.payload) return;
+        const isOwnSettingsEcho = !!(data.updatedBySession && data.updatedBySession === getSessionId());
+        if (isOwnSettingsEcho) return;
+        if (cloud.pushTimer || cloud.pushInFlight > 0) return;
         cloud.isApplyingRemote = true;
         try {
           const s = JSON.parse(data.payload);
@@ -13206,9 +13472,22 @@ service cloud.firestore {
           setBadge('☁️ 已即時同步', 'bg-emerald-50 text-emerald-700 border-emerald-300');
           return;
         }
+        if (snap.metadata && snap.metadata.hasPendingWrites) return;
         const data = snap.data();
         if (!data || !data.payload) return;
-        const isFromOtherSession = !!(data.updatedBySession && data.updatedBySession !== getSessionId());
+        const mySid = getSessionId();
+        const isOwnSessionEcho = !!(data.updatedBySession && mySid && data.updatedBySession === mySid);
+        // Never let our own delayed cloud write echo overwrite newer local brush/edit strokes!
+        if (isOwnSessionEcho && dbStore.schedules[mKey]) {
+          setBadge(cloud.role === 'passcode' ? '🔑 密碼模式已同步' : '☁️ 已即時同步', 'bg-emerald-50 text-emerald-700 border-emerald-300');
+          return;
+        }
+        if ((cloud.pushTimer || cloud.pushInFlight > 0 || state.isMouseDown) && !data.updatedBySession) return;
+        if (cloud.pushTimer || cloud.pushInFlight > 0 || state.isMouseDown) {
+          // Local edits are actively being pushed; do not clobber local unsaved grid cells
+          return;
+        }
+        const isFromOtherSession = !!(data.updatedBySession && data.updatedBySession !== mySid);
         const prevRecIds = new Set((state.swapRecords || []).map(r => r.id));
         cloud.isApplyingRemote = true;
         try {
@@ -13669,6 +13948,7 @@ service cloud.firestore {
       if (!cloud.monthLoadedKeys.has(mKey)) return;
       const actorName = getOperatorDisplayName();
       const actorSession = getSessionId();
+      cloud.pushInFlight++;
       try {
         if (isSchedRole && cloud.settingsLoaded) {
           await setDoc(doc(cloud.db, 'settings', 'global'), {
@@ -13704,6 +13984,8 @@ service cloud.firestore {
             showToast('⚠️ 雲端同步失敗：' + err.message);
           }
         }
+      } finally {
+        cloud.pushInFlight = Math.max(0, cloud.pushInFlight - 1);
       }
     }
 
