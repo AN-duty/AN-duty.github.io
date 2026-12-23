@@ -1745,7 +1745,7 @@
           <div class="flex flex-wrap items-center gap-2.5">
             <span class="px-2.5 py-1 rounded-xl bg-amber-500 text-white text-xs font-black tracking-wide shadow-xs">📅 目前換班月份</span>
             <span id="swapMonthBannerText" class="text-lg sm:text-2xl font-black text-slate-900 tracking-tight">2027 年 1 月</span>
-            <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-300 text-[11px] font-extrabold">⚠️ 請先確認月份再操作</span>
+            <span class="px-3 py-0.5 rounded-xl bg-rose-100 text-rose-700 border-2 border-rose-300 text-lg sm:text-2xl font-black tracking-tight">⚠️ 請先確認月份再操作</span>
           </div>
           <div class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-xl border-2 border-amber-300 shadow-2xs text-xs font-extrabold text-slate-800">
             <button type="button" id="btnSwapPrevMonth" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-900 border border-slate-300 transition">◀ 上月</button>
@@ -1781,7 +1781,7 @@
               <span id="swapLogBtnLabel">📜 顯示 Log</span>
               <span id="swapLogBtnCount" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold">0</span>
             </button>
-            <button type="button" id="btnRelockSwapBaseline" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl font-semibold transition" title="以目前原始班表重新覆蓋換班基準">
+            <button type="button" id="btnRelockSwapBaseline" class="hidden px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl font-semibold transition" title="僅限管理員 (admin) 操作：以目前原始班表重新覆蓋換班基準">
               🔄 重設基準
             </button>
             <div class="inline-flex items-center gap-1 bg-slate-100 px-2 py-1 rounded-xl border border-slate-300 text-xs font-bold text-slate-700" title="調整換班區班表字體大小 (100%～200%)">
@@ -1811,17 +1811,17 @@
         <!-- Drag-and-Drop Mode Switcher Bar (3 Modes) -->
         <div id="swapModeBar" class="bg-teal-50/80 rounded-2xl border-2 border-teal-200 shadow-sm px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex flex-wrap items-center gap-2">
-            <div class="inline-flex bg-white p-0.5 rounded-xl border border-teal-300 shadow-2xs">
-              <button type="button" id="btnSwapModeDirect" class="px-3 py-1 rounded-lg font-bold bg-teal-600 text-white transition">
+            <div class="inline-flex flex-wrap items-center gap-1 bg-white p-1 rounded-2xl border border-teal-300 shadow-2xs">
+              <button type="button" id="btnSwapModeDirect" class="px-4 py-1.5 rounded-xl text-sm sm:text-base font-extrabold bg-teal-600 text-white shadow-sm transition">
                 ✋ 單格拖拉交換
               </button>
-              <button type="button" id="btnSwapModeRange" class="px-3 py-1 rounded-lg font-semibold text-slate-600 hover:text-indigo-800 transition">
+              <button type="button" id="btnSwapModeRange" class="px-4 py-1.5 rounded-xl text-sm sm:text-base font-bold text-slate-700 hover:text-indigo-800 hover:bg-indigo-50 transition">
                 ↔️ 整段拖拉互換
               </button>
-              <button type="button" id="btnSwapModeMulti" class="px-3 py-1 rounded-lg font-semibold text-slate-600 hover:text-violet-800 transition">
+              <button type="button" id="btnSwapModeMulti" class="px-4 py-1.5 rounded-xl text-sm sm:text-base font-bold text-slate-700 hover:text-violet-800 hover:bg-violet-50 transition">
                 📦 多人互換（暫存小方框）
               </button>
-              <button type="button" id="btnSwapModeEdit" class="px-3 py-1 rounded-lg font-semibold text-slate-600 hover:text-amber-800 transition" title="點擊任一格直接新增或修改班別，並自動寫入換班帳本">
+              <button type="button" id="btnSwapModeEdit" class="px-4 py-1.5 rounded-xl text-sm sm:text-base font-bold text-slate-700 hover:text-amber-800 hover:bg-amber-50 transition" title="點擊任一格直接新增或修改班別，並自動寫入換班帳本">
                 ✏️ 單格編修／新增
               </button>
             </div>
@@ -7286,6 +7286,7 @@
           : 'px-3.5 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-600 hover:text-teal-700 whitespace-nowrap inline-flex items-center gap-1.5 transition';
       }
 
+      const wasSwapHidden = document.getElementById('tab-swap')?.classList.contains('hidden');
       document.querySelectorAll('.tab-panel').forEach(p => {
         p.classList.toggle('hidden', p.id !== 'tab-' + tab);
         p.classList.toggle('flex', p.id === 'tab-' + tab);
@@ -7295,6 +7296,12 @@
 
       if (tab === 'official') renderOfficialTab();
       if (tab === 'swap') {
+        if (wasSwapHidden) {
+          state.swapUi.viewMode = 'diff';
+          state.swapUi.mode = 'direct';
+          state.swapUi.rangeSel = null;
+          state.swapUi.activeTokenId = null;
+        }
         if (!state.isArchived) {
           syncOriginalToSwapZone({ updateOfficial: false });
         }
@@ -8356,6 +8363,10 @@
     }
 
     function lockSwapBaseline(confirmRelock = false) {
+      if (confirmRelock && typeof window.isCloudAdmin === 'function' && !window.isCloudAdmin()) {
+        showToast('🔒 「重設基準」僅限管理員 (admin) 操作');
+        return;
+      }
       const doLock = () => {
         state.isArchived = true;
         state.swapBaseline = {
@@ -8450,9 +8461,7 @@
       state.swapRecords.push(newRec);
       autoSyncOfficialFromSwap();
       state.swapUi.locateSwapId = null;
-      // Swap completed -> automatically clear checked staff focus & restore all staff rows
-      state.swapUi.checkedStaffIds = [];
-      state.swapUi.focusCheckedStaff = false;
+      // Keep checkedStaffIds & focusCheckedStaff intact after swapping; user manually clicks「顯示所有人員」to restore
       if (flashKeys.length > 0) triggerSwapCellFlash(flashKeys);
 
       // Immediate local save & instant cloud push for real-time swap collaboration
@@ -10377,18 +10386,18 @@
       const hintText = document.getElementById('swapModeHintText');
       if (btnDirect && btnRange && btnMulti && modeBar && hintText) {
         btnDirect.className = mode === 'direct'
-          ? 'px-3 py-1 rounded-lg font-bold bg-teal-600 text-white transition'
-          : 'px-3 py-1 rounded-lg font-semibold text-slate-600 hover:text-teal-800 transition';
+          ? 'px-4 py-1.5 rounded-xl text-sm sm:text-base font-extrabold bg-teal-600 text-white shadow-sm transition'
+          : 'px-4 py-1.5 rounded-xl text-sm sm:text-base font-bold text-slate-700 hover:text-teal-800 hover:bg-teal-50 transition';
         btnRange.className = mode === 'range'
-          ? 'px-3 py-1 rounded-lg font-bold bg-indigo-600 text-white transition'
-          : 'px-3 py-1 rounded-lg font-semibold text-slate-600 hover:text-indigo-800 transition';
+          ? 'px-4 py-1.5 rounded-xl text-sm sm:text-base font-extrabold bg-indigo-600 text-white shadow-sm transition'
+          : 'px-4 py-1.5 rounded-xl text-sm sm:text-base font-bold text-slate-700 hover:text-indigo-800 hover:bg-indigo-50 transition';
         btnMulti.className = mode === 'multi'
-          ? 'px-3 py-1 rounded-lg font-bold bg-violet-600 text-white transition'
-          : 'px-3 py-1 rounded-lg font-semibold text-slate-600 hover:text-violet-800 transition';
+          ? 'px-4 py-1.5 rounded-xl text-sm sm:text-base font-extrabold bg-violet-600 text-white shadow-sm transition'
+          : 'px-4 py-1.5 rounded-xl text-sm sm:text-base font-bold text-slate-700 hover:text-violet-800 hover:bg-violet-50 transition';
         if (btnEdit) {
           btnEdit.className = mode === 'edit'
-            ? 'px-3 py-1 rounded-lg font-bold bg-amber-500 text-white transition'
-            : 'px-3 py-1 rounded-lg font-semibold text-slate-600 hover:text-amber-800 transition';
+            ? 'px-4 py-1.5 rounded-xl text-sm sm:text-base font-extrabold bg-amber-500 text-white shadow-sm transition'
+            : 'px-4 py-1.5 rounded-xl text-sm sm:text-base font-bold text-slate-700 hover:text-amber-800 hover:bg-amber-50 transition';
         }
 
         if (mode === 'range') {
@@ -12734,6 +12743,10 @@
           if (typeof window.leaveSwapPresence === 'function') window.leaveSwapPresence();
           updatePortalHomeSummary();
         } else if (mode === 'swap') {
+          state.swapUi.viewMode = 'diff';
+          state.swapUi.mode = 'direct';
+          state.swapUi.rangeSel = null;
+          state.swapUi.activeTokenId = null;
           switchActiveTab('swap');
           showToast(`📅 已進入「${state.year} 年 ${state.month} 月」換班區，請確認月份後再操作`);
         } else if (mode === 'pleave') {
@@ -13316,6 +13329,10 @@ service cloud.firestore {
         const b = el(id);
         if (b) b.classList.toggle('hidden', readOnlyLock);
       });
+      // 「🔄 重設基準」is strictly limited to admin role only
+      const isAdminOnly = isGoogle && cloud.role === 'admin';
+      const relockBtn = el('btnRelockSwapBaseline');
+      if (relockBtn) relockBtn.classList.toggle('hidden', !isAdminOnly);
       if (isPasscode) {
         setBadge('🔑 密碼模式同步中', 'bg-sky-50 text-sky-800 border-sky-300');
       } else if (readOnlyLock && typeof window.showToast === 'function') {
@@ -14437,6 +14454,7 @@ service cloud.firestore {
           if (isSwapTabVisibleNow()) subscribeSwapPresence();
         }
       };
+      window.isCloudAdmin = () => isGoogleSignedIn() && cloud.role === 'admin';
       window.canEnterSchedulerMode = () => {
         if (!cloud.enabled) return { allowed: false, needLogin: true };
         if (!isGoogleSignedIn()) return { allowed: false, needLogin: true };
