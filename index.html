@@ -932,8 +932,29 @@
       font-weight: 800;
       text-shadow: 0 0 2px rgba(255, 255, 255, 0.92), 0 0 4px rgba(255, 255, 255, 0.78);
     }
+    /* Vertical Axis Today Column Ruler Frame (縱軸自動框選今日日期) */
+    .pleave-today-th-top {
+      background-color: #e11d48 !important;
+      color: #ffffff !important;
+      box-shadow: inset 2.5px 0 0 #9f1239, inset -2.5px 0 0 #9f1239, inset 0 2.5px 0 #9f1239 !important;
+    }
+    .pleave-today-th-sub {
+      background-color: #ffe4e6 !important;
+      color: #be123c !important;
+      font-weight: 800 !important;
+      box-shadow: inset 2.5px 0 0 #e11d48, inset -2.5px 0 0 #e11d48 !important;
+    }
     .pleave-today-col {
-      box-shadow: inset 1.5px 0 0 rgba(225, 29, 72, 0.5), inset -1.5px 0 0 rgba(225, 29, 72, 0.5);
+      box-shadow: inset 2.5px 0 0 #e11d48, inset -2.5px 0 0 #e11d48 !important;
+      background-image: linear-gradient(rgba(244, 63, 94, 0.09), rgba(244, 63, 94, 0.09));
+    }
+    .schedule-table tr.edit-row-active td.pleave-today-col {
+      box-shadow: inset 2.5px 0 0 #e11d48, inset -2.5px 0 0 #e11d48, inset 0 1.5px 0 #0284c7, inset 0 -1.5px 0 #0284c7 !important;
+      background-image: linear-gradient(rgba(244, 63, 94, 0.16), rgba(244, 63, 94, 0.16));
+    }
+    .pleave-today-col-bottom {
+      background-color: #ffe4e6 !important;
+      box-shadow: inset 2.5px 0 0 #e11d48, inset -2.5px 0 0 #e11d48, inset 0 -2.5px 0 #e11d48 !important;
     }
 
     /* Mode 3: Read-Only Preview Mode (預覽班表 - 僅限原始班表、正式班表、列印、最大化預覽與只顯示P休時數) */
@@ -967,10 +988,25 @@
     body.portal-preview #previewOnlyPLeaveWrap {
       display: inline-flex !important;
     }
+    body:not(.portal-preview) #previewPickFocusBar,
+    body:not(.portal-preview) .preview-staff-pick-chk,
+    body:not(.portal-preview) #floatingPreviewShowAllBtn {
+      display: none !important;
+    }
+    body.portal-preview tr.preview-row-picked td.sticky-col {
+      box-shadow: inset 4px 0 0 #0d9488 !important;
+    }
     body.portal-preview .schedule-cell,
+    body.portal-preview .official-grid-cell,
     body.portal-preview .day-header-btn,
     body.portal-preview #dayEventsBanner button {
       cursor: default !important;
+    }
+    @media print {
+      .preview-staff-pick-chk,
+      #previewPickFocusBar {
+        display: none !important;
+      }
     }
     body.portal-preview #swapDeadlineInput,
     body.portal-preview #sheetNotesInput,
@@ -1315,10 +1351,18 @@
         <button type="button" data-tab="colors" class="nav-tab-btn px-3.5 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
           🎨 配色排版設定
         </button>
-        <label id="previewOnlyPLeaveWrap" class="hidden ml-auto my-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 text-rose-800 text-xs font-extrabold cursor-pointer select-none shadow-2xs transition whitespace-nowrap" title="勾選後班表僅顯示同仁的 P 休時數（-0.5～-8）">
-          <input id="chkPreviewOnlyPLeave" type="checkbox" class="accent-rose-600 w-3.5 h-3.5 rounded" />
-          <span>⏱️ 只顯示P休時數</span>
-        </label>
+        <div class="ml-auto my-1 flex flex-wrap items-center gap-2 shrink-0">
+          <div id="previewPickFocusBar" class="hidden flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span id="previewPickStatusPill" class="px-2 py-0.5 rounded-lg bg-teal-100 text-teal-900 border border-teal-300 font-bold whitespace-nowrap"></span>
+            <button type="button" id="btnPreviewFocusPickedNow" class="hidden px-2 py-0.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-bold transition whitespace-nowrap">🔍 只顯示勾選者</button>
+            <button type="button" id="btnPreviewAddMorePick" class="hidden px-2 py-0.5 bg-white hover:bg-teal-50 text-teal-800 border border-teal-300 rounded-lg font-bold transition whitespace-nowrap">＋ 加選其他人</button>
+            <button type="button" id="btnPreviewShowAllStaff" class="px-2.5 py-0.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg font-extrabold shadow-2xs transition whitespace-nowrap">👥 顯示所有人員</button>
+          </div>
+          <label id="previewOnlyPLeaveWrap" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 text-rose-800 text-xs font-extrabold cursor-pointer select-none shadow-2xs transition whitespace-nowrap" title="勾選後班表僅顯示從 P休系統登入的 P休時數與請假別，並於右側顯示整月請假時數與請假次數">
+            <input id="chkPreviewOnlyPLeave" type="checkbox" class="accent-rose-600 w-3.5 h-3.5 rounded" />
+            <span>⏱️ 只顯示P休時數</span>
+          </label>
+        </div>
       </div>
     </nav>
   </header>
@@ -1752,6 +1796,9 @@
           </label>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btnPLeaveJumpToday" class="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold shadow-2xs transition" title="自動切回本月並定位今日日期縱軸">
+            📍 定位今日
+          </button>
           <span id="pLeaveSummaryPill" class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-800 border border-rose-200 font-bold">本月 P 休：0h ｜ 臨時請假：0 次</span>
           <button type="button" id="btnToggleExpandPLeave" class="px-2.5 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 rounded-xl font-semibold transition">
             🔍 放大編輯
@@ -2120,6 +2167,9 @@
     </button>
     <button type="button" id="floatingPreviewPrintBtn" class="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xl border border-emerald-300 text-xs font-bold transition">
       🖨️ 列印班表
+    </button>
+    <button type="button" id="floatingPreviewShowAllBtn" class="hidden inline-flex items-center gap-1 px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl shadow-xl border border-sky-300 text-xs font-bold transition">
+      👥 顯示所有人員
     </button>
     <button type="button" id="floatingToggleToolbarBtn" class="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl shadow-xl border border-slate-500 text-xs font-bold transition" title="收合或展開上方刷班工具列，獲得最大滿版編輯範圍">
       ⬆️ 收合工具列
@@ -2497,11 +2547,16 @@
       officialCellTags: null,
       officialDirty: false,
       officialUi: { showDiff: true, onlyPLeaveHours: false },
+      previewUi: {
+        checkedStaffIds: [],
+        focusCheckedStaff: false
+      },
       pLeaveRecords: {},        // `${staffId}_${day}` -> { hours: -0.5..-8 | 0, leaveType: '', note: '', updatedBy: '', updatedAt: 0 }
       pLeaveUi: {
         onlyRecorded: false,
         showRefShift: false,
-        searchText: ''
+        searchText: '',
+        _needScrollToday: false
       },
       swapBaseline: null,       // { lockedAt, schedule, preLeaveMarks, cellTags, cellColors }
       swapRecords: [],          // [{ id, seq, createdAt, type, note, changes: [{ staffId, day, fromShift, toShift }] }]
@@ -4425,6 +4480,72 @@
       updateDailyAlertIndicators();
     }
 
+    function getPreviewFilteredStaff() {
+      if (!isPreviewMode()) {
+        return { list: state.staff, pickedSet: new Set(), isFocused: false };
+      }
+      if (!state.previewUi) state.previewUi = { checkedStaffIds: [], focusCheckedStaff: false };
+      const validIds = new Set(state.staff.map(n => n.id));
+      state.previewUi.checkedStaffIds = (state.previewUi.checkedStaffIds || []).filter(id => validIds.has(id));
+      if (state.previewUi.checkedStaffIds.length === 0) state.previewUi.focusCheckedStaff = false;
+      const pickedSet = new Set(state.previewUi.checkedStaffIds);
+      const isFocused = !!state.previewUi.focusCheckedStaff && pickedSet.size > 0;
+      const list = isFocused ? state.staff.filter(n => pickedSet.has(n.id)) : state.staff;
+      return { list, pickedSet, isFocused };
+    }
+
+    function updatePreviewPickFocusUI() {
+      const bar = document.getElementById('previewPickFocusBar');
+      const pill = document.getElementById('previewPickStatusPill');
+      const btnFocus = document.getElementById('btnPreviewFocusPickedNow');
+      const btnAddMore = document.getElementById('btnPreviewAddMorePick');
+      const floatShowAll = document.getElementById('floatingPreviewShowAllBtn');
+      if (!bar || !pill) return;
+
+      if (!isPreviewMode() || !state.previewUi || (state.previewUi.checkedStaffIds || []).length === 0) {
+        bar.classList.add('hidden');
+        if (floatShowAll) floatShowAll.classList.add('hidden');
+        return;
+      }
+
+      const ids = state.previewUi.checkedStaffIds;
+      const isFocused = !!state.previewUi.focusCheckedStaff && ids.length > 0;
+      bar.classList.remove('hidden');
+      if (floatShowAll) floatShowAll.classList.remove('hidden');
+      const names = ids.map(id => {
+        const n = state.staff.find(x => x.id === id);
+        return n ? n.name : id;
+      });
+      if (isFocused) {
+        pill.textContent = `🎯 僅顯示已勾選 ${ids.length} 人（${names.join('、')}）`;
+        if (btnFocus) btnFocus.classList.add('hidden');
+        if (btnAddMore) btnAddMore.classList.remove('hidden');
+      } else {
+        pill.textContent = `☑️ 已勾選 ${ids.length} 人（${names.join('、')}）｜再勾選 1 人即自動隱藏其他人`;
+        if (btnFocus) btnFocus.classList.remove('hidden');
+        if (btnAddMore) btnAddMore.classList.add('hidden');
+      }
+    }
+
+    function handlePreviewPickCheckboxChange(sid, checked) {
+      if (!state.previewUi) state.previewUi = { checkedStaffIds: [], focusCheckedStaff: false };
+      const list = Array.isArray(state.previewUi.checkedStaffIds) ? [...state.previewUi.checkedStaffIds] : [];
+      if (checked) {
+        if (!list.includes(sid)) list.push(sid);
+        state.previewUi.checkedStaffIds = list;
+        if (list.length >= 2) {
+          state.previewUi.focusCheckedStaff = true;
+        }
+      } else {
+        state.previewUi.checkedStaffIds = list.filter(id => id !== sid);
+        if (state.previewUi.checkedStaffIds.length === 0) {
+          state.previewUi.focusCheckedStaff = false;
+        }
+      }
+      renderScheduleGrid();
+      renderOfficialTab();
+    }
+
     function renderScheduleGrid() {
       // Auto-sync original schedule edits into swap baseline when unarchived (skip in preview mode)
       if (!state.isArchived && !isPreviewMode()) {
@@ -4567,14 +4688,19 @@
 
       // Staff Rows
       const stripeColors = ['#14b8a6', '#0ea5e9', '#f59e0b', '#8b5cf6'];
+      const previewFilter = getPreviewFilteredStaff();
+      updatePreviewPickFocusUI();
+      const schedStaffList = previewFilter.list;
       if (state.staff.length === 0) {
         html += `<tr><td colspan="${days + 1 + extraRightCount}" class="p-8 text-center text-slate-500 text-xs bg-slate-50">
           尚未載入人員名單。若您剛完成部署，請先以 <strong>admin</strong> 登入 → 由「🗂️ 資料庫與版本回朔」匯入舊備份檔 (.json)，再至「☁️ 雲端連線 / 權限」點擊 <strong>「⬆️ 將目前本機全部資料上傳至雲端」</strong>；或至「👥 人員與累積設定」新增人員。
         </td></tr>`;
       }
-      state.staff.forEach((nurse, rIdx) => {
+      schedStaffList.forEach((nurse, rIdx) => {
+        const origIdx = state.staff.indexOf(nurse);
         const rowParity = rIdx % 2 === 0 ? 'staff-row-even' : 'staff-row-odd';
         const dividerCls = (rIdx + 1) % 5 === 0 ? 'group-divider-row' : '';
+        const isPickedPreview = previewFilter.pickedSet.has(nurse.id);
         const isAnn = state.annualLeaveStaffIds.includes(nurse.id);
         const nameStyle = getNurseNameCellStyle(nurse);
         let nameInlineStyle = '';
@@ -4593,14 +4719,18 @@
         const crossHints = buildCrossMonthHintBadges(nurse.id, carry, true);
         const showCrossWarn = crossHints.active;
         const crossWarnBadge = crossHints.html;
-        const stripeColor = stripeColors[Math.floor(rIdx / 5) % stripeColors.length];
+        const stripeColor = stripeColors[Math.floor((origIdx >= 0 ? origIdx : rIdx) / 5) % stripeColors.length];
+        const previewChkHtml = isPreviewMode()
+          ? `<input type="checkbox" data-preview-pick-staff="${nurse.id}" ${isPickedPreview ? 'checked' : ''} class="preview-staff-pick-chk no-print w-3.5 h-3.5 accent-teal-600 cursor-pointer shrink-0 rounded" title="打勾以只顯示勾選人員方便對照" />`
+          : '';
 
-        html += `<tr data-staff-row="${rIdx}" data-staff-id="${nurse.id}" class="${rowParity} ${dividerCls}">`;
+        html += `<tr data-staff-row="${rIdx}" data-staff-id="${nurse.id}" class="${rowParity} ${dividerCls} ${isPickedPreview ? 'preview-row-picked' : ''}">`;
         html += `<td data-nurse-hover="${nurse.id}" style="${nameInlineStyle}" class="sticky-col nurse-name-cell ${showCrossWarn ? 'nurse-cross-warn-cell' : ''} px-1.5 py-0.5 whitespace-nowrap cursor-help">
           <div class="flex items-center justify-between gap-1">
             <div class="flex items-center gap-1">
+              ${previewChkHtml}
               <span style="background-color:${stripeColor};" class="w-1 h-3.5 rounded-full inline-block shrink-0"></span>
-              <span class="text-[9px] opacity-55 font-mono w-3.5 text-right">${rIdx + 1}</span>
+              <span class="text-[9px] opacity-55 font-mono w-3.5 text-right">${(origIdx >= 0 ? origIdx : rIdx) + 1}</span>
               <span class="font-bold text-[11px]">${nurse.name}</span>
             </div>
             <div class="flex items-center gap-0.5">${crossWarnBadge}${fixedBadge}${annBadge}</div>
@@ -4806,6 +4936,9 @@
       const table = document.getElementById('scheduleTable');
       if (!table) return;
       if (isPreviewMode()) {
+        table.querySelectorAll('.preview-staff-pick-chk').forEach(chk => {
+          chk.onchange = () => handlePreviewPickCheckboxChange(chk.dataset.previewPickStaff, chk.checked);
+        });
         table.querySelectorAll('.nurse-name-cell').forEach(td => {
           const sid = td.dataset.nurseHover;
           td.addEventListener('mouseenter', e => {
@@ -4817,6 +4950,18 @@
             if (!tip.classList.contains('hidden')) positionNurseTooltip(e);
           });
           td.addEventListener('mouseleave', hideNurseTooltip);
+        });
+        // Crosshair ruler (尺規) in Preview Mode
+        table.onmouseleave = () => {
+          state.hoveredCell = null;
+          clearCrosshairHighlights();
+        };
+        table.querySelectorAll('.schedule-cell').forEach(td => {
+          const r = parseInt(td.dataset.r, 10);
+          const d = parseInt(td.dataset.day, 10);
+          td.addEventListener('mouseenter', () => {
+            applyCrosshairHighlight(r, d, td);
+          });
         });
         return;
       }
@@ -6519,6 +6664,24 @@
         .replace(/"/g, '&quot;');
     }
 
+    function clearOfficialCrosshairHighlights() {
+      const tbl = document.getElementById('officialScheduleTable');
+      if (!tbl) return;
+      tbl.querySelectorAll('.edit-row-active').forEach(el => el.classList.remove('edit-row-active'));
+      tbl.querySelectorAll('.edit-col-active').forEach(el => el.classList.remove('edit-col-active'));
+      tbl.querySelectorAll('.edit-cell-active').forEach(el => el.classList.remove('edit-cell-active'));
+    }
+
+    function applyOfficialCrosshairHighlight(rIdx, day, activeTd) {
+      clearOfficialCrosshairHighlights();
+      const tbl = document.getElementById('officialScheduleTable');
+      if (!tbl) return;
+      const tr = tbl.querySelector(`tr[data-official-row="${rIdx}"]`);
+      if (tr) tr.classList.add('edit-row-active');
+      tbl.querySelectorAll(`[data-col-day="${day}"]`).forEach(el => el.classList.add('edit-col-active'));
+      if (activeTd) activeTd.classList.add('edit-cell-active');
+    }
+
     function renderOfficialTab() {
       const tbl = document.getElementById('officialScheduleTable');
       if (!tbl) return;
@@ -6535,11 +6698,14 @@
       const showDiff = !!(state.officialUi && state.officialUi.showDiff);
       const onlyPLeave = !!(state.officialUi && state.officialUi.onlyPLeaveHours);
       const pRecords = state.pLeaveRecords || {};
-      const hasAnyPLeaveHours = Object.values(pRecords).some(r => r && Number(r.hours) < 0);
+
+      const previewFilter = getPreviewFilteredStaff();
+      updatePreviewPickFocusUI();
+      const staffToRender = previewFilter.list;
 
       document.getElementById('officialLeaveBadge').textContent = computeLeaveStructure();
       document.getElementById('officialSheetTitle').textContent = onlyPLeave
-        ? `${state.year}年${state.month}月 P休時數總覽（僅顯示P休時數）`
+        ? `${state.year}年${state.month}月 P休時數與請假總覽（僅顯示P休／請假）`
         : `${state.year}年${state.month}月 正式班表`;
       const chkDiff = document.getElementById('chkOfficialShowDiff');
       if (chkDiff) chkDiff.checked = showDiff;
@@ -6551,12 +6717,17 @@
 
       const savedEl = document.getElementById('officialSavedTimeBadge');
       if (onlyPLeave) {
-        let totHrs = 0, totCnt = 0;
+        let totHrs = 0, totPLeaveCnt = 0, totTempLvCnt = 0, totAllCnt = 0;
         Object.values(pRecords).forEach(r => {
-          if (r && Number(r.hours) < 0) { totHrs += Number(r.hours); totCnt++; }
+          if (!r) return;
+          const hrs = Number(r.hours) < 0 ? Number(r.hours) : 0;
+          const lv = r.leaveType ? String(r.leaveType).trim() : '';
+          if (hrs < 0) { totHrs += hrs; totPLeaveCnt++; }
+          if (lv) totTempLvCnt++;
+          if (hrs < 0 || lv) totAllCnt++;
         });
-        const totStr = totHrs ? `${Math.round(totHrs * 10) / 10}h` : '0h';
-        savedEl.textContent = `⏱️ 本月 P休合計：${totStr}（共 ${totCnt} 筆）`;
+        const totStr = totHrs < 0 ? `${Math.round(totHrs * 10) / 10}h` : '0h';
+        savedEl.textContent = `⏱️ 整月請假時數：${totStr} ｜ 請假次數：${totAllCnt} 次（P休 ${totPLeaveCnt}／假別 ${totTempLvCnt}）`;
       } else if (state.officialSavedAt) {
         const ts = new Date(state.officialSavedAt).toLocaleString('zh-TW', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
         savedEl.textContent = `✅ 正式版儲存時間：${ts}`;
@@ -6570,10 +6741,10 @@
       const offRedCfg = state.colors.offRed || { bg: '#FFFFFF', text: '#DC2626', noBg: true };
       const holCellBg = !holColor.noBg ? holColor.bg : '';
       const ctrlObj = getCtrlTagObj();
-      const showPLeaveRightCol = !onlyPLeave && hasAnyPLeaveHours;
+      // Right summary columns for 請假時數 & 請假次數 appear ONLY when「只顯示P休時數」is checked
       const extraRightCount = onlyPLeave
         ? 2
-        : (2 + (state.showHolidayWorkStat ? 1 : 0) + (state.showOvertimeStats ? 3 : 0) + (showPLeaveRightCol ? 1 : 0));
+        : (2 + (state.showHolidayWorkStat ? 1 : 0) + (state.showOvertimeStats ? 3 : 0));
 
       let html = '<thead><tr class="bg-slate-100 text-slate-800">';
       html += '<th rowspan="2" class="sticky-col bg-slate-100 px-2 py-0.5 text-left min-w-[134px] whitespace-nowrap">日期 / 姓名</th>';
@@ -6589,11 +6760,11 @@
           styleAttr = `style="${holColor.noBg ? '' : `background-color:${holColor.bg};`}color:${holColor.text};"`;
           thBgCls = holColor.noBg ? 'bg-slate-100' : '';
         }
-        html += `<th ${styleAttr} class="${thBgCls} px-0.5 py-0.5 text-center min-w-[32px] font-bold">${d}${dayEv ? '<span class="day-event-dot"></span>' : ''}</th>`;
+        html += `<th data-col-day="${d}" ${styleAttr} class="${thBgCls} px-0.5 py-0.5 text-center min-w-[32px] font-bold">${d}${dayEv ? '<span class="day-event-dot"></span>' : ''}</th>`;
       }
       if (onlyPLeave) {
-        html += '<th rowspan="2" class="bg-rose-100 text-rose-900 px-1.5 py-0.5 text-center font-bold min-w-[56px] whitespace-nowrap">P休合計</th>';
-        html += '<th rowspan="2" class="bg-slate-200 text-slate-800 px-1.5 py-0.5 text-center font-bold min-w-[44px] whitespace-nowrap">次數</th>';
+        html += '<th rowspan="2" class="bg-rose-100 text-rose-900 px-1.5 py-0.5 text-center font-bold min-w-[58px] whitespace-nowrap" title="整個月 P休請假時數總和">請假時數</th>';
+        html += '<th rowspan="2" class="bg-amber-100 text-amber-900 px-1.5 py-0.5 text-center font-bold min-w-[54px] whitespace-nowrap" title="整個月請假總次數（含 P休時數與臨時請假別）">請假次數</th>';
       } else {
         html += '<th rowspan="2" class="bg-slate-200 px-1.5 py-0.5 text-center font-bold min-w-[40px] whitespace-nowrap">實休</th>';
         if (state.showHolidayWorkStat) {
@@ -6603,9 +6774,6 @@
           html += '<th rowspan="2" class="col-extra-stat bg-amber-100 text-amber-900 px-1 py-0.5 text-center font-bold min-w-[34px] whitespace-nowrap">a線</th>';
           html += '<th rowspan="2" class="col-extra-stat bg-amber-100 text-amber-900 px-1 py-0.5 text-center font-bold min-w-[34px] whitespace-nowrap">b線</th>';
           html += '<th rowspan="2" class="col-extra-stat bg-amber-100 text-amber-900 px-1 py-0.5 text-center font-bold min-w-[34px] whitespace-nowrap">c/F</th>';
-        }
-        if (showPLeaveRightCol) {
-          html += '<th rowspan="2" class="col-extra-stat bg-rose-100 text-rose-900 px-1 py-0.5 text-center font-bold min-w-[46px] whitespace-nowrap">P休時數</th>';
         }
         html += '<th rowspan="2" class="bg-slate-200 px-1.5 py-0.5 text-center font-bold min-w-[58px] whitespace-nowrap">累積時數</th>';
       }
@@ -6623,20 +6791,22 @@
           styleAttr = `style="${holColor.noBg ? '' : `background-color:${holColor.bg};`}color:${holColor.text};"`;
           thBgCls = holColor.noBg ? 'bg-slate-50' : '';
         }
-        html += `<th ${styleAttr} class="${thBgCls} px-0.5 py-0.5 text-center text-[10px] font-semibold">${WEEKDAY_NAMES[dow]}</th>`;
+        html += `<th data-col-day="${d}" ${styleAttr} class="${thBgCls} px-0.5 py-0.5 text-center text-[10px] font-semibold">${WEEKDAY_NAMES[dow]}</th>`;
       }
       html += '</tr></thead><tbody>';
 
       const dailyPLeaveTotals = new Array(days + 1).fill(0);
+      const dailyTempLeaveTotals = new Array(days + 1).fill(0);
       let grandPLeaveHours = 0;
-      let grandPLeaveCount = 0;
+      let grandTotalLeaveCount = 0;
 
       if (state.staff.length === 0) {
         html += `<tr><td colspan="${days + 1 + extraRightCount}" class="p-8 text-center text-slate-500 text-xs bg-slate-50">目前雲端尚未有班表資料，請通知管理員登入並上傳班表。</td></tr>`;
       }
-      state.staff.forEach((nurse, rIdx) => {
+      staffToRender.forEach((nurse, rIdx) => {
         const rowParity = rIdx % 2 === 0 ? 'staff-row-even' : 'staff-row-odd';
         const dividerCls = (rIdx + 1) % 5 === 0 ? 'group-divider-row' : '';
+        const isPickedPreview = previewFilter.pickedSet.has(nurse.id);
         const nameStyle = getNurseNameCellStyle(nurse);
         let nameInlineStyle = '';
         if (nameStyle) {
@@ -6649,17 +6819,23 @@
         const annBadge = state.annualLeaveStaffIds.includes(nurse.id)
           ? '<span class="px-1 py-0.2 rounded bg-rose-100 text-rose-700 border border-rose-300 text-[9px] font-bold">特休月</span>'
           : '';
+        const previewChkHtml = isPreviewMode()
+          ? `<input type="checkbox" data-preview-pick-staff="${nurse.id}" ${isPickedPreview ? 'checked' : ''} class="preview-staff-pick-chk no-print w-3.5 h-3.5 accent-teal-600 cursor-pointer shrink-0 rounded" title="打勾以只顯示勾選人員方便對照" />`
+          : '';
 
-        html += `<tr class="${rowParity} ${dividerCls}">`;
-        html += `<td style="${nameInlineStyle}" class="sticky-col px-1.5 py-0.5 whitespace-nowrap">
+        html += `<tr data-official-row="${rIdx}" data-official-staff="${nurse.id}" class="${rowParity} ${dividerCls} ${isPickedPreview ? 'preview-row-picked' : ''}">`;
+        html += `<td data-nurse-hover="${nurse.id}" style="${nameInlineStyle}" class="sticky-col nurse-name-cell px-1.5 py-0.5 whitespace-nowrap">
           <div class="flex items-center justify-between gap-1">
-            <span class="font-bold text-[11px]">${nurse.name}</span>
+            <label class="inline-flex items-center gap-1.5 ${isPreviewMode() ? 'cursor-pointer' : ''} select-none">
+              ${previewChkHtml}
+              <span class="font-bold text-[11px]">${nurse.name}</span>
+            </label>
             <div class="flex items-center gap-0.5">${fixedBadge}${annBadge}</div>
           </div>
         </td>`;
 
         let offCnt = 0, holWorkCnt = 0, otACnt = 0, otBCnt = 0, otCCnt = 0;
-        let nursePLeaveHrs = 0, nursePLeaveCnt = 0;
+        let nursePLeaveHrs = 0, nursePLeaveHrsCnt = 0, nurseTempLvCnt = 0, nurseTotalLeaveCnt = 0;
 
         for (let d = 1; d <= days; d++) {
           const k = cellKey(nurse.id, d);
@@ -6675,24 +6851,45 @@
 
           if (pHours < 0) {
             nursePLeaveHrs += pHours;
-            nursePLeaveCnt++;
+            nursePLeaveHrsCnt++;
             dailyPLeaveTotals[d] += pHours;
             grandPLeaveHours += pHours;
-            grandPLeaveCount++;
+          }
+          if (pLeaveType) {
+            nurseTempLvCnt++;
+            dailyTempLeaveTotals[d]++;
+          }
+          if (pHours < 0 || pLeaveType) {
+            nurseTotalLeaveCnt++;
+            grandTotalLeaveCount++;
           }
 
           if (onlyPLeave) {
-            // 只顯示P休時數模式：僅呈現紅色 -X 時數，其餘留白
+            // 只顯示P休時數模式：同時呈現 P休時數（紅字 -X）與從 P休系統登入的臨時請假別（病／事假等），其餘留白
             const holBg = (isHol && holCellBg) ? `background-color:${holCellBg};` : '';
-            const pCellBg = pHours < 0 ? 'background-color:#FFF1F2;' : holBg;
-            const pHrsText = pHours < 0 ? formatPLeaveHoursVal(pHours) : '';
-            const tipParts = [];
-            if (pHours < 0) {
-              tipParts.push(`⏱️ P休：${pHrsText} 小時（原班：${s || '空'}）`);
-              if (pRec.note) tipParts.push(`備註：${pRec.note}`);
-              if (pRec.updatedBy) tipParts.push(`登錄者：${pRec.updatedBy}`);
+            let pCellBg = holBg;
+            let pInner = '';
+            let pExtraCls = 'normal-base-cell';
+            if (pLeaveType) {
+              pCellBg = 'background-color:#FEF3C7;';
+              pExtraCls = '';
+              pInner = pHours < 0
+                ? `<div class="leading-none py-0.5"><div class="text-[10px] pleave-red-text">${escapeHtmlText(pLeaveType)}</div><div class="text-[9.5px] pleave-red-text">${formatPLeaveHoursVal(pHours)}</div></div>`
+                : `<span class="pleave-red-text text-[11px]">${escapeHtmlText(pLeaveType)}</span>`;
+            } else if (pHours < 0) {
+              pCellBg = 'background-color:#FFF1F2;';
+              pExtraCls = '';
+              pInner = `<span class="pleave-red-text text-[11px]">${formatPLeaveHoursVal(pHours)}</span>`;
             }
-            html += `<td style="${pCellBg}" title="${escapeHtmlText(tipParts.join('\n'))}" class="relative text-center h-6 ${pHours < 0 ? 'pleave-red-text text-[11px]' : 'normal-base-cell'}">${pHrsText}</td>`;
+
+            const tipParts = [];
+            if (pHours < 0) tipParts.push(`⏱️ P休：${formatPLeaveHoursVal(pHours)} 小時（原班：${s || '空'}）`);
+            if (pLeaveType) tipParts.push(`📝 臨時請假：${pLeaveType}（原班：${s || '空'}）`);
+            if (pRec && pRec.note) tipParts.push(`備註：${pRec.note}`);
+            if (pRec && pRec.updatedBy) tipParts.push(`登錄者：${pRec.updatedBy}`);
+
+            html += `<td data-official-r="${rIdx}" data-official-day="${d}" data-col-day="${d}" style="${pCellBg}" title="${escapeHtmlText(tipParts.join('
+'))}" class="official-grid-cell relative text-center h-7 ${pExtraCls}">${pInner}</td>`;
             continue;
           }
 
@@ -6762,13 +6959,15 @@
           if (pRec && pRec.note) tipParts.push(`備註：${pRec.note}`);
           if (pRec && pRec.updatedBy) tipParts.push(`登錄者：${pRec.updatedBy}`);
 
-          html += `<td style="${inlineStyle}" title="${escapeHtmlText(tipParts.join('\n'))}" class="relative text-center h-7">${cellInnerHtml}${dotHtml}</td>`;
+          html += `<td data-official-r="${rIdx}" data-official-day="${d}" data-col-day="${d}" style="${inlineStyle}" title="${escapeHtmlText(tipParts.join('
+'))}" class="official-grid-cell relative text-center h-7">${cellInnerHtml}${dotHtml}</td>`;
         }
 
         const nurseHrsRound = Math.round(nursePLeaveHrs * 10) / 10;
         if (onlyPLeave) {
+          const cntTitle = nurseTotalLeaveCnt > 0 ? `P休時數 ${nursePLeaveHrsCnt} 次 ＋ 臨時請假 ${nurseTempLvCnt} 次` : '';
           html += `<td class="px-1 text-center font-extrabold ${nurseHrsRound < 0 ? 'text-rose-600 bg-rose-50' : 'text-slate-300 bg-slate-50/60'}">${nurseHrsRound < 0 ? `${nurseHrsRound}h` : '-'}</td>`;
-          html += `<td class="px-1 text-center font-bold ${nursePLeaveCnt > 0 ? 'text-slate-800 bg-slate-100' : 'text-slate-300 bg-slate-50/40'}">${nursePLeaveCnt || '-'}</td></tr>`;
+          html += `<td title="${cntTitle}" class="px-1 text-center font-extrabold ${nurseTotalLeaveCnt > 0 ? 'text-amber-900 bg-amber-50' : 'text-slate-300 bg-slate-50/40'}">${nurseTotalLeaveCnt > 0 ? `${nurseTotalLeaveCnt}次` : '-'}</td></tr>`;
         } else {
           html += `<td class="px-1 text-center font-bold bg-slate-50/70">${offCnt}</td>`;
           if (state.showHolidayWorkStat) {
@@ -6779,24 +6978,30 @@
             html += `<td class="col-extra-stat px-0.5 text-center font-bold ${otBCnt > 0 ? 'text-amber-800 bg-amber-50/50' : 'text-slate-300'}">${otBCnt || ''}</td>`;
             html += `<td class="col-extra-stat px-0.5 text-center font-bold ${otCCnt > 0 ? 'text-amber-800 bg-amber-50/50' : 'text-slate-300'}">${otCCnt || ''}</td>`;
           }
-          if (showPLeaveRightCol) {
-            html += `<td class="col-extra-stat px-1 text-center font-extrabold ${nurseHrsRound < 0 ? 'text-rose-600 bg-rose-50/70' : 'text-slate-300'}">${nurseHrsRound < 0 ? nurseHrsRound : ''}</td>`;
-          }
           html += `<td class="px-1 text-right font-mono bg-slate-50/60">${nurse.cumHours}</td></tr>`;
         }
       });
 
       if (onlyPLeave) {
         const grandRound = Math.round(grandPLeaveHours * 10) / 10;
-        html += '<tr class="border-t-2 border-rose-400 bg-rose-50 font-bold"><td class="sticky-col bg-rose-50 text-rose-900 px-2 py-1 whitespace-nowrap">每日 P休合計</td>';
+        html += '<tr class="border-t-2 border-rose-400 bg-rose-50 font-bold"><td class="sticky-col bg-rose-50 text-rose-900 px-2 py-1 whitespace-nowrap">每日請假合計</td>';
         for (let d = 1; d <= days; d++) {
           const v = Math.round(dailyPLeaveTotals[d] * 10) / 10;
-          html += `<td class="text-center py-1 ${v < 0 ? 'text-rose-600 font-extrabold' : 'text-slate-300'}">${v < 0 ? v : ''}</td>`;
+          const lvC = dailyTempLeaveTotals[d];
+          let dCellHtml = '';
+          if (v < 0 && lvC > 0) {
+            dCellHtml = `<div class="leading-none"><div class="text-rose-600 font-extrabold">${v}</div><div class="text-[8.5px] text-amber-800">假${lvC}</div></div>`;
+          } else if (v < 0) {
+            dCellHtml = `<span class="text-rose-600 font-extrabold">${v}</span>`;
+          } else if (lvC > 0) {
+            dCellHtml = `<span class="text-[9.5px] text-amber-800 font-extrabold">假${lvC}</span>`;
+          }
+          html += `<td data-col-day="${d}" class="text-center py-1">${dCellHtml}</td>`;
         }
         html += `<td class="text-center py-1 text-rose-700 font-extrabold bg-rose-100">${grandRound < 0 ? `${grandRound}h` : '0h'}</td>`;
-        html += `<td class="text-center py-1 text-slate-800 bg-slate-100">${grandPLeaveCount}</td></tr></tbody>`;
+        html += `<td class="text-center py-1 text-amber-900 font-extrabold bg-amber-100">${grandTotalLeaveCount}次</td></tr></tbody>`;
       } else {
-        // Bottom Day 8 Summary
+        // Bottom Day 8 Summary (computed across all staff)
         html += '<tr class="border-t-2 border-slate-500 bg-slate-100 font-bold"><td class="sticky-col bg-slate-100 px-2 py-1 whitespace-nowrap">白班8人數</td>';
         for (let d = 1; d <= days; d++) {
           let actual = 0;
@@ -6809,18 +7014,41 @@
           const effDow = isWeekendOrHoliday(d) ? (getDayOfWeek(state.year, state.month, d) === 6 ? 6 : 0) : getDayOfWeek(state.year, state.month, d);
           const req = state.demand['8'][effDow];
           const cls = actual < req ? 'bg-rose-100 text-rose-700' : (actual > req ? 'bg-sky-100 text-sky-800' : 'bg-emerald-50 text-emerald-700');
-          html += `<td class="text-center py-1 ${cls}">${actual}</td>`;
+          html += `<td data-col-day="${d}" class="text-center py-1 ${cls}">${actual}</td>`;
         }
         html += `<td colspan="${extraRightCount}" class="bg-slate-100"></td></tr>`;
 
         html += '<tr class="bg-slate-50 font-semibold text-slate-700"><td class="sticky-col bg-slate-100 px-2 py-1 whitespace-nowrap">需要人</td>';
         for (let d = 1; d <= days; d++) {
           const effDow = isWeekendOrHoliday(d) ? (getDayOfWeek(state.year, state.month, d) === 6 ? 6 : 0) : getDayOfWeek(state.year, state.month, d);
-          html += `<td class="text-center py-1">${state.demand['8'][effDow]}</td>`;
+          html += `<td data-col-day="${d}" class="text-center py-1">${state.demand['8'][effDow]}</td>`;
         }
         html += `<td colspan="${extraRightCount}" class="bg-slate-50"></td></tr></tbody>`;
       }
       tbl.innerHTML = html;
+
+      // Attach crosshair ruler (尺規), hover tooltips & preview checkboxes on Official Schedule Table
+      tbl.onmouseleave = () => clearOfficialCrosshairHighlights();
+      tbl.querySelectorAll('.official-grid-cell').forEach(td => {
+        const r = parseInt(td.dataset.officialR, 10);
+        const d = parseInt(td.dataset.officialDay, 10);
+        td.addEventListener('mouseenter', () => applyOfficialCrosshairHighlight(r, d, td));
+      });
+      tbl.querySelectorAll('.preview-staff-pick-chk').forEach(chk => {
+        chk.onchange = () => handlePreviewPickCheckboxChange(chk.dataset.previewPickStaff, chk.checked);
+      });
+      tbl.querySelectorAll('.nurse-name-cell').forEach(td => {
+        const sid = td.dataset.nurseHover;
+        td.addEventListener('mouseenter', e => {
+          const nurse = state.staff.find(n => n.id === sid);
+          if (nurse) showNurseTooltip(e, nurse);
+        });
+        td.addEventListener('mousemove', e => {
+          const tip = document.getElementById('nurseTooltip');
+          if (!tip.classList.contains('hidden')) positionNurseTooltip(e);
+        });
+        td.addEventListener('mouseleave', hideNurseTooltip);
+      });
 
       // Sync Code Legend & Notes into Official Tab
       const legWrap = document.getElementById('officialCodeLegendWrap');
@@ -7075,6 +7303,11 @@
         ? (state.officialSchedule || (refEff ? refEff.schedule : state.schedule) || {})
         : null;
 
+      const jumpBtn = document.getElementById('btnPLeaveJumpToday');
+      if (jumpBtn) {
+        jumpBtn.textContent = `📍 定位今日 (${nowDate.getMonth() + 1}/${nowDate.getDate()})`;
+      }
+
       let html = '<thead><tr class="bg-slate-100 text-slate-800">';
       html += '<th rowspan="2" class="sticky-col bg-slate-100 px-2 py-0.5 text-left min-w-[130px] whitespace-nowrap">日期 / 姓名</th>';
       for (let d = 1; d <= days; d++) {
@@ -7083,13 +7316,12 @@
         let styleAttr = '';
         let thCls = 'bg-slate-100';
         if (isToday) {
-          styleAttr = 'style="background-color:#E11D48;color:#FFFFFF;"';
-          thCls = '';
+          thCls = 'pleave-today-th-top';
         } else if (isHol) {
           styleAttr = `style="${holColor.noBg ? '' : `background-color:${holColor.bg};`}color:${holColor.text};"`;
           thCls = holColor.noBg ? 'bg-slate-100' : '';
         }
-        html += `<th data-col-day="${d}" ${styleAttr} class="${thCls} px-0.5 py-0.5 text-center min-w-[34px] font-bold">${d}${isToday ? '<span class="block text-[8px] leading-none">今日</span>' : ''}</th>`;
+        html += `<th data-col-day="${d}" ${isToday ? 'data-pleave-today-th="1"' : ''} ${styleAttr} class="${thCls} px-0.5 py-0.5 text-center min-w-[34px] font-bold">${d}${isToday ? '<span class="block text-[8px] leading-none font-black">▼今日</span>' : ''}</th>`;
       }
       html += '<th rowspan="2" class="bg-rose-100 text-rose-900 px-1.5 py-0.5 text-center font-bold min-w-[54px] whitespace-nowrap">P休合計</th>';
       html += '<th rowspan="2" class="bg-amber-100 text-amber-900 px-1.5 py-0.5 text-center font-bold min-w-[46px] whitespace-nowrap">臨時假</th>';
@@ -7101,8 +7333,7 @@
         let styleAttr = '';
         let thCls = 'bg-slate-50';
         if (isToday) {
-          styleAttr = 'style="background-color:#FFE4E6;color:#BE123C;"';
-          thCls = '';
+          thCls = 'pleave-today-th-sub';
         } else if (isHol) {
           styleAttr = `style="${holColor.noBg ? '' : `background-color:${holColor.bg};`}color:${holColor.text};"`;
           thCls = holColor.noBg ? 'bg-slate-50' : '';
@@ -7191,7 +7422,8 @@
       html += '<tr class="border-t-2 border-rose-400 bg-rose-50 font-bold"><td class="sticky-col bg-rose-50 text-rose-900 px-2 py-1 whitespace-nowrap">每日 P休合計</td>';
       for (let d = 1; d <= days; d++) {
         const v = Math.round(dailyHrs[d] * 10) / 10;
-        html += `<td class="text-center py-1 ${v < 0 ? 'text-rose-600 font-extrabold' : 'text-slate-300'}">${v < 0 ? v : ''}</td>`;
+        const isToday = d === todayDay;
+        html += `<td data-col-day="${d}" class="text-center py-1 ${isToday ? 'pleave-today-col-bottom' : ''} ${v < 0 ? 'text-rose-600 font-extrabold' : 'text-slate-300'}">${v < 0 ? v : ''}</td>`;
       }
       html += `<td class="text-center py-1 text-rose-700 font-extrabold bg-rose-100">${totHrsRound < 0 ? `${totHrsRound}h` : '0h'}</td>`;
       html += `<td class="text-center py-1 text-amber-800 bg-amber-100">${totLvSum}</td></tr>`;
@@ -7201,9 +7433,18 @@
       if (scrollWrap) {
         scrollWrap.scrollLeft = prevScrollLeft;
         scrollWrap.scrollTop = prevScrollTop;
+        if (todayDay > 0 && state.pLeaveUi && state.pLeaveUi._needScrollToday) {
+          state.pLeaveUi._needScrollToday = false;
+          requestAnimationFrame(() => {
+            const todayTh = table.querySelector('th[data-pleave-today-th="1"]');
+            if (todayTh) {
+              todayTh.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }
+          });
+        }
       }
 
-      // Bind cell click, right-click & crosshair hover
+      // Bind cell click, right-click & crosshair hover (keeping today's vertical column frame intact)
       table.querySelectorAll('.pleave-grid-cell').forEach(td => {
         const sid = td.dataset.plStaff;
         const d = parseInt(td.dataset.plDay, 10);
@@ -7220,14 +7461,19 @@
         td.onmouseenter = () => {
           table.querySelectorAll('.edit-row-active').forEach(el => el.classList.remove('edit-row-active'));
           table.querySelectorAll('.edit-col-active').forEach(el => el.classList.remove('edit-col-active'));
+          table.querySelectorAll('.edit-cell-active').forEach(el => el.classList.remove('edit-cell-active'));
           const tr = table.querySelector(`tr[data-pleave-row="${sid}"]`);
           if (tr) tr.classList.add('edit-row-active');
-          table.querySelectorAll(`[data-col-day="${d}"]`).forEach(el => el.classList.add('edit-col-active'));
+          if (d !== todayDay) {
+            table.querySelectorAll(`[data-col-day="${d}"]`).forEach(el => el.classList.add('edit-col-active'));
+          }
+          td.classList.add('edit-cell-active');
         };
       });
       table.onmouseleave = () => {
         table.querySelectorAll('.edit-row-active').forEach(el => el.classList.remove('edit-row-active'));
         table.querySelectorAll('.edit-col-active').forEach(el => el.classList.remove('edit-col-active'));
+        table.querySelectorAll('.edit-cell-active').forEach(el => el.classList.remove('edit-cell-active'));
       };
     }
 
@@ -10541,8 +10787,8 @@
     // =========================================================================
     // SECTION 11: MONTH SWITCHING, INITIALIZATION & GLOBAL EVENTS
     // =========================================================================
-    async function switchMonth(newYear, newMonth) {
-      if (!isPreviewMode()) {
+    async function switchMonth(newYear, newMonth, { skipSavePrev = false } = {}) {
+      if (!isPreviewMode() && !skipSavePrev) {
         saveStateToStorage();
       }
       state._suppressCloudPush = true;
@@ -10608,8 +10854,11 @@
     function initSelectors() {
       const ySel = document.getElementById('yearSelect');
       const mSel = document.getElementById('monthSelect');
+      const nowY = new Date().getFullYear();
+      const minY = Math.min(2026, nowY);
+      const maxY = Math.max(2032, nowY + 2);
       ySel.innerHTML = '';
-      for (let y = 2026; y <= 2032; y++) {
+      for (let y = minY; y <= maxY; y++) {
         ySel.innerHTML += `<option value="${y}">${y}</option>`;
       }
       mSel.innerHTML = '';
@@ -11281,7 +11530,10 @@
       const swapChip = document.getElementById('portalSwapMonthChip');
       if (swapChip) swapChip.textContent = `📅 ${state.year}年${state.month}月`;
       const pLeaveChip = document.getElementById('portalPLeaveMonthChip');
-      if (pLeaveChip) pLeaveChip.textContent = `📅 ${state.year}年${state.month}月`;
+      if (pLeaveChip) {
+        const _now = new Date();
+        pLeaveChip.textContent = `📅 ${_now.getFullYear()}年${_now.getMonth() + 1}月 (當月)`;
+      }
       const bannerTxt = document.getElementById('swapMonthBannerText');
       if (bannerTxt) bannerTxt.textContent = `${state.year} 年 ${state.month} 月`;
       const pLeaveBannerTxt = document.getElementById('pLeaveMonthBannerText');
@@ -11379,6 +11631,10 @@
       state._suppressCloudPush = true;
       try {
         if (mode === 'home') {
+          if (state.previewUi) {
+            state.previewUi.checkedStaffIds = [];
+            state.previewUi.focusCheckedStaff = false;
+          }
           const box = document.getElementById('swapStagingFloatBox');
           if (box) box.classList.add('hidden');
           closeSwapTokenContextMenu();
@@ -11388,8 +11644,21 @@
           switchActiveTab('swap');
           showToast(`📅 已進入「${state.year} 年 ${state.month} 月」換班區，請確認月份後再操作`);
         } else if (mode === 'pleave') {
-          switchActiveTab('pleave');
-          showToast(`⏱️ 已進入「${state.year} 年 ${state.month} 月」P休請假登入`);
+          const _now = new Date();
+          const curY = _now.getFullYear();
+          const curM = _now.getMonth() + 1;
+          state.pLeaveUi._needScrollToday = true;
+          if (state.year !== curY || state.month !== curM) {
+            switchActiveTab('pleave');
+            switchMonth(curY, curM, { skipSavePrev: true }).then(() => {
+              state.pLeaveUi._needScrollToday = true;
+              renderPLeaveTab();
+              showToast(`📅 已自動切換為當月份「${curY} 年 ${curM} 月」P休請假登入（今日 ${curM}/${_now.getDate()} 已自動框選）`);
+            });
+          } else {
+            switchActiveTab('pleave');
+            showToast(`⏱️ 已進入當月份「${curY} 年 ${curM} 月」P休請假登入（今日 ${curM}/${_now.getDate()} 已自動框選）`);
+          }
         } else if (mode === 'preview') {
           updateOfficialTabVisibility();
           // Default preview to Official Schedule if archived/saved, otherwise Original Schedule
@@ -11485,6 +11754,54 @@
           syncEditZoomModeUI();
         };
       }
+      const plJumpToday = document.getElementById('btnPLeaveJumpToday');
+      if (plJumpToday) {
+        plJumpToday.onclick = async () => {
+          const _now = new Date();
+          const curY = _now.getFullYear();
+          const curM = _now.getMonth() + 1;
+          state.pLeaveUi._needScrollToday = true;
+          if (state.year !== curY || state.month !== curM) {
+            await switchMonth(curY, curM);
+            state.pLeaveUi._needScrollToday = true;
+          }
+          renderPLeaveTab();
+          showToast(`📍 已定位今日：${curY}年${curM}月${_now.getDate()}日`);
+        };
+      }
+
+      // Preview Mode Staff Pick Focus / Show All Buttons
+      const btnPrevFocus = document.getElementById('btnPreviewFocusPickedNow');
+      if (btnPrevFocus) {
+        btnPrevFocus.onclick = () => {
+          if (state.previewUi && (state.previewUi.checkedStaffIds || []).length > 0) {
+            state.previewUi.focusCheckedStaff = true;
+            renderScheduleGrid();
+            renderOfficialTab();
+          }
+        };
+      }
+      const btnPrevAddMore = document.getElementById('btnPreviewAddMorePick');
+      if (btnPrevAddMore) {
+        btnPrevAddMore.onclick = () => {
+          if (state.previewUi) state.previewUi.focusCheckedStaff = false;
+          renderScheduleGrid();
+          renderOfficialTab();
+          showToast('已暫時展開全部人員，可繼續勾選欲對照的同仁');
+        };
+      }
+      const clearPreviewPick = () => {
+        if (state.previewUi) {
+          state.previewUi.checkedStaffIds = [];
+          state.previewUi.focusCheckedStaff = false;
+        }
+        renderScheduleGrid();
+        renderOfficialTab();
+      };
+      const btnPrevShowAll = document.getElementById('btnPreviewShowAllStaff');
+      if (btnPrevShowAll) btnPrevShowAll.onclick = clearPreviewPick;
+      const btnFloatPrevShowAll = document.getElementById('floatingPreviewShowAllBtn');
+      if (btnFloatPrevShowAll) btnFloatPrevShowAll.onclick = clearPreviewPick;
       const btnSwapBack = document.getElementById('btnSwapBackToPortal');
       if (btnSwapBack) btnSwapBack.onclick = () => enterPortalMode('home');
       const btnFocusNow = document.getElementById('btnSwapFocusPickedNow');
