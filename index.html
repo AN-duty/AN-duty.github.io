@@ -6888,8 +6888,7 @@
             if (pRec && pRec.note) tipParts.push(`備註：${pRec.note}`);
             if (pRec && pRec.updatedBy) tipParts.push(`登錄者：${pRec.updatedBy}`);
 
-            html += `<td data-official-r="${rIdx}" data-official-day="${d}" data-col-day="${d}" style="${pCellBg}" title="${escapeHtmlText(tipParts.join('
-'))}" class="official-grid-cell relative text-center h-7 ${pExtraCls}">${pInner}</td>`;
+            html += `<td data-official-r="${rIdx}" data-official-day="${d}" data-col-day="${d}" style="${pCellBg}" title="${escapeHtmlText(tipParts.join('\n'))}" class="official-grid-cell relative text-center h-7 ${pExtraCls}">${pInner}</td>`;
             continue;
           }
 
@@ -6959,8 +6958,7 @@
           if (pRec && pRec.note) tipParts.push(`備註：${pRec.note}`);
           if (pRec && pRec.updatedBy) tipParts.push(`登錄者：${pRec.updatedBy}`);
 
-          html += `<td data-official-r="${rIdx}" data-official-day="${d}" data-col-day="${d}" style="${inlineStyle}" title="${escapeHtmlText(tipParts.join('
-'))}" class="official-grid-cell relative text-center h-7">${cellInnerHtml}${dotHtml}</td>`;
+          html += `<td data-official-r="${rIdx}" data-official-day="${d}" data-col-day="${d}" style="${inlineStyle}" title="${escapeHtmlText(tipParts.join('\n'))}" class="official-grid-cell relative text-center h-7">${cellInnerHtml}${dotHtml}</td>`;
         }
 
         const nurseHrsRound = Math.round(nursePLeaveHrs * 10) / 10;
