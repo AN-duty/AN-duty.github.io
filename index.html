@@ -1101,8 +1101,201 @@
     }
 
     /* Mode 4: Standalone P-Leave & Temp Leave Entry Module (P休請假登入) */
-    body.portal-pleave > header {
+    body.portal-pleave > header,
+    body.portal-whereami > header {
       display: none !important;
+    }
+    body.portal-whereami main {
+      padding: 8px 10px !important;
+      gap: 8px !important;
+    }
+    body:not(.portal-whereami) #btnWhereAmIBackToPortal {
+      display: none !important;
+    }
+
+    /* =========================================================
+       VIRTUAL WHITEBOARD ("我在哪裡") STYLES (Hospital Magnetic Board)
+       ========================================================= */
+    .wb-outer-frame {
+      background: linear-gradient(145deg, #cbd5e1 0%, #94a3b8 50%, #64748b 100%);
+      padding: 8px;
+      border-radius: 14px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255,255,255,0.65);
+    }
+    .wb-surface {
+      background: linear-gradient(180deg, #fafbf9 0%, #f1f3f0 100%);
+      border-radius: 6px;
+      border: 1.5px solid #475569;
+      position: relative;
+      overflow: hidden;
+      font-family: 'DFKai-SB', 'BiauKai', '標楷體', 'Kaiti TC', 'Noto Sans TC', serif;
+    }
+    .wb-left-tape {
+      border-left: 10px solid #18181b;
+    }
+    .wb-date-marker {
+      font-family: 'Segoe Print', 'Comic Sans MS', 'Bradley Hand', 'Noto Sans TC', cursive, sans-serif;
+      color: #1d4ed8;
+      letter-spacing: 0.04em;
+      text-shadow: 0 1px 0 rgba(255,255,255,0.8);
+    }
+    .wb-tape-h {
+      height: 7px;
+      background-color: #18181b;
+      width: 100%;
+    }
+    .wb-tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 30px;
+      padding: 2px 7px;
+      border: 1.5px solid #334155;
+      border-radius: 3px;
+      font-weight: 800;
+      font-size: 15px;
+      line-height: 1.1;
+      box-shadow: 1px 1px 2px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255,255,255,0.45);
+      user-select: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .wb-tag-cream {
+      background: linear-gradient(180deg, #f6ecc4 0%, #eadba4 100%);
+      color: #111827;
+    }
+    .wb-tag-pink {
+      background: linear-gradient(180deg, #e7a9a8 0%, #d48988 100%);
+      color: #111827;
+    }
+    .wb-tag-gold {
+      background: linear-gradient(180deg, #f3bd49 0%, #df9d23 100%);
+      color: #111827;
+    }
+    .wb-tag-grey {
+      background: linear-gradient(180deg, #b8c2cc 0%, #98a4b0 100%);
+      color: #111827;
+    }
+    .wb-magnet {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 78px;
+      min-height: 30px;
+      padding: 2px 11px 2px 9px;
+      background: linear-gradient(180deg, #d7ecfc 0%, #b5d7f2 100%);
+      color: #0f172a;
+      border: 1.5px solid #5b84a6;
+      border-radius: 3px;
+      font-weight: 700;
+      font-size: 16.5px;
+      line-height: 1.15;
+      letter-spacing: 0.08em;
+      box-shadow: 1px 2px 3px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255,255,255,0.65);
+      white-space: nowrap;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .wb-magnet::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 5px;
+      height: 5px;
+      border-radius: 9999px;
+      background-color: #dc2626;
+      opacity: 0.85;
+    }
+    .wb-magnet:hover {
+      transform: translateY(-1px);
+      box-shadow: 2px 4px 8px rgba(15, 23, 42, 0.25);
+    }
+    .wb-magnet-empty {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 78px;
+      min-height: 30px;
+      padding: 2px 8px;
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 3px;
+      color: #94a3b8;
+      font-size: 12px;
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+    }
+    .wb-ot-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, #e08d58 0%, #c26733 100%);
+      color: #1c1917;
+      border: 1.5px solid #7c2d12;
+      font-family: 'Times New Roman', serif;
+      font-weight: 900;
+      font-size: 12px;
+      box-shadow: 1px 1px 2px rgba(0,0,0,0.28);
+      flex-shrink: 0;
+    }
+    .wb-pleave-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0 4px;
+      border-radius: 4px;
+      background: #fee2e2;
+      color: #dc2626;
+      border: 1px solid #fca5a5;
+      font-family: 'Inter', sans-serif;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+    @keyframes wbMatchPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 3px #f59e0b, 0 0 0 6px rgba(245, 158, 11, 0.4);
+        transform: scale(1.06);
+      }
+      50% {
+        box-shadow: 0 0 0 4px #ea580c, 0 0 0 11px rgba(234, 88, 12, 0.22);
+        transform: scale(1.1);
+      }
+    }
+    .wb-magnet-highlight {
+      background: linear-gradient(180deg, #fef08a 0%, #fde047 100%) !important;
+      border-color: #d97706 !important;
+      color: #7c2d12 !important;
+      animation: wbMatchPulse 1.15s ease-in-out infinite;
+      z-index: 10;
+    }
+    .wb-free-label {
+      color: #b91c1c;
+      font-family: 'Segoe Print', 'Comic Sans MS', cursive, sans-serif;
+      font-weight: 900;
+      font-size: 12px;
+      line-height: 0.95;
+      letter-spacing: 0.04em;
+      transform: rotate(-12deg);
+      user-select: none;
+    }
+    @media print {
+      body.print-whereami-board .tab-panel {
+        display: none !important;
+      }
+      body.print-whereami-board #tab-whereami {
+        display: flex !important;
+      }
+      body.print-whereami-board #whereAmIToolbar,
+      body.print-whereami-board #whereAmIMatchBanner,
+      body.print-whereami-board #whereAmILockedCard {
+        display: none !important;
+      }
+      body.print-whereami-board .wb-outer-frame {
+        box-shadow: none !important;
+        margin: 0 auto !important;
+      }
     }
     body.portal-pleave main {
       padding: 6px 10px !important;
@@ -1175,7 +1368,7 @@
     body.portal-preview #codeLegendHeaderBar,
     body.portal-preview #ctrlWarningBanner,
     body.portal-preview .cross-warn-badge,
-    body.portal-preview #officialPrintSheetRoot .no-print {
+    body.portal-preview #officialPrintSheetRoot .no-print:not(.preview-staff-pick-chk) {
       display: none !important;
     }
     body.portal-preview #navTabOfficial {
@@ -1523,9 +1716,9 @@
       </div>
     </div>
 
-    <!-- Clean 4-Card Image + Title Portal Grid -->
-    <div id="portalCardsOuter" class="flex-1 max-w-6xl w-full mx-auto px-4 py-10 sm:py-14 flex items-center justify-center">
-      <div id="portalCardsGrid" class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+    <!-- Clean 5-Card Image + Title Portal Grid -->
+    <div id="portalCardsOuter" class="flex-1 max-w-7xl w-full mx-auto px-4 py-10 sm:py-14 flex items-center justify-center">
+      <div id="portalCardsGrid" class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-5">
 
         <!-- Card 1: 換班區塊 (Prominent pulsing border + clear month badge) -->
         <button type="button" id="btnPortalEnterSwap"
@@ -1695,6 +1888,51 @@
           </div>
         </button>
 
+        <!-- Card 5: 我在哪裡 (虛擬白板每日房間分配) -->
+        <button type="button" id="btnPortalEnterWhereAmI"
+          class="portal-img-card group bg-white rounded-3xl border-2 border-indigo-200 hover:border-indigo-500 p-7 sm:p-8 flex flex-col items-center justify-center gap-5 cursor-pointer shadow-sm transition-all hover:-translate-y-1.5 hover:shadow-xl focus:outline-none">
+          <div class="w-full h-6 flex items-center justify-start">
+            <span id="portalWhereAmIDateChip" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-extrabold">📍 今日白板</span>
+          </div>
+          <!-- Vector Illustration: Virtual Whiteboard & Room Pin -->
+          <div class="portal-card-svg w-36 h-32 flex items-center justify-center">
+            <svg viewBox="0 0 180 150" class="w-full h-full drop-shadow-sm" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="wbCardGrad" x1="0" y1="0" x2="180" y2="150" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#E0E7FF"/>
+                  <stop offset="100%" stop-color="#DBEAFE"/>
+                </linearGradient>
+              </defs>
+              <rect x="8" y="8" width="164" height="134" rx="28" fill="url(#wbCardGrad)"/>
+              <!-- Whiteboard Frame -->
+              <rect x="26" y="22" width="102" height="106" rx="10" fill="#F8FAFC" stroke="#475569" stroke-width="4"/>
+              <line x1="28" y1="44" x2="126" y2="44" stroke="#1E293B" stroke-width="3.5"/>
+              <line x1="28" y1="100" x2="126" y2="100" stroke="#1E293B" stroke-width="3.5"/>
+              <!-- Room Magnets -->
+              <rect x="35" y="29" width="18" height="10" rx="2" fill="#F3E5AB" stroke="#475569" stroke-width="1.2"/>
+              <rect x="57" y="29" width="32" height="10" rx="2" fill="#BAE6FD" stroke="#0284C7" stroke-width="1.2"/>
+              <rect x="35" y="51" width="18" height="10" rx="2" fill="#F3E5AB" stroke="#475569" stroke-width="1.2"/>
+              <rect x="57" y="51" width="32" height="10" rx="2" fill="#BAE6FD" stroke="#0284C7" stroke-width="1.2"/>
+              <rect x="94" y="51" width="24" height="10" rx="2" fill="#FBBF24" stroke="#92400E" stroke-width="1.2"/>
+              <rect x="35" y="66" width="18" height="10" rx="2" fill="#F3E5AB" stroke="#475569" stroke-width="1.2"/>
+              <rect x="57" y="66" width="32" height="10" rx="2" fill="#FEF08A" stroke="#D97706" stroke-width="1.5"/>
+              <rect x="35" y="81" width="18" height="10" rx="2" fill="#F3E5AB" stroke="#475569" stroke-width="1.2"/>
+              <rect x="57" y="81" width="32" height="10" rx="2" fill="#BAE6FD" stroke="#0284C7" stroke-width="1.2"/>
+              <rect x="35" y="107" width="22" height="11" rx="2" fill="#CBD5E1" stroke="#475569" stroke-width="1.2"/>
+              <rect x="62" y="107" width="32" height="11" rx="2" fill="#BAE6FD" stroke="#0284C7" stroke-width="1.2"/>
+              <!-- Location Pin -->
+              <path d="M136 52 C121 52 110 63 110 77 C110 95 136 122 136 122 C136 122 162 95 162 77 C162 63 151 52 136 52 Z" fill="#4F46E5" stroke="#FFFFFF" stroke-width="4"/>
+              <circle cx="136" cy="77" r="9" fill="#FFFFFF"/>
+            </svg>
+          </div>
+          <div class="w-full pt-1 text-center space-y-2">
+            <div class="text-2xl font-black tracking-tight text-slate-900">我在哪裡</div>
+            <div class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-sky-600 group-hover:from-indigo-700 group-hover:to-sky-700 text-white text-sm font-extrabold shadow-sm transition">
+              查看房間白板 →
+            </div>
+          </div>
+        </button>
+
       </div>
     </div>
   </div>
@@ -1746,6 +1984,9 @@
             <span>✅ 正式班表</span>
             <span id="officialUnsavedDot" class="hidden w-2 h-2 rounded-full bg-amber-500 inline-block" title="換班系統尚有未儲存至正式班表的異動"></span>
           </button>
+          <button type="button" id="navTabWhereAmI" data-tab="whereami" class="nav-tab-btn px-3 py-1.5 text-xs font-bold border-b-2 border-transparent text-indigo-700 hover:text-indigo-900 whitespace-nowrap inline-flex items-center gap-1" title="以正式班表自動排定每日房間位置虛擬白板">
+            <span>📍 我在哪裡</span>
+          </button>
           <button type="button" data-tab="swap" class="nav-tab-btn px-3 py-1.5 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap flex items-center gap-1">
             <span>🔄 換班系統</span>
             <span id="swapTabCountBadge" class="hidden px-1.5 py-0.2 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold">0</span>
@@ -1767,7 +2008,6 @@
         <div class="flex flex-wrap items-center gap-1.5 shrink-0">
           <!-- Preview-mode controls -->
           <div id="previewPickFocusBar" class="hidden flex flex-wrap items-center gap-1.5 text-[11px]">
-            <button type="button" id="btnPreviewOpenStaffPicker" class="px-2.5 py-1 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-bold shadow-2xs transition whitespace-nowrap">👥 選人員預覽</button>
             <span id="previewPickStatusPill" class="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-900 border border-teal-300 font-bold whitespace-nowrap">☑️ 勾選左側人名可單獨預覽</span>
             <button type="button" id="btnPreviewFocusPickedNow" class="hidden px-2.5 py-0.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-bold shadow-2xs transition whitespace-nowrap">🔍 只顯示勾選者</button>
             <button type="button" id="btnPreviewAddMorePick" class="hidden px-2 py-0.5 bg-white hover:bg-teal-50 text-teal-800 border border-teal-300 rounded-lg font-bold transition whitespace-nowrap">＋ 加選其他人</button>
@@ -2711,6 +2951,58 @@
       </div>
     </section>
 
+    <!-- TAB 6: WHERE AM I — VIRTUAL ROOM ASSIGNMENT WHITEBOARD (我在哪裡) -->
+    <section id="tab-whereami" class="tab-panel hidden flex-col gap-3 items-center w-full">
+      <!-- Top Control Toolbar -->
+      <div id="whereAmIToolbar" class="w-full max-w-4xl bg-white rounded-2xl border border-slate-200 shadow-sm px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btnWhereAmIBackToPortal" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-xl font-extrabold transition flex items-center gap-1">
+            <span>🏠</span><span>入口首頁</span>
+          </button>
+          <div class="inline-flex items-center gap-1 bg-indigo-50 px-2 py-1 rounded-xl border-2 border-indigo-300 font-extrabold text-slate-900">
+            <button type="button" id="btnWhereAmIPrevDay" class="px-2 py-0.5 rounded-lg bg-white hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-black transition" title="前一天">◀</button>
+            <input id="whereAmIDatePicker" type="date" class="bg-transparent focus:outline-none cursor-pointer font-extrabold text-xs sm:text-sm px-1 text-slate-900" />
+            <button type="button" id="btnWhereAmINextDay" class="px-2 py-0.5 rounded-lg bg-white hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-black transition" title="後一天">▶</button>
+          </div>
+          <button type="button" id="btnWhereAmIToday" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold shadow-2xs transition">📍 今天</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative flex items-center">
+            <input id="whereAmISearchInput" type="text" placeholder="🔍 找自己（輸入姓名）" autocomplete="off"
+              class="w-36 sm:w-44 px-2.5 py-1.5 pr-7 border-2 border-amber-300 focus:border-indigo-500 focus:outline-none rounded-xl bg-amber-50/60 focus:bg-white font-bold text-xs text-slate-900" />
+            <button type="button" id="btnWhereAmIClearSearch" class="hidden absolute right-2 text-slate-400 hover:text-slate-700 font-black text-xs">✕</button>
+          </div>
+          <label class="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-slate-50 border border-slate-300 text-slate-700 font-semibold cursor-pointer select-none" title="依本院習慣略過4房（R1~R3, R5~R11，共10房）；取消勾選則顯示 R1~R10">
+            <input id="chkWhereAmISkip4" type="checkbox" checked class="accent-indigo-600 rounded" />
+            <span>略過4房(R1~3,5~11)</span>
+          </label>
+          <button type="button" id="btnPrintWhereAmI" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-800 text-white rounded-xl font-bold transition">🖨️ 列印白板</button>
+        </div>
+      </div>
+
+      <!-- Instant "Where Am I" Match Summary Banner -->
+      <div id="whereAmIMatchBanner" class="hidden w-full max-w-4xl px-4 py-2.5 rounded-2xl border-2 border-amber-400 bg-amber-50 text-amber-950 text-xs sm:text-sm font-extrabold flex flex-wrap items-center justify-between gap-2 shadow-sm"></div>
+
+      <!-- Standalone Archive Gate Card (if selected month not yet archived) -->
+      <div id="whereAmILockedCard" class="hidden w-full max-w-xl bg-white rounded-3xl border-2 border-amber-300 shadow-sm p-8 text-center space-y-4 my-4">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-4xl shadow-inner">⏳</div>
+        <div class="space-y-1.5">
+          <div id="whereAmILockedMonthLabel" class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">2027年1月</div>
+          <h2 class="text-xl font-black text-slate-900">本月份排班中請稍後~</h2>
+          <p class="text-xs text-slate-500">本月份正式班表尚未封存定稿，待封存後即可自動產生每日房間分配虛擬白板。</p>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <button type="button" id="btnWhereAmILockedPrevM" class="px-3.5 py-2 bg-slate-100 hover:bg-amber-100 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold transition">◀ 切換上個月</button>
+          <button type="button" id="btnWhereAmILockedNextM" class="px-3.5 py-2 bg-slate-100 hover:bg-amber-100 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold transition">切換下個月 ▶</button>
+          <button type="button" id="btnWhereAmILockedHome" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold shadow-sm transition">🏠 返回入口首頁</button>
+        </div>
+      </div>
+
+      <!-- Virtual Whiteboard Render Container -->
+      <div id="whereAmIBoardContainer" class="w-full max-w-[540px] mx-auto"></div>
+    </section>
+
   </main>
 
   <!-- SHIFT PICKER POPOVER (Click Mode) -->
@@ -3268,6 +3560,11 @@
         checkedStaffIds: [],
         focusCheckedStaff: false,
         fontScale: 100
+      },
+      whereAmIUi: {
+        day: new Date().getDate(),
+        searchText: '',
+        skipRoom4: true
       },
       pLeaveRecords: {},        // `${staffId}_${day}` -> { hours: -0.5..-8 | 0, leaveType: '', note: '', updatedBy: '', updatedAt: 0 }
       pLeaveUi: {
@@ -6038,7 +6335,7 @@
         const crossWarnBadge = crossHints.html;
         const stripeColor = stripeColors[Math.floor((origIdx >= 0 ? origIdx : rIdx) / 5) % stripeColors.length];
         const previewChkHtml = isPreviewMode()
-          ? `<input type="checkbox" data-preview-pick-staff="${nurse.id}" ${isPickedPreview ? 'checked' : ''} class="preview-staff-pick-chk no-print w-3.5 h-3.5 accent-teal-600 cursor-pointer shrink-0 rounded" title="打勾以只顯示勾選人員方便對照" />`
+          ? `<input type="checkbox" data-preview-pick-staff="${nurse.id}" ${isPickedPreview ? 'checked' : ''} class="preview-staff-pick-chk w-3.5 h-3.5 accent-teal-600 cursor-pointer shrink-0 rounded" title="打勾以只顯示勾選人員方便對照" />`
           : '';
 
         html += `<tr data-staff-row="${rIdx}" data-staff-id="${nurse.id}" class="${rowParity} ${dividerCls} ${isPickedPreview ? 'preview-row-picked' : ''}">`;
@@ -8157,7 +8454,9 @@
         tab = 'swap';
       } else if (state.portalMode === 'pleave' && tab !== 'pleave') {
         tab = 'pleave';
-      } else if (state.portalMode === 'preview' && tab !== 'schedule' && tab !== 'official') {
+      } else if (state.portalMode === 'whereami' && tab !== 'whereami') {
+        tab = 'whereami';
+      } else if (state.portalMode === 'preview' && tab !== 'schedule' && tab !== 'official' && tab !== 'whereami') {
         tab = 'official';
       }
 
@@ -8216,6 +8515,7 @@
         if (typeof window.leaveSwapPresence === 'function') window.leaveSwapPresence();
       }
       updateDailyAlertIndicators();
+      if (tab === 'whereami') renderWhereAmITab();
       if (tab === 'pleave') renderPLeaveTab();
       if (tab === 'stats') renderStatsTab();
       if (tab === 'staff') renderStaffTable();
@@ -8477,7 +8777,7 @@
           ? '<span class="px-1 py-0.2 rounded bg-rose-100 text-rose-700 border border-rose-300 text-[9px] font-bold">特休月</span>'
           : '';
         const previewChkHtml = isPreviewMode()
-          ? `<input type="checkbox" data-preview-pick-staff="${nurse.id}" ${isPickedPreview ? 'checked' : ''} class="preview-staff-pick-chk no-print w-3.5 h-3.5 accent-teal-600 cursor-pointer shrink-0 rounded" title="打勾以只顯示勾選人員方便對照" />`
+          ? `<input type="checkbox" data-preview-pick-staff="${nurse.id}" ${isPickedPreview ? 'checked' : ''} class="preview-staff-pick-chk w-3.5 h-3.5 accent-teal-600 cursor-pointer shrink-0 rounded" title="打勾以只顯示勾選人員方便對照" />`
           : '';
 
         html += `<tr data-official-row="${rIdx}" data-official-staff="${nurse.id}" class="${rowParity} ${dividerCls} ${isPickedPreview ? 'preview-row-picked' : ''}">`;
@@ -13142,6 +13442,486 @@
       });
     }
 
+    // =========================================================================
+    // SECTION 8.8: "我在哪裡" VIRTUAL ROOM ASSIGNMENT WHITEBOARD
+    // =========================================================================
+    function getWhereAmIEffectiveDayData(day) {
+      const hasOfficial = !!(state.officialSchedule && Object.keys(state.officialSchedule).length > 0);
+      const eff = state.swapBaseline
+        ? computeEffectiveSwapData(state.swapBaseline, state.swapRecords)
+        : null;
+      const srcSched = hasOfficial
+        ? state.officialSchedule
+        : (eff ? eff.schedule : state.schedule);
+      const srcTags = hasOfficial
+        ? (state.officialCellTags || (eff ? eff.cellTags : state.cellTags))
+        : (eff ? eff.cellTags : state.cellTags);
+      const sourceLabel = hasOfficial
+        ? '正式班表'
+        : (eff ? '換班後班表' : '原始班表');
+
+      const ctrlId = getCtrlTagObj().id;
+      const pRecords = state.pLeaveRecords || {};
+      const visible = getVisibleStaff();
+
+      const day8Ctrl = [];
+      const day8Pool = [];
+      const j1List = [];
+      const j2List = [];
+      const jrList = [];
+      const s10List = [];
+      const s12List = [];
+      const eCtrl = [];
+      const eBackup = [];
+      const efList = [];
+      const nCtrl = [];
+      const nBackup = [];
+      const r8List = [];
+      const r9List = [];
+      const r10List = [];
+      const f8List = [];
+      const tempLeaveList = [];
+      const offList = [];
+
+      visible.forEach(nurse => {
+        const k = cellKey(nurse.id, day);
+        const rawShift = String((srcSched && srcSched[k]) || '').trim();
+        const tagId = (srcTags && srcTags[k]) || '';
+        const isCtrl = tagId === ctrlId;
+        const pRec = pRecords[k] || null;
+        const pHrs = (pRec && Number(pRec.hours) < 0) ? Number(pRec.hours) : 0;
+        const pLv = (pRec && pRec.leaveType) ? String(pRec.leaveType).trim() : '';
+
+        if (pLv) {
+          tempLeaveList.push({ nurse, shift: rawShift, leaveType: pLv, pHrs });
+          return;
+        }
+        if (!rawShift || LEAVE_SHIFTS.includes(rawShift)) {
+          offList.push({ nurse, shift: rawShift || 'OFF', pHrs });
+          return;
+        }
+
+        const parsed = parseOvertimeShift(rawShift);
+        const base = parsed.base || rawShift;
+        const otLine = parsed.line ? parsed.line.toUpperCase() : '';
+        const item = { nurse, shift: rawShift, base, otLine, isCtrl, pHrs };
+
+        if (base === '8') {
+          if (isCtrl) day8Ctrl.push(item);
+          else day8Pool.push(item);
+        } else if (base === 'J1') {
+          j1List.push(item);
+        } else if (base === 'J2') {
+          j2List.push(item);
+        } else if (base === 'JR') {
+          jrList.push(item);
+        } else if (base === '10') {
+          s10List.push(item);
+        } else if (base === '12') {
+          s12List.push(item);
+        } else if (base === 'EF') {
+          efList.push(item);
+        } else if (base === 'E') {
+          if (isCtrl) eCtrl.push(item);
+          else eBackup.push(item);
+        } else if (base === 'N') {
+          if (isCtrl) nCtrl.push(item);
+          else nBackup.push(item);
+        } else if (base === '8R') {
+          r8List.push(item);
+        } else if (base === '9R') {
+          r9List.push(item);
+        } else if (base === '10R') {
+          r10List.push(item);
+        } else if (base === '8F') {
+          f8List.push(item);
+        }
+      });
+
+      // Room rotation logic: start from 8a (green cell) as Room 1 and rotate in schedule roster order through 10 rooms; extras -> FREE
+      let orderedDay8 = [...day8Pool];
+      const idx8a = day8Pool.findIndex(it => it.shift === '8a' || (it.base === '8' && it.otLine === 'A'));
+      if (idx8a > 0) {
+        orderedDay8 = [...day8Pool.slice(idx8a), ...day8Pool.slice(0, idx8a)];
+      }
+
+      const skip4 = !state.whereAmIUi || state.whereAmIUi.skipRoom4 !== false;
+      const roomLabels = skip4
+        ? ['R1', 'R2', 'R3', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11']
+        : ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10'];
+
+      const rooms = roomLabels.map((lbl, idx) => ({
+        label: lbl,
+        occupant: orderedDay8[idx] || null
+      }));
+      const freeList = orderedDay8.slice(roomLabels.length);
+
+      return {
+        sourceLabel,
+        day8Ctrl,
+        rooms,
+        freeList,
+        j1List,
+        j2List,
+        jrList,
+        s10List,
+        s12List,
+        eCtrl,
+        eBackup,
+        efList,
+        nCtrl,
+        nBackup,
+        r8List,
+        r9List,
+        r10List,
+        f8List,
+        tempLeaveList,
+        offList
+      };
+    }
+
+    function renderWhereAmITab() {
+      const container = document.getElementById('whereAmIBoardContainer');
+      const lockedCard = document.getElementById('whereAmILockedCard');
+      const lockedLbl = document.getElementById('whereAmILockedMonthLabel');
+      const matchBanner = document.getElementById('whereAmIMatchBanner');
+      const datePicker = document.getElementById('whereAmIDatePicker');
+      const searchInp = document.getElementById('whereAmISearchInput');
+      const clrBtn = document.getElementById('btnWhereAmIClearSearch');
+      const skip4Chk = document.getElementById('chkWhereAmISkip4');
+      if (!container) return;
+
+      if (!state.whereAmIUi) {
+        state.whereAmIUi = { day: new Date().getDate(), searchText: '', skipRoom4: true };
+      }
+      const maxDays = getDaysInMonth(state.year, state.month);
+      if (!state.whereAmIUi.day || state.whereAmIUi.day < 1) state.whereAmIUi.day = 1;
+      if (state.whereAmIUi.day > maxDays) state.whereAmIUi.day = maxDays;
+      const day = state.whereAmIUi.day;
+
+      if (datePicker) {
+        const yStr = String(state.year).padStart(4, '0');
+        const mStr = String(state.month).padStart(2, '0');
+        const dStr = String(day).padStart(2, '0');
+        datePicker.value = `${yStr}-${mStr}-${dStr}`;
+      }
+      if (skip4Chk) skip4Chk.checked = state.whereAmIUi.skipRoom4 !== false;
+      const kw = String(state.whereAmIUi.searchText || '').trim();
+      if (searchInp && searchInp.value !== kw) searchInp.value = kw;
+      if (clrBtn) clrBtn.classList.toggle('hidden', !kw);
+
+      // Gate check for standalone whereami mode when month is not yet archived
+      if (state.portalMode === 'whereami' && !state.isArchived) {
+        container.innerHTML = '';
+        if (matchBanner) matchBanner.classList.add('hidden');
+        if (lockedLbl) lockedLbl.textContent = `${state.year}年${state.month}月`;
+        if (lockedCard) lockedCard.classList.remove('hidden');
+        return;
+      }
+      if (lockedCard) lockedCard.classList.add('hidden');
+
+      const data = getWhereAmIEffectiveDayData(day);
+      const rocYear = state.year - 1911;
+      const dowName = WEEKDAY_NAMES[getDayOfWeek(state.year, state.month, day)];
+      const holName = state.holidayNames && state.holidayNames[day] ? state.holidayNames[day] : '';
+      const isHol = isWeekendOrHoliday(day);
+      const kwLower = kw.toLowerCase();
+
+      const matchesKw = name => kwLower && String(name || '').toLowerCase().includes(kwLower);
+      const foundLocations = [];
+
+      const renderMagnet = (itemOrName, locLabel, opts = {}) => {
+        const isFixed = typeof itemOrName === 'string';
+        const name = isFixed ? itemOrName : (itemOrName && itemOrName.nurse ? itemOrName.nurse.name : '');
+        if (!name) return '';
+        const shift = isFixed ? (opts.fixedRole || locLabel) : (itemOrName.shift || '');
+        const otLine = isFixed ? '' : (itemOrName.otLine || '');
+        const pHrs = isFixed ? 0 : (itemOrName.pHrs || 0);
+        const isHit = matchesKw(name);
+        if (isHit) {
+          foundLocations.push({ name, locLabel, shift, pHrs });
+        }
+        const tip = isFixed
+          ? `${locLabel}：${name}（固定職位）`
+          : `${name}｜位置：${locLabel}｜班別：${shift}${itemOrName.isCtrl ? ' (控台)' : ''}${pHrs < 0 ? `｜P休 ${formatPLeaveHoursVal(pHrs)}` : ''}`;
+        const hitPin = isHit ? '<span class="mr-0.5 text-sm leading-none">📍</span>' : '';
+        const otHtml = otLine ? `<span class="wb-ot-chip" title="加班線 ${otLine}">${otLine}</span>` : '';
+        const pHtml = pHrs < 0 ? `<span class="wb-pleave-pill" title="P休時數">${formatPLeaveHoursVal(pHrs)}</span>` : '';
+        return `<span class="inline-flex items-center gap-1">
+          <span class="wb-magnet ${isHit ? 'wb-magnet-highlight' : ''}" data-wb-pick-name="${escapeHtmlText(name)}" title="${escapeHtmlText(tip)}" style="cursor:pointer;">
+            ${hitPin}${escapeHtmlText(name)}
+          </span>${otHtml}${pHtml}
+        </span>`;
+      };
+
+      const renderMagnetGroup = (list, locLabel, emptyText = '—', wrapCls = 'flex flex-wrap items-center gap-1.5') => {
+        if (!list || list.length === 0) {
+          return `<span class="wb-magnet-empty">${emptyText}</span>`;
+        }
+        return `<div class="${wrapCls}">${list.map(it => renderMagnet(it, locLabel)).join('')}</div>`;
+      };
+
+      // Also check temp-leave & off staff for "找自己" search summary
+      if (kwLower) {
+        data.tempLeaveList.forEach(it => {
+          if (matchesKw(it.nurse.name)) {
+            foundLocations.push({ name: it.nurse.name, locLabel: `臨時請假（${it.leaveType}）`, shift: it.shift, pHrs: it.pHrs });
+          }
+        });
+        data.offList.forEach(it => {
+          if (matchesKw(it.nurse.name)) {
+            foundLocations.push({ name: it.nurse.name, locLabel: `今日休假（${it.shift || 'OFF'}）`, shift: it.shift || 'OFF', pHrs: it.pHrs });
+          }
+        });
+      }
+
+      const roomsHtml = data.rooms.map(rm => `
+        <div class="flex items-center gap-1.5 min-h-[32px]">
+          <span class="wb-tag wb-tag-cream w-[46px]">${rm.label}</span>
+          ${rm.occupant ? renderMagnet(rm.occupant, rm.label) : '<span class="wb-magnet-empty">空</span>'}
+        </div>
+      `).join('');
+
+      const s12Html = data.s12List.length > 0 ? `
+        <div class="flex flex-col items-center gap-1 mt-1.5">
+          <span class="wb-tag wb-tag-cream min-w-[54px]">12</span>
+          <div class="flex flex-col items-center gap-1">
+            ${data.s12List.map(it => renderMagnet(it, '12班')).join('')}
+          </div>
+        </div>` : '';
+
+      const boardHtml = `
+        <div class="wb-outer-frame">
+          <div class="wb-surface wb-left-tape">
+            <!-- Handwritten Date Header -->
+            <div class="px-4 pt-3 pb-2 flex items-baseline justify-between gap-2">
+              <div class="wb-date-marker text-2xl sm:text-3xl font-extrabold tracking-wide">
+                ${rocYear}.${state.month}.${day}. W${dowName}
+              </div>
+              <div class="flex items-center gap-1.5 font-sans text-[11px]">
+                ${holName ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-300 font-bold">🎌 ${escapeHtmlText(holName)}</span>` : (isHol ? '<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200 font-bold">假日</span>' : '')}
+                <span class="px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700 font-bold">${data.sourceLabel}</span>
+              </div>
+            </div>
+
+            <!-- Fixed Leadership Row: HN (吳郁祺) & ERAS (石琬勤 / 郭庭彣) -->
+            <div class="px-3 pb-2.5 flex flex-wrap items-start justify-between gap-3">
+              <div class="flex items-center gap-1.5">
+                <span class="wb-tag wb-tag-cream w-[46px]">HN</span>
+                ${renderMagnet('吳郁祺', 'HN 護理長', { fixedRole: '護理長' })}
+              </div>
+              <div class="flex items-start gap-1.5 ml-auto">
+                <span class="wb-tag wb-tag-pink px-2">ERAS</span>
+                <div class="flex flex-col gap-1">
+                  ${renderMagnet('石琬勤', 'ERAS', { fixedRole: 'ERAS' })}
+                  ${renderMagnet('郭庭彣', 'ERAS', { fixedRole: 'ERAS' })}
+                </div>
+              </div>
+            </div>
+
+            <div class="wb-tape-h"></div>
+
+            <!-- Main Day Shift Section: Left = 控台 + 10 Rooms | Right = 鏡檢 (J1, J2, JR) + 10 -->
+            <div class="px-3 pt-2.5 pb-2 grid grid-cols-[1fr_auto] gap-3 items-start">
+              <!-- Left Column: 控台 + Rooms -->
+              <div class="space-y-1.5">
+                <div class="flex items-center gap-1.5">
+                  <span class="wb-tag wb-tag-cream w-[46px]">控台</span>
+                  ${renderMagnetGroup(data.day8Ctrl, '8控台', '未標記8控台')}
+                </div>
+                ${roomsHtml}
+              </div>
+
+              <!-- Right Column: 鏡檢 (J1 / J2 / JR) + 10 -->
+              <div class="flex flex-col items-center gap-1.5 min-w-[104px] pt-0.5">
+                <span class="wb-tag wb-tag-cream w-[64px]">鏡檢</span>
+
+                <div class="flex flex-col items-center gap-1">
+                  <span class="wb-tag wb-tag-gold w-[56px]">J1</span>
+                  <div class="flex flex-col items-center gap-1">
+                    ${data.j1List.length ? data.j1List.map(it => renderMagnet(it, '鏡檢 J1')).join('') : '<span class="wb-magnet-empty">—</span>'}
+                  </div>
+                </div>
+
+                <div class="flex flex-col items-center gap-1 mt-0.5">
+                  <span class="wb-tag wb-tag-gold w-[56px]">J2</span>
+                  <div class="flex flex-col items-center gap-1">
+                    ${data.j2List.length ? data.j2List.map(it => renderMagnet(it, '鏡檢 J2')).join('') : '<span class="wb-magnet-empty">—</span>'}
+                  </div>
+                </div>
+
+                <div class="flex flex-col items-center gap-1 mt-0.5">
+                  <span class="wb-tag wb-tag-gold w-[56px]">JR</span>
+                  <div class="flex flex-col items-center gap-1">
+                    ${data.jrList.length ? data.jrList.map(it => renderMagnet(it, '鏡檢 JR')).join('') : '<span class="wb-magnet-empty">—</span>'}
+                  </div>
+                </div>
+
+                <div class="flex flex-col items-center gap-1 mt-1.5">
+                  <span class="wb-tag wb-tag-cream w-[56px]">10</span>
+                  <div class="flex flex-col items-center gap-1">
+                    ${data.s10List.length ? data.s10List.map(it => renderMagnet(it, '10班')).join('') : '<span class="wb-magnet-empty">—</span>'}
+                  </div>
+                </div>
+                ${s12Html}
+              </div>
+            </div>
+
+            <!-- FREE Row (Extra Day-8 Manpower beyond 10 rooms) -->
+            <div class="px-3 py-2 flex items-center gap-2 border-t border-slate-200/80">
+              <div class="w-[46px] flex items-center justify-center shrink-0">
+                <span class="wb-free-label">FREE</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 flex-1">
+                ${data.freeList.length ? data.freeList.map(it => renderMagnet(it, 'FREE（機動）')).join('') : '<span class="wb-magnet-empty">無多餘人力</span>'}
+              </div>
+            </div>
+
+            <!-- Evening Shift Section: E值 + EF (right) & E備 -->
+            <div class="px-3 pt-2 pb-2 space-y-1.5 border-t border-slate-300/70">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-1.5 pt-1">
+                  <span class="wb-tag wb-tag-cream w-[46px]">E值</span>
+                  ${renderMagnetGroup(data.eCtrl, 'E值（小夜控台）', '未標記E控台')}
+                </div>
+                <div class="flex flex-col items-center gap-1 min-w-[104px]">
+                  <span class="wb-tag wb-tag-grey w-[64px] text-[13px]">EF</span>
+                  <div class="flex flex-col items-center gap-1">
+                    ${data.efList.length ? data.efList.map(it => renderMagnet(it, 'EF（小夜訪視）')).join('') : '<span class="wb-magnet-empty">—</span>'}
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-start gap-1.5">
+                <span class="wb-tag wb-tag-cream w-[46px] mt-0.5">E備</span>
+                <div class="flex flex-wrap items-center gap-1.5 flex-1">
+                  ${data.eBackup.length ? data.eBackup.map(it => renderMagnet(it, 'E備（小夜班）')).join('') : '<span class="wb-magnet-empty">—</span>'}
+                </div>
+              </div>
+            </div>
+
+            <!-- Night Shift Section: N值 & N備 -->
+            <div class="px-3 pt-1.5 pb-2.5 space-y-1.5 border-t border-slate-200/70">
+              <div class="flex items-center gap-1.5">
+                <span class="wb-tag wb-tag-cream w-[46px]">N值</span>
+                ${renderMagnetGroup(data.nCtrl, 'N值（大夜控台）', '未標記N控台')}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="wb-tag wb-tag-cream w-[46px]">N備</span>
+                ${renderMagnetGroup(data.nBackup, 'N備（大夜班）', '—')}
+              </div>
+            </div>
+
+            <div class="wb-tape-h"></div>
+
+            <!-- Bottom PAR (恢復室: 8R / 9R / 10R) + 8F (right) -->
+            <div class="px-3 pt-2.5 pb-3.5 flex items-start justify-between gap-3">
+              <div class="space-y-1.5">
+                <div><span class="wb-tag wb-tag-grey px-2.5">PAR</span></div>
+                <div class="flex items-center gap-1.5">
+                  <span class="wb-tag wb-tag-cream w-[46px]">8R</span>
+                  ${renderMagnetGroup(data.r8List, 'PAR 8R', '—')}
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="wb-tag wb-tag-cream w-[46px]">9R</span>
+                  ${renderMagnetGroup(data.r9List, 'PAR 9R', '—')}
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="wb-tag wb-tag-cream w-[46px]">10R</span>
+                  ${renderMagnetGroup(data.r10List, 'PAR 10R', '—')}
+                </div>
+              </div>
+
+              <div class="flex flex-col items-center gap-1.5 min-w-[104px] pt-1">
+                <span class="wb-tag wb-tag-grey w-[64px] text-[13px]">8F</span>
+                <div class="flex flex-col items-center gap-1">
+                  ${data.f8List.length ? data.f8List.map(it => renderMagnet(it, '8F（白班訪視）')).join('') : '<span class="wb-magnet-empty">—</span>'}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        ${data.tempLeaveList.length > 0 ? `
+          <div class="mt-2.5 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-semibold flex flex-wrap items-center gap-1.5">
+            <span class="font-extrabold">🏥 當日臨時請假（已自房間名單排除）：</span>
+            ${data.tempLeaveList.map(it => `<span class="px-2 py-0.5 rounded-lg bg-white border border-rose-300 font-bold">${escapeHtmlText(it.nurse.name)}（${escapeHtmlText(it.leaveType)}${it.shift ? '／原' + escapeHtmlText(it.shift) : ''}）</span>`).join('')}
+          </div>` : ''}
+      `;
+
+      container.innerHTML = boardHtml;
+
+      // Tap any magnet on the whiteboard to highlight/locate that nurse!
+      container.querySelectorAll('[data-wb-pick-name]').forEach(el => {
+        el.onclick = () => {
+          const nm = el.dataset.wbPickName || '';
+          state.whereAmIUi.searchText = (state.whereAmIUi.searchText === nm) ? '' : nm;
+          renderWhereAmITab();
+        };
+      });
+
+      // Update Instant Match Summary Banner
+      if (matchBanner) {
+        if (!kw) {
+          matchBanner.classList.add('hidden');
+        } else if (foundLocations.length === 0) {
+          matchBanner.classList.remove('hidden');
+          matchBanner.innerHTML = `<span>🔍 查無符合「${escapeHtmlText(kw)}」之人員</span>`;
+        } else {
+          matchBanner.classList.remove('hidden');
+          matchBanner.innerHTML = `<div class="flex flex-wrap items-center gap-2">
+            <span>📍 ${state.month}/${day} (週${dowName}) 查詢結果：</span>
+            ${foundLocations.map(f => `<span class="px-2.5 py-0.5 rounded-xl bg-white border border-amber-400 text-slate-900"><strong>${escapeHtmlText(f.name)}</strong> ➜ <span class="text-indigo-700">${escapeHtmlText(f.locLabel)}</span>${f.shift ? ` <span class="text-xs text-slate-500">(${escapeHtmlText(f.shift)})</span>` : ''}</span>`).join('')}
+          </div>`;
+        }
+      }
+    }
+
+    async function shiftWhereAmIDay(delta) {
+      const curDay = (state.whereAmIUi && state.whereAmIUi.day) || 1;
+      const dt = new Date(state.year, state.month - 1, curDay + delta);
+      const ny = dt.getFullYear();
+      const nm = dt.getMonth() + 1;
+      const nd = dt.getDate();
+      const yrs = getNormalizedAvailableYears();
+      if (!yrs.includes(ny)) {
+        showToast(`ℹ️ ${ny}年未在啟用年份清單中`);
+        return;
+      }
+      state.whereAmIUi.day = nd;
+      if (ny !== state.year || nm !== state.month) {
+        await switchMonth(ny, nm, { skipSavePrev: true });
+      }
+      renderWhereAmITab();
+    }
+
+    async function setWhereAmIDate(y, m, d) {
+      const yrs = getNormalizedAvailableYears();
+      if (!yrs.includes(y)) {
+        showToast(`ℹ️ ${y}年未在啟用年份清單中`);
+        return;
+      }
+      state.whereAmIUi.day = d;
+      if (y !== state.year || m !== state.month) {
+        await switchMonth(y, m, { skipSavePrev: true });
+      }
+      renderWhereAmITab();
+    }
+
+    function printWhereAmIBoard() {
+      const pageStyleEl = document.getElementById('dynamicPrintPageStyle');
+      if (pageStyleEl) pageStyleEl.textContent = '@page { size: A4 portrait; margin: 8mm; }';
+      document.body.classList.add('print-whereami-board');
+      const cleanup = () => {
+        document.body.classList.remove('print-whereami-board');
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+      setTimeout(() => {
+        window.print();
+        setTimeout(cleanup, 1500);
+      }, 80);
+    }
+
     function renderCustomDemandPresetsEditor() {
       const container = document.getElementById('customDemandPresetsContainer');
       if (!container) return;
@@ -13863,6 +14643,7 @@
         renderOfficialTab();
         renderSwapTab();
         renderPLeaveTab();
+        if (typeof renderWhereAmITab === 'function') renderWhereAmITab();
         if (isPreviewMode()) {
           if (state.isArchived) switchActiveTab('official');
           updateArchiveGateUI();
@@ -14694,6 +15475,11 @@
         const _now = new Date();
         pLeaveChip.textContent = `📅 ${_now.getFullYear()}年${_now.getMonth() + 1}月 (當月)`;
       }
+      const wChip = document.getElementById('portalWhereAmIDateChip');
+      if (wChip) {
+        const _now2 = new Date();
+        wChip.textContent = `📍 今日 ${_now2.getMonth() + 1}/${_now2.getDate()} (週${WEEKDAY_NAMES[_now2.getDay()]})`;
+      }
       const bannerTxt = document.getElementById('swapMonthBannerText');
       if (bannerTxt) bannerTxt.textContent = `${state.year} 年 ${state.month} 月`;
       const pLeaveBannerTxt = document.getElementById('pLeaveMonthBannerText');
@@ -14723,7 +15509,7 @@
     }
 
     function enterPortalMode(mode, { updateUrl = true } = {}) {
-      const valid = ['home', 'swap', 'scheduler', 'preview', 'pleave'];
+      const valid = ['home', 'swap', 'scheduler', 'preview', 'pleave', 'whereami'];
       if (!valid.includes(mode)) mode = 'home';
 
       // RBAC gate when Firebase Cloud is active
@@ -14738,7 +15524,7 @@
           return;
         }
       }
-      if ((mode === 'swap' || mode === 'preview' || mode === 'pleave') && typeof window.canEnterGeneralCloudMode === 'function') {
+      if ((mode === 'swap' || mode === 'preview' || mode === 'pleave' || mode === 'whereami') && typeof window.canEnterGeneralCloudMode === 'function') {
         const check = window.canEnterGeneralCloudMode();
         if (!check.allowed) {
           if (check.needPasscode && typeof window.promptPasscodeModal === 'function') {
@@ -14762,7 +15548,7 @@
       }
 
       state.portalMode = mode;
-      document.body.classList.remove('portal-home', 'portal-swap', 'portal-scheduler', 'portal-preview', 'portal-pleave');
+      document.body.classList.remove('portal-home', 'portal-swap', 'portal-scheduler', 'portal-preview', 'portal-pleave', 'portal-whereami');
       document.body.classList.add('portal-' + mode);
 
       const titleEl = document.getElementById('headerMainTitle');
@@ -14774,8 +15560,8 @@
           badgeEl.className = 'px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-300 text-[10px] font-extrabold';
         } else if (mode === 'preview') {
           titleEl.textContent = '麻醉護理師班表預覽';
-          badgeEl.textContent = '👀 唯讀預覽（可最大化／列印）';
-          badgeEl.className = 'px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold';
+          badgeEl.textContent = '';
+          badgeEl.className = 'hidden';
         } else {
           titleEl.textContent = '麻醉護理師輔助排班系統';
           badgeEl.className = 'hidden';
@@ -14828,6 +15614,23 @@
             switchActiveTab('pleave');
             showToast(`⏱️ 已進入當月份「${curY} 年 ${curM} 月」P休請假登入（今日 ${curM}/${_now.getDate()} 已自動框選）`);
           }
+        } else if (mode === 'whereami') {
+          const _now = new Date();
+          const curY = _now.getFullYear();
+          const curM = _now.getMonth() + 1;
+          const curD = _now.getDate();
+          if (!state.whereAmIUi) state.whereAmIUi = { day: curD, searchText: '', skipRoom4: true };
+          state.whereAmIUi.day = curD;
+          if (state.year !== curY || state.month !== curM) {
+            switchActiveTab('whereami');
+            switchMonth(curY, curM, { skipSavePrev: true }).then(() => {
+              state.whereAmIUi.day = curD;
+              renderWhereAmITab();
+            });
+          } else {
+            switchActiveTab('whereami');
+            renderWhereAmITab();
+          }
         } else if (mode === 'preview') {
           applyPreviewFontScaleUI();
           updateOfficialTabVisibility();
@@ -14878,6 +15681,7 @@
       const btnPCloud = document.getElementById('btnPortalOpenCloud');
 
       const btnPLeave = document.getElementById('btnPortalEnterPLeave');
+      const btnWhereAmI = document.getElementById('btnPortalEnterWhereAmI');
       const slY = document.getElementById('swapLockedYearSelect');
       const slM = document.getElementById('swapLockedMonthSelect');
       if (slY) slY.onchange = () => switchMonth(parseInt(slY.value, 10), state.month);
@@ -14902,6 +15706,7 @@
       if (btnSched) btnSched.onclick = () => enterPortalMode('scheduler');
       if (btnPrev) btnPrev.onclick = () => enterPortalMode('preview');
       if (btnPLeave) btnPLeave.onclick = () => enterPortalMode('pleave');
+      if (btnWhereAmI) btnWhereAmI.onclick = () => enterPortalMode('whereami');
       if (btnBack) btnBack.onclick = () => enterPortalMode('home');
 
       // P-Leave Month Selectors & Controls
@@ -15100,10 +15905,60 @@
           setUiLayoutPref('desktop');
         };
       }
-      const btnPrevPicker = document.getElementById('btnPreviewOpenStaffPicker');
-      if (btnPrevPicker) {
-        btnPrevPicker.onclick = () => openMobileStaffPickerModal('preview');
+      // 「📍 我在哪裡」Virtual Whiteboard Toolbar Controls
+      const btnWbHome = document.getElementById('btnWhereAmIBackToPortal');
+      if (btnWbHome) btnWbHome.onclick = () => enterPortalMode('home');
+      const btnWbPrev = document.getElementById('btnWhereAmIPrevDay');
+      const btnWbNext = document.getElementById('btnWhereAmINextDay');
+      const btnWbToday = document.getElementById('btnWhereAmIToday');
+      const inpWbDate = document.getElementById('whereAmIDatePicker');
+      const inpWbSearch = document.getElementById('whereAmISearchInput');
+      const btnWbClrSearch = document.getElementById('btnWhereAmIClearSearch');
+      const chkWbSkip4 = document.getElementById('chkWhereAmISkip4');
+      const btnWbPrint = document.getElementById('btnPrintWhereAmI');
+      if (btnWbPrev) btnWbPrev.onclick = () => shiftWhereAmIDay(-1);
+      if (btnWbNext) btnWbNext.onclick = () => shiftWhereAmIDay(1);
+      if (btnWbToday) {
+        btnWbToday.onclick = () => {
+          const t = new Date();
+          setWhereAmIDate(t.getFullYear(), t.getMonth() + 1, t.getDate());
+        };
       }
+      if (inpWbDate) {
+        inpWbDate.onchange = e => {
+          const parts = String(e.target.value || '').split('-').map(Number);
+          if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
+            setWhereAmIDate(parts[0], parts[1], parts[2]);
+          }
+        };
+      }
+      if (inpWbSearch) {
+        inpWbSearch.oninput = e => {
+          if (!state.whereAmIUi) state.whereAmIUi = { day: new Date().getDate(), searchText: '', skipRoom4: true };
+          state.whereAmIUi.searchText = e.target.value || '';
+          renderWhereAmITab();
+        };
+      }
+      if (btnWbClrSearch) {
+        btnWbClrSearch.onclick = () => {
+          if (state.whereAmIUi) state.whereAmIUi.searchText = '';
+          renderWhereAmITab();
+        };
+      }
+      if (chkWbSkip4) {
+        chkWbSkip4.onchange = e => {
+          if (!state.whereAmIUi) state.whereAmIUi = { day: new Date().getDate(), searchText: '', skipRoom4: true };
+          state.whereAmIUi.skipRoom4 = e.target.checked;
+          renderWhereAmITab();
+        };
+      }
+      if (btnWbPrint) btnWbPrint.onclick = printWhereAmIBoard;
+      const wbLockPrev = document.getElementById('btnWhereAmILockedPrevM');
+      const wbLockNext = document.getElementById('btnWhereAmILockedNextM');
+      const wbLockHome = document.getElementById('btnWhereAmILockedHome');
+      if (wbLockPrev) wbLockPrev.onclick = () => shiftCurrentMonthBy(-1);
+      if (wbLockNext) wbLockNext.onclick = () => shiftCurrentMonthBy(1);
+      if (wbLockHome) wbLockHome.onclick = () => enterPortalMode('home');
       const btnMobHome = document.getElementById('btnMobSwapHome');
       if (btnMobHome) btnMobHome.onclick = () => enterPortalMode('home');
       const btnMobPrevM = document.getElementById('btnMobSwapPrevM');
@@ -15587,10 +16442,15 @@ service cloud.firestore {
           if (typeof renderOfficialTab === 'function') renderOfficialTab();
           return;
         }
+        if (state.portalMode === 'whereami') {
+          if (typeof renderWhereAmITab === 'function') renderWhereAmITab();
+          return;
+        }
         if (state.portalMode === 'preview') {
           if (typeof renderScheduleGrid === 'function') renderScheduleGrid();
           if (typeof renderOfficialTab === 'function') renderOfficialTab();
-          if (state.isArchived && document.getElementById('tab-official')?.classList.contains('hidden') && document.getElementById('tab-schedule')?.classList.contains('hidden')) {
+          if (typeof renderWhereAmITab === 'function') renderWhereAmITab();
+          if (state.isArchived && document.getElementById('tab-official')?.classList.contains('hidden') && document.getElementById('tab-schedule')?.classList.contains('hidden') && document.getElementById('tab-whereami')?.classList.contains('hidden')) {
             if (typeof switchActiveTab === 'function') switchActiveTab('official');
           }
           if (typeof updateArchiveGateUI === 'function') updateArchiveGateUI();
@@ -15604,6 +16464,7 @@ service cloud.firestore {
         if (typeof renderOfficialTab === 'function') renderOfficialTab();
         if (typeof renderSwapTab === 'function') renderSwapTab();
         if (typeof renderPLeaveTab === 'function') renderPLeaveTab();
+        if (typeof renderWhereAmITab === 'function') renderWhereAmITab();
         if (typeof updatePortalHomeSummary === 'function') updatePortalHomeSummary();
       } catch (err) {
         console.warn('Cloud UI refresh warning:', err);
@@ -15617,7 +16478,7 @@ service cloud.firestore {
       cloud.role = 'locked';
       applyRoleUI();
       if (typeof showToast === 'function') showToast('⚠️ 操作密碼已變更或驗證失效，請重新輸入');
-      if (state.portalMode === 'swap' || state.portalMode === 'preview' || state.portalMode === 'pleave') {
+      if (state.portalMode === 'swap' || state.portalMode === 'preview' || state.portalMode === 'pleave' || state.portalMode === 'whereami') {
         window.promptPasscodeModal(state.portalMode);
       }
     }
@@ -16162,7 +17023,7 @@ service cloud.firestore {
     function scheduleCloudPush(immediate = false) {
       if (!cloud.enabled || !cloud.db || !cloud.user) return;
       if (state._suppressCloudPush || cloud.isApplyingRemote) return;
-      if (state.portalMode === 'preview' || state.portalMode === 'home') return;
+      if (state.portalMode === 'preview' || state.portalMode === 'whereami' || state.portalMode === 'home') return;
       if (!isAuthorizedForSwapAndPreview()) return;
       const isSchedRole = isGoogleSignedIn() && ['admin', 'scheduler'].includes(cloud.role);
       const isOpenSwap = state.portalMode === 'swap' || state.portalMode === 'pleave';
@@ -16181,7 +17042,7 @@ service cloud.firestore {
     async function pushCurrentMonthAndSettingsToCloud(showMsg = false) {
       if (!cloud.db || !cloud.user) return;
       if (state._suppressCloudPush || cloud.isApplyingRemote) return;
-      if (state.portalMode === 'preview' || state.portalMode === 'home') return;
+      if (state.portalMode === 'preview' || state.portalMode === 'whereami' || state.portalMode === 'home') return;
       if (!isAuthorizedForSwapAndPreview()) return;
       const isSchedRole = isGoogleSignedIn() && ['admin', 'scheduler'].includes(cloud.role);
       const isOpenSwap = state.portalMode === 'swap' || state.portalMode === 'pleave';
@@ -16350,7 +17211,7 @@ service cloud.firestore {
             cloud.role = 'locked';
             cloud.passcodeUnlocked = false;
             detachListeners();
-            if (state.portalMode === 'swap' || state.portalMode === 'preview' || state.portalMode === 'pleave') {
+            if (state.portalMode === 'swap' || state.portalMode === 'preview' || state.portalMode === 'pleave' || state.portalMode === 'whereami') {
               if (overlay) overlay.classList.add('hidden');
               if (typeof window.promptPasscodeModal === 'function') window.promptPasscodeModal(state.portalMode);
             } else if (state.portalMode === 'scheduler') {
@@ -16396,7 +17257,7 @@ service cloud.firestore {
             clearPasscodeUnlockFlags();
             cloud.role = 'locked';
             detachListeners();
-            if (state.portalMode === 'swap' || state.portalMode === 'preview' || state.portalMode === 'pleave') {
+            if (state.portalMode === 'swap' || state.portalMode === 'preview' || state.portalMode === 'pleave' || state.portalMode === 'whereami') {
               if (overlay) overlay.classList.add('hidden');
               if (typeof window.promptPasscodeModal === 'function') window.promptPasscodeModal(state.portalMode);
             } else if (state.portalMode === 'scheduler') {
@@ -16698,7 +17559,7 @@ service cloud.firestore {
         const sub = el('passcodeModalSubtitle');
         const errEl = el('passcodeErrMsg');
         const inp = el('passcodeInput');
-        if (title) title.textContent = targetMode === 'preview' ? '預覽班表 — 請輸入操作密碼' : (targetMode === 'pleave' ? 'P休請假登入 — 請輸入操作密碼' : '換班區塊 — 請輸入操作密碼');
+        if (title) title.textContent = targetMode === 'preview' ? '預覽班表 — 請輸入操作密碼' : (targetMode === 'pleave' ? 'P休請假登入 — 請輸入操作密碼' : (targetMode === 'whereami' ? '我在哪裡 — 請輸入操作密碼' : '換班區塊 — 請輸入操作密碼'));
         if (sub) sub.textContent = '無須 Google 登入，驗證通過即可同步使用';
         if (errEl) errEl.classList.add('hidden');
         const opInp = el('passcodeOperatorNameInput');
