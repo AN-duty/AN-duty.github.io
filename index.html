@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>麻醉護理師輔助排班系統</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -1197,6 +1197,182 @@
     body.edit-mode.edit-mode-ultra #swapMonthBanner {
       display: none !important;
     }
+
+    /* =========================================================
+       MOBILE BROWSER OPTIMIZATION (Scheme A: Auto + Manual Toggle)
+       Desktop users are 100% unaffected unless body.is-mobile-ui is active.
+       ========================================================= */
+    #mobileSwapTopBar,
+    #mobileSwapToolsDrawer,
+    #mobileSwapActionBar {
+      display: none;
+    }
+
+    /* Mobile tap highlight states on Swap table */
+    .swap-mobile-src-picked {
+      box-shadow: inset 0 0 0 3px #0284c7, inset 0 0 0 999px rgba(14, 165, 233, 0.22) !important;
+      z-index: 22 !important;
+    }
+    .swap-mobile-tgt-picked {
+      box-shadow: inset 0 0 0 3px #059669, inset 0 0 0 999px rgba(16, 185, 129, 0.24) !important;
+      z-index: 23 !important;
+    }
+    .swap-mobile-split-src {
+      box-shadow: inset 0 0 0 3px #7c3aed, inset 0 0 0 999px rgba(124, 58, 237, 0.20) !important;
+      z-index: 22 !important;
+    }
+
+    /* Smooth momentum scrolling on touch devices */
+    body.is-mobile-ui #swapScrollWrap,
+    body.is-mobile-ui #scheduleScrollWrap,
+    body.is-mobile-ui #officialScrollWrap,
+    body.is-mobile-ui #pLeaveScrollWrap {
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+
+    /* Unlock native finger pan/scroll on #swapTable in mobile mode! */
+    body.is-mobile-ui #swapTable {
+      touch-action: pan-x pan-y !important;
+    }
+    body.is-mobile-ui #swapTable th.sticky-col,
+    body.is-mobile-ui #swapTable td.sticky-col {
+      min-width: calc(92px * var(--swap-scale)) !important;
+      max-width: calc(116px * var(--swap-scale)) !important;
+      padding-left: 5px !important;
+      padding-right: 4px !important;
+    }
+    body.is-mobile-ui #swapTable tbody td {
+      height: calc(36px * var(--swap-scale)) !important;
+    }
+    body.is-mobile-ui #swapTable tbody td.swap-grid-cell {
+      min-width: calc(38px * var(--swap-scale)) !important;
+    }
+    body.is-mobile-ui #swapTable thead tr:nth-child(1) th {
+      min-width: calc(38px * var(--swap-scale)) !important;
+      height: calc(28px * var(--swap-scale)) !important;
+    }
+
+    /* Swap workspace mobile chrome replacement */
+    body.is-mobile-ui.portal-swap main {
+      padding: 4px !important;
+      gap: 4px !important;
+    }
+    body.is-mobile-ui #swapWorkspace {
+      gap: 6px !important;
+    }
+    body.is-mobile-ui #swapMonthBanner,
+    body.is-mobile-ui #swapDesktopControlBar,
+    body.is-mobile-ui #swapModeBar,
+    body.is-mobile-ui #swapLivePresenceBar,
+    body.is-mobile-ui #swapDesktopLegendBar,
+    body.is-mobile-ui #swapStagingFloatBox {
+      display: none !important;
+    }
+    body.is-mobile-ui #mobileSwapTopBar {
+      display: flex !important;
+    }
+    body.is-mobile-ui #mobileSwapToolsDrawer.mobile-drawer-open {
+      display: flex !important;
+    }
+    body.is-mobile-ui #mobileSwapActionBar.mobile-action-open {
+      display: flex !important;
+    }
+    body.is-mobile-ui #swapScrollWrap {
+      max-height: calc(100dvh - 140px) !important;
+      height: calc(100dvh - 140px) !important;
+    }
+    body.is-mobile-ui.mobile-action-visible #swapScrollWrap {
+      max-height: calc(100dvh - 246px) !important;
+      height: calc(100dvh - 246px) !important;
+    }
+    body.is-mobile-ui #swapTable .swap-staff-pick-chk {
+      display: none !important;
+    }
+
+    /* Portal Home mobile 2x2 compact thumb grid */
+    body.is-mobile-ui #portalHomeHeaderInner {
+      padding: 8px 10px !important;
+      gap: 6px !important;
+    }
+    body.is-mobile-ui #portalCardsOuter {
+      padding: 12px 10px 20px !important;
+      align-items: flex-start !important;
+    }
+    body.is-mobile-ui #portalCardsGrid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 10px !important;
+    }
+    body.is-mobile-ui .portal-img-card {
+      padding: 14px 10px !important;
+      gap: 10px !important;
+      border-radius: 22px !important;
+    }
+    body.is-mobile-ui .portal-img-card .portal-card-svg {
+      width: 92px !important;
+      height: 82px !important;
+    }
+    body.is-mobile-ui .portal-img-card .text-2xl {
+      font-size: 1.05rem !important;
+      line-height: 1.3 !important;
+    }
+    body.is-mobile-ui .portal-img-card .py-2\.5 {
+      padding-top: 0.45rem !important;
+      padding-bottom: 0.45rem !important;
+      font-size: 0.78rem !important;
+    }
+
+    /* Preview & P-Leave mobile optimizations */
+    body.is-mobile-ui.portal-preview main,
+    body.is-mobile-ui.portal-pleave main {
+      padding: 4px !important;
+      gap: 6px !important;
+    }
+    body.is-mobile-ui.portal-preview #scheduleTable th.sticky-col,
+    body.is-mobile-ui.portal-preview #scheduleTable td.sticky-col,
+    body.is-mobile-ui.portal-preview #officialScheduleTable th.sticky-col,
+    body.is-mobile-ui.portal-preview #officialScheduleTable td.sticky-col {
+      min-width: calc(96px * var(--preview-scale)) !important;
+    }
+    body.is-mobile-ui.portal-preview #scheduleScrollWrap,
+    body.is-mobile-ui.portal-preview #officialScrollWrap {
+      max-height: calc(100dvh - 156px) !important;
+    }
+    body.is-mobile-ui.portal-pleave #pLeaveScrollWrap {
+      max-height: calc(100dvh - 210px) !important;
+    }
+    body.is-mobile-ui #pLeaveTable th.sticky-col,
+    body.is-mobile-ui #pLeaveTable td.sticky-col {
+      min-width: 92px !important;
+    }
+    body.is-mobile-ui #pLeaveTable tbody td {
+      height: 36px !important;
+      min-width: 38px !important;
+    }
+
+    /* Prevent iOS Safari auto-zoom on form input focus */
+    body.is-mobile-ui #passcodeInput,
+    body.is-mobile-ui #passcodeOperatorNameInput,
+    body.is-mobile-ui #pLeaveSearchInput,
+    body.is-mobile-ui #mobileStaffPickerSearch,
+    body.is-mobile-ui #swapEditCustomShift,
+    body.is-mobile-ui #swapEditNoteInp,
+    body.is-mobile-ui #pLeaveCustomTypeInp,
+    body.is-mobile-ui #pLeaveNoteInp {
+      font-size: 16px !important;
+    }
+    /* Safe-area bottom padding on notched iPhones */
+    #mobileSwapActionBar {
+      padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+    }
+    @media print {
+      #mobileSwapTopBar,
+      #mobileSwapToolsDrawer,
+      #mobileSwapActionBar,
+      #btnToggleMobileLayoutPortal {
+        display: none !important;
+      }
+    }
   </style>
   <style id="dynamicPrintPageStyle"></style>
 </head>
@@ -1208,7 +1384,7 @@
   <div id="portalHomeView" class="min-h-screen flex flex-col bg-gradient-to-br from-slate-100 via-sky-50/50 to-teal-50/60">
     <!-- Minimal Portal Top Bar -->
     <div class="bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-30">
-      <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div id="portalHomeHeaderInner" class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white font-extrabold flex items-center justify-center shadow-sm text-lg shrink-0">
             麻
@@ -1233,6 +1409,9 @@
             <button type="button" id="btnPortalNextMonth" class="w-7 h-7 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-amber-800 font-black flex items-center justify-center transition" title="下個月">›</button>
           </div>
 
+          <button type="button" id="btnToggleMobileLayoutPortal" class="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold transition flex items-center gap-1" title="切換手機版／電腦版操作介面">
+            <span>📱</span><span id="portalLayoutModeLabel">手機版</span>
+          </button>
           <button type="button" id="btnPortalOpenCloud" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold shadow-2xs transition flex items-center gap-1">
             <span>🔐</span><span id="portalCloudBtnText">管理員登入</span>
           </button>
@@ -1241,8 +1420,8 @@
     </div>
 
     <!-- Clean 4-Card Image + Title Portal Grid -->
-    <div class="flex-1 max-w-6xl w-full mx-auto px-4 py-10 sm:py-14 flex items-center justify-center">
-      <div class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+    <div id="portalCardsOuter" class="flex-1 max-w-6xl w-full mx-auto px-4 py-10 sm:py-14 flex items-center justify-center">
+      <div id="portalCardsGrid" class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
 
         <!-- Card 1: 換班區塊 (Prominent pulsing border + clear month badge) -->
         <button type="button" id="btnPortalEnterSwap"
@@ -1511,6 +1690,7 @@
         </button>
         <div class="ml-auto my-1 flex flex-wrap items-center gap-2 shrink-0">
           <div id="previewPickFocusBar" class="hidden flex flex-wrap items-center gap-1.5 text-[11px]">
+            <button type="button" id="btnPreviewOpenStaffPicker" class="px-2.5 py-1 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-bold shadow-2xs transition whitespace-nowrap">👥 選人員預覽</button>
             <span id="previewPickStatusPill" class="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-900 border border-teal-300 font-bold whitespace-nowrap">☑️ 勾選左側人名可單獨預覽</span>
             <button type="button" id="btnPreviewFocusPickedNow" class="hidden px-2.5 py-0.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-bold shadow-2xs transition whitespace-nowrap">🔍 只顯示勾選者</button>
             <button type="button" id="btnPreviewAddMorePick" class="hidden px-2 py-0.5 bg-white hover:bg-teal-50 text-teal-800 border border-teal-300 rounded-lg font-bold transition whitespace-nowrap">＋ 加選其他人</button>
@@ -1838,8 +2018,63 @@
           </div>
         </div>
 
-        <!-- Top Control Bar -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <!-- MOBILE COMPACT SWAP TOP BAR (Shown only in mobile UI mode) -->
+        <div id="mobileSwapTopBar" class="flex-col gap-1.5 bg-white rounded-2xl border-2 border-amber-400 shadow-sm p-2">
+          <!-- Row 1: Home | Month Switcher | Pick Staff | Tools -->
+          <div class="flex items-center justify-between gap-1.5">
+            <button type="button" id="btnMobSwapHome" class="px-2.5 py-1.5 bg-slate-100 active:bg-slate-200 text-slate-800 border border-slate-300 rounded-xl text-xs font-extrabold shrink-0">🏠</button>
+            <div class="flex items-center gap-1 bg-amber-50 px-1.5 py-1 rounded-xl border border-amber-400 text-xs font-black text-slate-900 flex-1 justify-center min-w-0">
+              <button type="button" id="btnMobSwapPrevM" class="w-6 h-6 rounded-lg bg-white border border-amber-300 text-amber-900 font-black flex items-center justify-center shrink-0">‹</button>
+              <span id="mobSwapMonthLabel" class="truncate px-1 text-sm font-black text-slate-900">2027年1月</span>
+              <button type="button" id="btnMobSwapNextM" class="w-6 h-6 rounded-lg bg-white border border-amber-300 text-amber-900 font-black flex items-center justify-center shrink-0">›</button>
+            </div>
+            <button type="button" id="btnMobSwapPickStaff" class="px-2.5 py-1.5 bg-teal-600 active:bg-teal-700 text-white rounded-xl text-xs font-extrabold shadow-xs shrink-0 flex items-center gap-1">
+              <span>👥</span><span id="mobSwapPickBtnText">選對象</span>
+            </button>
+            <button type="button" id="btnMobSwapToolsToggle" class="px-2.5 py-1.5 bg-slate-100 active:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold shrink-0">⚙️</button>
+          </div>
+          <!-- Row 2: View Switcher + Tap Mode Switcher -->
+          <div class="flex items-center justify-between gap-1 overflow-x-auto pb-0.5">
+            <div class="inline-flex bg-slate-100 p-0.5 rounded-xl border border-slate-200 shrink-0 text-[11px]">
+              <button type="button" data-mob-view="diff" class="mob-swap-view-btn px-2.5 py-1 rounded-lg font-extrabold bg-sky-600 text-white">🔄換班</button>
+              <button type="button" data-mob-view="final" class="mob-swap-view-btn px-2 py-1 rounded-lg font-bold text-slate-600">✅預覽</button>
+              <button type="button" data-mob-view="original" class="mob-swap-view-btn px-2 py-1 rounded-lg font-bold text-slate-600">📋原始</button>
+            </div>
+            <div class="inline-flex bg-teal-50 p-0.5 rounded-xl border border-teal-200 shrink-0 text-[11px]">
+              <button type="button" data-mob-mode="direct" class="mob-swap-mode-btn px-2.5 py-1 rounded-lg font-extrabold bg-teal-600 text-white">👆點換</button>
+              <button type="button" data-mob-mode="range" class="mob-swap-mode-btn px-2 py-1 rounded-lg font-bold text-slate-600">↔️整段</button>
+              <button type="button" data-mob-mode="multi" class="mob-swap-mode-btn px-2 py-1 rounded-lg font-bold text-slate-600">✂️拆線</button>
+              <button type="button" data-mob-mode="edit" class="mob-swap-mode-btn px-2 py-1 rounded-lg font-bold text-slate-600">✏️編修</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MOBILE COLLAPSIBLE TOOLS DRAWER -->
+        <div id="mobileSwapToolsDrawer" class="flex-col gap-2 bg-white rounded-2xl border border-slate-300 shadow-md p-3 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-slate-700">🔤 班表字體大小</span>
+            <div class="inline-flex items-center gap-1.5 bg-slate-100 px-2 py-1 rounded-xl border border-slate-300">
+              <button type="button" id="btnMobFontDec" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 font-black">A-</button>
+              <span id="mobFontPctLabel" class="w-12 text-center font-extrabold text-slate-900">100%</span>
+              <button type="button" id="btnMobFontInc" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 font-black">A+</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="btnMobUndoSwap" class="py-2 px-2.5 bg-amber-50 active:bg-amber-100 text-amber-900 border border-amber-300 rounded-xl font-bold">↩️ 還原上一筆</button>
+            <button type="button" id="btnMobToggleLog" class="py-2 px-2.5 bg-slate-100 active:bg-slate-200 text-slate-800 border border-slate-300 rounded-xl font-bold">📜 換班 Log (<span id="mobLogCount">0</span>)</button>
+            <label class="col-span-2 flex items-center justify-between py-1.5 px-3 bg-sky-50 border border-sky-200 rounded-xl text-sky-900 font-bold cursor-pointer">
+              <span>僅顯示有換班的人員</span>
+              <input id="chkMobSwapOnlyChanged" type="checkbox" class="accent-sky-600 w-4 h-4 rounded" />
+            </label>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200">
+            <button type="button" id="btnMobEditOpName" class="px-2.5 py-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl font-bold">🟢 修改我的協作姓名</button>
+            <button type="button" id="btnMobSwitchDesktop" class="px-2.5 py-1.5 bg-slate-800 text-white rounded-xl font-bold">💻 切換電腦版</button>
+          </div>
+        </div>
+
+        <!-- Top Control Bar (Desktop) -->
+        <div id="swapDesktopControlBar" class="bg-white rounded-2xl border border-slate-200 shadow-sm px-3 py-2 flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="btnSwapBackToPortal" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-xl text-sm font-extrabold transition flex items-center gap-1.5 shrink-0" title="返回入口網站首頁">
               <span>🏠</span><span>入口首頁</span>
@@ -1943,7 +2178,7 @@
               ⚠️ 即時移動游標需更新 Firestore 規則（點此複製）
             </button>
           </div>
-          <div class="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+          <div id="swapDesktopLegendBar" class="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
             <div class="flex flex-wrap items-center gap-3">
               <span class="font-bold text-slate-800" id="swapGridTitle">換班對照總表</span>
               <span id="swapLegendDiffItem" class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-white border-2 border-sky-600 inline-block"></span> 有換班異動 (藍框)</span>
@@ -2403,6 +2638,11 @@
         </button>
       </div>
     </div>
+  </div>
+
+  <!-- MOBILE STICKY BOTTOM ACTION BAR (Tap-to-Swap / Range / Overtime Split) -->
+  <div id="mobileSwapActionBar" class="fixed bottom-0 inset-x-0 z-[60] bg-slate-900/95 backdrop-blur text-white border-t-2 border-sky-400 shadow-2xl px-3 pt-2.5 pb-3 flex-col gap-2 text-xs">
+    <div id="mobileSwapActionContent" class="flex flex-col gap-2 max-w-xl mx-auto w-full"></div>
   </div>
 
   <!-- RIGHT-CLICK SPLIT MENU FOR STAGING BOX TOKENS -->
@@ -2871,7 +3111,13 @@
         lastSwappedKeys: [],
         multiDraft: null,       // { schedule, cellTags, tokens: [] }
         activeTokenId: null,    // click-to-assign selected token in staging box
-        fontScale: 100          // 100 ~ 200 (%)
+        fontScale: 100,         // 100 ~ 200 (%)
+        mobileToolsOpen: false,
+        mobileTapSrc: null,     // { staffId, day }
+        mobileTapTgt: null,     // { staffId, day }
+        mobileRangeStart: null, // { staffId, day }
+        mobileRangeTgt: null,   // { staffId, startDay, endDay }
+        mobileSplit: null       // { kind:'ot'|'tag', srcStaffId, srcDay, origShift, baseShift, line, tagId, tagName, tgtStaffId, tgtDay }
       },
       googleSheetUrl: DEFAULT_GSHEET_URL,
       notes: DEFAULT_NOTES,
@@ -7480,6 +7726,7 @@
         const box = document.getElementById('swapStagingFloatBox');
         if (box) box.classList.add('hidden');
         closeSwapTokenContextMenu();
+        clearMobileSwapSelection(false);
         if (typeof window.leaveSwapPresence === 'function') window.leaveSwapPresence();
       }
       updateDailyAlertIndicators();
@@ -9941,6 +10188,19 @@
             if (rangeSel && rangeSel.staffId === nurse.id && d >= rangeSel.startDay && d <= rangeSel.endDay) {
               extraCls += ' swap-range-selected';
             }
+            const mobRangeTgt = state.swapUi.mobileRangeTgt;
+            if (mobRangeTgt && mobRangeTgt.staffId === nurse.id && d >= mobRangeTgt.startDay && d <= mobRangeTgt.endDay) {
+              extraCls += ' swap-mobile-tgt-picked';
+            }
+            const mobSrc = state.swapUi.mobileTapSrc;
+            const mobTgt = state.swapUi.mobileTapTgt;
+            const mobSp = state.swapUi.mobileSplit;
+            const mobRStart = state.swapUi.mobileRangeStart;
+            if (mobSrc && mobSrc.staffId === nurse.id && mobSrc.day === d) extraCls += ' swap-mobile-src-picked';
+            if (mobTgt && mobTgt.staffId === nurse.id && mobTgt.day === d) extraCls += ' swap-mobile-tgt-picked';
+            if (mobRStart && mobRStart.staffId === nurse.id && mobRStart.day === d) extraCls += ' swap-mobile-src-picked';
+            if (mobSp && mobSp.srcStaffId === nurse.id && mobSp.srcDay === d) extraCls += ' swap-mobile-split-src';
+            if (mobSp && mobSp.tgtStaffId === nurse.id && mobSp.tgtDay === d) extraCls += ' swap-mobile-tgt-picked';
             if (isLocated) extraCls += ' swap-cell-located';
             if (flashSet.has(k)) extraCls += ' swap-just-swapped';
             if (vList) extraCls += ' cell-violation';
@@ -10302,7 +10562,20 @@
           }
         });
 
+        // Mobile Tap-to-Swap / Tap-Range / Tap-Split click handler (never fires during finger scroll!)
+        swapTable.addEventListener('click', e => {
+          if (!isMobileUiActive()) return;
+          if (!state.swapBaseline) return;
+          const cell = e.target.closest('.swap-grid-cell');
+          if (!cell) return;
+          const sid = cell.dataset.swapStaff;
+          const day = parseInt(cell.dataset.swapDay, 10);
+          handleMobileSwapCellTap(sid, day);
+        });
+
         swapTable.addEventListener('pointerdown', e => {
+          // On mobile UI, do NOT intercept pointerdown so native 2-axis finger scrolling stays 100% silky smooth!
+          if (isMobileUiActive()) return;
           if (e.button !== 0) return;
           if (!state.swapBaseline) return;
           const cell = e.target.closest('.swap-grid-cell');
@@ -10802,6 +11075,626 @@
       });
     }
 
+    // =========================================================================
+    // MOBILE RESPONSIVE & TOUCH-OPTIMIZED SWAP ENGINE (Scheme A)
+    // =========================================================================
+    const UI_LAYOUT_PREF_KEY = 'anes_ui_layout_pref_v1';
+
+    function getUiLayoutPref() {
+      try {
+        const v = localStorage.getItem(UI_LAYOUT_PREF_KEY);
+        if (v === 'mobile' || v === 'desktop' || v === 'auto') return v;
+      } catch (_) {}
+      return 'auto';
+    }
+
+    function isMobileUiActive() {
+      const pref = getUiLayoutPref();
+      if (pref === 'mobile') return true;
+      if (pref === 'desktop') return false;
+      const w = window.innerWidth || document.documentElement.clientWidth || 1024;
+      const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      return w <= 820 || (coarse && w <= 960);
+    }
+
+    function applyResponsiveLayoutMode() {
+      const mobile = isMobileUiActive();
+      const prev = document.body.classList.contains('is-mobile-ui');
+      document.body.classList.toggle('is-mobile-ui', mobile);
+      const portalLbl = document.getElementById('portalLayoutModeLabel');
+      if (portalLbl) portalLbl.textContent = mobile ? '電腦版' : '手機版';
+      if (!mobile) {
+        clearMobileSwapSelection(false);
+        document.body.classList.remove('mobile-action-visible');
+      }
+      if (prev !== mobile && state.portalMode === 'swap' && typeof renderSwapTab === 'function') {
+        renderSwapTab();
+      } else if (mobile && state.portalMode === 'swap') {
+        renderMobileSwapChrome();
+      }
+    }
+
+    function setUiLayoutPref(pref) {
+      try { localStorage.setItem(UI_LAYOUT_PREF_KEY, pref); } catch (_) {}
+      applyResponsiveLayoutMode();
+      showToast(isMobileUiActive() ? '📱 已切換為手機觸控優化模式' : '💻 已切換為電腦完整模式');
+    }
+
+    function clearMobileSwapSelection(rerender = true) {
+      state.swapUi.mobileTapSrc = null;
+      state.swapUi.mobileTapTgt = null;
+      state.swapUi.mobileRangeStart = null;
+      state.swapUi.mobileRangeTgt = null;
+      state.swapUi.mobileSplit = null;
+      state.swapUi.rangeSel = null;
+      if (rerender) {
+        renderSwapGrid();
+        renderMobileSwapActionBar();
+      } else {
+        renderMobileSwapActionBar();
+      }
+    }
+
+    function openMobileStaffPickerModal(target = 'swap') {
+      const visible = getVisibleStaff();
+      const isSwap = target === 'swap';
+      const curIds = isSwap
+        ? [...(state.swapUi.checkedStaffIds || [])]
+        : [...((state.previewUi && state.previewUi.checkedStaffIds) || [])];
+      const selectedSet = new Set(curIds);
+      const eff = (isSwap && state.swapBaseline)
+        ? computeEffectiveSwapData(state.swapBaseline, state.swapRecords)
+        : { changedStaffIds: new Set() };
+
+      const renderListHtml = (filterTxt = '') => {
+        const kw = filterTxt.trim().toLowerCase();
+        const filtered = kw ? visible.filter(n => (n.name || '').toLowerCase().includes(kw)) : visible;
+        if (filtered.length === 0) {
+          return '<div class="col-span-2 py-6 text-center text-slate-400">查無符合姓名</div>';
+        }
+        return filtered.map(n => {
+          const chk = selectedSet.has(n.id);
+          const badge = n.fixedE ? '<span class="px-1 rounded bg-amber-100 text-amber-800 text-[10px]">包E</span>'
+            : (n.fixedN ? '<span class="px-1 rounded bg-indigo-100 text-indigo-800 text-[10px]">包N</span>' : '');
+          const swTag = (isSwap && eff.changedStaffIds.has(n.id))
+            ? '<span class="px-1 rounded bg-sky-100 text-sky-700 text-[10px]">已換</span>' : '';
+          return `<button type="button" data-msp-id="${n.id}"
+            class="msp-item-btn flex items-center justify-between gap-1.5 px-3 py-2.5 rounded-xl border-2 text-left transition ${
+              chk ? 'bg-teal-50 border-teal-500 text-teal-950 font-extrabold shadow-xs' : 'bg-white border-slate-200 text-slate-700 font-semibold'
+            }">
+            <span class="flex items-center gap-1.5 truncate">
+              <span class="w-4 h-4 rounded flex items-center justify-center text-[11px] font-black shrink-0 ${chk ? 'bg-teal-600 text-white' : 'border border-slate-300 bg-slate-50'}">${chk ? '✓' : ''}</span>
+              <span class="truncate text-sm">${escapeHtmlText(n.name)}</span>
+            </span>
+            <span class="flex items-center gap-0.5 shrink-0">${badge}${swTag}</span>
+          </button>`;
+        }).join('');
+      };
+
+      showModal(isSwap ? '👥 快選換班對象（對照模式）' : '👥 快選預覽人員', `
+        <div class="space-y-3 text-xs">
+          <div class="flex items-center gap-2">
+            <input id="mobileStaffPickerSearch" type="text" placeholder="🔍 輸入姓名快速搜尋..." autocomplete="off"
+              class="flex-1 px-3 py-2 border-2 border-slate-300 focus:border-teal-500 focus:outline-none rounded-xl font-bold" />
+            <button type="button" id="btnMspClearAll" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold shrink-0">清空</button>
+          </div>
+          <div id="mspSelectedSummary" class="text-[11px] font-bold text-teal-800 bg-teal-50 px-2.5 py-1.5 rounded-xl border border-teal-200"></div>
+          <div id="mspGridWrap" class="grid grid-cols-2 gap-2 max-h-[50vh] overflow-y-auto pr-0.5"></div>
+        </div>
+      `, [
+        {
+          text: '👥 顯示所有人',
+          className: 'px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl text-xs font-bold',
+          onClick: () => {
+            if (isSwap) {
+              state.swapUi.checkedStaffIds = [];
+              state.swapUi.focusCheckedStaff = false;
+              renderSwapTab();
+            } else {
+              if (!state.previewUi) state.previewUi = { checkedStaffIds: [], focusCheckedStaff: false, fontScale: 100 };
+              state.previewUi.checkedStaffIds = [];
+              state.previewUi.focusCheckedStaff = false;
+              renderScheduleGrid();
+              renderOfficialTab();
+            }
+            closeModal();
+          }
+        },
+        {
+          text: '🔍 確定：只顯示已選',
+          className: 'px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-extrabold shadow-sm',
+          onClick: () => {
+            const arr = Array.from(selectedSet);
+            if (isSwap) {
+              state.swapUi.checkedStaffIds = arr;
+              state.swapUi.focusCheckedStaff = arr.length > 0;
+              renderSwapTab();
+            } else {
+              if (!state.previewUi) state.previewUi = { checkedStaffIds: [], focusCheckedStaff: false, fontScale: 100 };
+              state.previewUi.checkedStaffIds = arr;
+              state.previewUi.focusCheckedStaff = arr.length > 0;
+              renderScheduleGrid();
+              renderOfficialTab();
+            }
+            closeModal();
+            if (arr.length > 0) showToast(`🎯 已聚焦顯示 ${arr.length} 位同仁，方便滑動比對`);
+          }
+        }
+      ]);
+
+      const searchInp = document.getElementById('mobileStaffPickerSearch');
+      const gridWrap = document.getElementById('mspGridWrap');
+      const sumEl = document.getElementById('mspSelectedSummary');
+      const footerBtns = document.querySelectorAll('#modalFooter button');
+      const okBtn = footerBtns[footerBtns.length - 1];
+
+      const syncPickerView = () => {
+        if (gridWrap) gridWrap.innerHTML = renderListHtml(searchInp ? searchInp.value : '');
+        const names = Array.from(selectedSet).map(id => {
+          const n = visible.find(x => x.id === id);
+          return n ? n.name : id;
+        });
+        if (sumEl) {
+          sumEl.textContent = names.length > 0
+            ? `已選擇 ${names.length} 人：${names.join('、')}`
+            : '請點選要一起對照的同仁（通常選 2～3 人最清晰）';
+        }
+        if (okBtn) {
+          okBtn.textContent = names.length > 0 ? `🔍 確定：只顯示已選 (${names.length}人)` : '👥 確定：顯示全部';
+        }
+        if (gridWrap) {
+          gridWrap.querySelectorAll('.msp-item-btn').forEach(btn => {
+            btn.onclick = () => {
+              const id = btn.dataset.mspId;
+              if (selectedSet.has(id)) selectedSet.delete(id);
+              else selectedSet.add(id);
+              syncPickerView();
+            };
+          });
+        }
+      };
+
+      if (searchInp) searchInp.oninput = syncPickerView;
+      const clrBtn = document.getElementById('btnMspClearAll');
+      if (clrBtn) clrBtn.onclick = () => { selectedSet.clear(); syncPickerView(); };
+      syncPickerView();
+    }
+
+    function executeMobileSplitTransfer() {
+      const sp = state.swapUi.mobileSplit;
+      if (!sp || !sp.tgtStaffId || !sp.tgtDay || !state.swapBaseline) return;
+      const eff = computeEffectiveSwapData(state.swapBaseline, state.swapRecords);
+      const srcK = cellKey(sp.srcStaffId, sp.srcDay);
+      const tgtK = cellKey(sp.tgtStaffId, sp.tgtDay);
+      if (srcK === tgtK) {
+        showToast('目標格與來源格相同，請改選其他同仁');
+        return;
+      }
+      const srcOrigS = eff.schedule[srcK] || '';
+      const srcOrigT = eff.cellTags[srcK] || '';
+      const tgtOrigS = eff.schedule[tgtK] || '';
+      const tgtOrigT = eff.cellTags[tgtK] || '';
+      const srcN = state.staff.find(n => n.id === sp.srcStaffId);
+      const tgtN = state.staff.find(n => n.id === sp.tgtStaffId);
+
+      if (sp.kind === 'ot') {
+        if (!tgtOrigS || LEAVE_SHIFTS.includes(tgtOrigS)) {
+          showToast(`⚠️ 請點選有上班的班別（如 8、8F、E、10）接收「+${sp.line}」加班線`);
+          return;
+        }
+        const parsedTgt = parseOvertimeShift(tgtOrigS);
+        const newSrcS = parsedTgt.line ? (sp.baseShift + parsedTgt.line) : sp.baseShift;
+        const newTgtS = parsedTgt.base + sp.line;
+        const changes = [
+          { staffId: sp.srcStaffId, day: sp.srcDay, fromShift: srcOrigS, toShift: newSrcS, fromTag: srcOrigT, toTag: srcOrigT },
+          { staffId: sp.tgtStaffId, day: sp.tgtDay, fromShift: tgtOrigS, toShift: newTgtS, fromTag: tgtOrigT, toTag: tgtOrigT }
+        ];
+        clearMobileSwapSelection(false);
+        const rec = commitCustomSwapChanges(changes, `加班線移轉 (+${sp.line})`, `${srcN ? srcN.name : ''} → ${tgtN ? tgtN.name : ''}`, [srcK, tgtK]);
+        if (rec) {
+          showToast(`⚡ 已完成加班線移轉 #${String(rec.seq).padStart(2, '0')}：${tgtN ? tgtN.name : ''} → ${newTgtS}`);
+        }
+      } else if (sp.kind === 'tag') {
+        const changes = [
+          { staffId: sp.srcStaffId, day: sp.srcDay, fromShift: srcOrigS, toShift: srcOrigS, fromTag: srcOrigT, toTag: tgtOrigT && tgtOrigT !== sp.tagId ? tgtOrigT : '' },
+          { staffId: sp.tgtStaffId, day: sp.tgtDay, fromShift: tgtOrigS, toShift: tgtOrigS, fromTag: tgtOrigT, toTag: sp.tagId }
+        ];
+        clearMobileSwapSelection(false);
+        const rec = commitCustomSwapChanges(changes, `${sp.tagName}移轉`, `${srcN ? srcN.name : ''} → ${tgtN ? tgtN.name : ''}`, [srcK, tgtK]);
+        if (rec) {
+          showToast(`🏷️ 已將「${sp.tagName}」移轉給 ${tgtN ? tgtN.name : ''} (${state.month}/${sp.tgtDay})`);
+        }
+      }
+      renderMobileSwapChrome();
+    }
+
+    function startMobileSplitFromCell(staffId, day, kind) {
+      if (!state.swapBaseline) return;
+      const eff = computeEffectiveSwapData(state.swapBaseline, state.swapRecords);
+      const k = cellKey(staffId, day);
+      const s = eff.schedule[k] || '';
+      const t = eff.cellTags[k] || '';
+      const parsed = parseOvertimeShift(s);
+      const ctrlObj = getCtrlTagObj();
+      const tagObj = t ? (state.customTags.find(x => x.id === t) || ctrlObj) : null;
+
+      if (kind === 'ot' && !parsed.line) {
+        showToast('此格沒有可拆分的 a / b / c 加班線');
+        return;
+      }
+      if (kind === 'tag' && !tagObj) {
+        showToast('此格沒有可拆分的控台標記');
+        return;
+      }
+      state.swapUi.mobileTapSrc = null;
+      state.swapUi.mobileTapTgt = null;
+      state.swapUi.mobileRangeStart = null;
+      state.swapUi.mobileRangeTgt = null;
+      state.swapUi.rangeSel = null;
+      state.swapUi.mobileSplit = {
+        kind,
+        srcStaffId: staffId,
+        srcDay: day,
+        origShift: s,
+        baseShift: parsed.base,
+        line: parsed.line,
+        tagId: tagObj ? tagObj.id : '',
+        tagName: tagObj ? tagObj.name : '',
+        tgtStaffId: '',
+        tgtDay: 0
+      };
+      renderSwapGrid();
+      renderMobileSwapActionBar();
+    }
+
+    function handleMobileSwapCellTap(sid, day) {
+      if (state.swapUi.viewMode !== 'diff') {
+        showToast(state.swapUi.viewMode === 'final'
+          ? '👀 「預覽」僅供檢視，請點上方「🔄換班」進行操作'
+          : '📋 「原始班表」不可修改，請點上方「🔄換班」');
+        return;
+      }
+
+      const mode = state.swapUi.mode || 'direct';
+      if (mode === 'edit') {
+        openSwapCellEditModal(sid, day);
+        return;
+      }
+
+      if (state.swapUi.mobileSplit) {
+        const sp = state.swapUi.mobileSplit;
+        if (sp.srcStaffId === sid && sp.srcDay === day) {
+          clearMobileSwapSelection(true);
+          return;
+        }
+        sp.tgtStaffId = sid;
+        sp.tgtDay = day;
+        renderSwapGrid();
+        renderMobileSwapActionBar();
+        return;
+      }
+
+      if (mode === 'multi') {
+        const eff = computeEffectiveSwapData(state.swapBaseline, state.swapRecords);
+        const k = cellKey(sid, day);
+        const s = eff.schedule[k] || '';
+        const t = eff.cellTags[k] || '';
+        const parsed = parseOvertimeShift(s);
+        const hasOt = !!parsed.line;
+        const hasTag = !!t;
+        if (!hasOt && !hasTag) {
+          showToast('ℹ️ 請點選含有 a/b/c 加班線（如 8a、8b、Ea）或 控台 的格子');
+          return;
+        }
+        if (hasOt && !hasTag) {
+          startMobileSplitFromCell(sid, day, 'ot');
+        } else if (!hasOt && hasTag) {
+          startMobileSplitFromCell(sid, day, 'tag');
+        } else {
+          state.swapUi.mobileTapSrc = { staffId: sid, day };
+          state.swapUi.mobileTapTgt = null;
+          renderSwapGrid();
+          renderMobileSwapActionBar();
+        }
+        return;
+      }
+
+      if (mode === 'range') {
+        const sel = state.swapUi.rangeSel;
+        const rStart = state.swapUi.mobileRangeStart;
+        if (!sel && !rStart) {
+          state.swapUi.mobileRangeStart = { staffId: sid, day };
+          state.swapUi.mobileRangeTgt = null;
+          renderSwapGrid();
+          renderMobileSwapActionBar();
+        } else if (!sel && rStart) {
+          if (rStart.staffId === sid) {
+            const sD = Math.min(rStart.day, day);
+            const eD = Math.max(rStart.day, day);
+            state.swapUi.mobileRangeStart = null;
+            state.swapUi.rangeSel = { staffId: sid, startDay: sD, endDay: eD };
+            state.swapUi.mobileRangeTgt = null;
+            renderSwapGrid();
+            renderMobileSwapActionBar();
+          } else {
+            state.swapUi.mobileRangeStart = { staffId: sid, day };
+            renderSwapGrid();
+            renderMobileSwapActionBar();
+          }
+        } else {
+          const len = sel.endDay - sel.startDay + 1;
+          const daysInM = getDaysInMonth(state.year, state.month);
+          let tStart = sel.startDay;
+          if (!state.swapUi.rangeAlignDate) {
+            tStart = Math.max(1, Math.min(daysInM - len + 1, day));
+          }
+          const tEnd = tStart + len - 1;
+          if (sid === sel.staffId && !(tEnd < sel.startDay || tStart > sel.endDay)) {
+            showToast('⚠️ 請點選欲互換的另一位同仁列');
+            return;
+          }
+          state.swapUi.mobileRangeTgt = { staffId: sid, startDay: tStart, endDay: tEnd };
+          renderSwapGrid();
+          renderMobileSwapActionBar();
+        }
+        return;
+      }
+
+      // Default mode === 'direct': 2-Tap Swap with confirmation bar!
+      const src = state.swapUi.mobileTapSrc;
+      if (!src) {
+        state.swapUi.mobileTapSrc = { staffId: sid, day };
+        state.swapUi.mobileTapTgt = null;
+        renderSwapGrid();
+        renderMobileSwapActionBar();
+      } else if (src.staffId === sid && src.day === day) {
+        clearMobileSwapSelection(true);
+      } else {
+        state.swapUi.mobileTapTgt = { staffId: sid, day };
+        renderSwapGrid();
+        renderMobileSwapActionBar();
+      }
+    }
+
+    function renderMobileSwapActionBar() {
+      const bar = document.getElementById('mobileSwapActionBar');
+      const content = document.getElementById('mobileSwapActionContent');
+      if (!bar || !content) return;
+
+      const isSwapVisible = !document.getElementById('tab-swap')?.classList.contains('hidden');
+      if (!isMobileUiActive() || !isSwapVisible || !state.swapBaseline || state.swapUi.viewMode !== 'diff') {
+        bar.classList.remove('mobile-action-open');
+        document.body.classList.remove('mobile-action-visible');
+        return;
+      }
+
+      const eff = computeEffectiveSwapData(state.swapBaseline, state.swapRecords);
+      const ctrlObj = getCtrlTagObj();
+      const nameOf = id => {
+        const n = state.staff.find(x => x.id === id);
+        return n ? n.name : id;
+      };
+      const mode = state.swapUi.mode || 'direct';
+      const src = state.swapUi.mobileTapSrc;
+      const tgt = state.swapUi.mobileTapTgt;
+      const rStart = state.swapUi.mobileRangeStart;
+      const rSel = state.swapUi.rangeSel;
+      const rTgt = state.swapUi.mobileRangeTgt;
+      const sp = state.swapUi.mobileSplit;
+
+      let html = '';
+
+      if (sp) {
+        const srcName = nameOf(sp.srcStaffId);
+        const itemLabel = sp.kind === 'ot' ? `⚡ +${sp.line} 加班線` : `🏷️ ${sp.tagName}`;
+        if (!sp.tgtStaffId) {
+          html = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-extrabold text-amber-300 truncate">✂️ 手上拿著：${itemLabel}</div>
+                <div class="text-[11px] text-slate-300 truncate">來源：${srcName} ${state.month}/${sp.srcDay}（將變為 ${sp.kind === 'ot' ? sp.baseShift : sp.origShift}）→ 請滑動點擊目標同仁班格</div>
+              </div>
+              <button type="button" id="btnMobActCancel" class="px-3 py-2 bg-slate-700 active:bg-slate-600 rounded-xl font-bold shrink-0">✕ 取消</button>
+            </div>`;
+        } else {
+          const tgtName = nameOf(sp.tgtStaffId);
+          const tgtS = eff.schedule[cellKey(sp.tgtStaffId, sp.tgtDay)] || '';
+          const previewTgt = sp.kind === 'ot'
+            ? (tgtS && !LEAVE_SHIFTS.includes(tgtS) ? parseOvertimeShift(tgtS).base + sp.line : '⚠️非上班班別')
+            : `${tgtS || '空'} ＋ ${sp.tagName}`;
+          html = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-extrabold text-emerald-300 truncate">${itemLabel} ➜ ${tgtName} ${state.month}/${sp.tgtDay}（${previewTgt}）</div>
+                <div class="text-[11px] text-slate-300 truncate">來源：${srcName} ${state.month}/${sp.srcDay}（${sp.origShift} → ${sp.kind === 'ot' ? sp.baseShift : sp.origShift}）</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btnMobActConfirmSplit" class="flex-1 py-2.5 bg-emerald-500 active:bg-emerald-600 text-white rounded-xl text-sm font-black shadow-md">✅ 確認移轉並儲存</button>
+              <button type="button" id="btnMobActCancel" class="px-3.5 py-2.5 bg-slate-700 active:bg-slate-600 rounded-xl font-bold">✕ 取消</button>
+            </div>`;
+        }
+      } else if (src && tgt) {
+        const s1 = eff.schedule[cellKey(src.staffId, src.day)] || '空';
+        const s2 = eff.schedule[cellKey(tgt.staffId, tgt.day)] || '空';
+        html = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0 font-extrabold text-sm text-white truncate">
+              ${nameOf(src.staffId)} ${state.month}/${src.day}【${s1}】 ⇄ ${nameOf(tgt.staffId)} ${state.month}/${tgt.day}【${s2}】
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btnMobActConfirmSwap" class="flex-1 py-2.5 bg-emerald-500 active:bg-emerald-600 text-white rounded-xl text-sm font-black shadow-md">✅ 確認交換並儲存</button>
+            <button type="button" id="btnMobActResetTgt" class="px-3 py-2.5 bg-slate-700 active:bg-slate-600 rounded-xl font-bold">↩️ 重選</button>
+            <button type="button" id="btnMobActCancel" class="px-3 py-2.5 bg-slate-700 active:bg-slate-600 rounded-xl font-bold">✕</button>
+          </div>`;
+      } else if (src) {
+        const k = cellKey(src.staffId, src.day);
+        const s1 = eff.schedule[k] || '';
+        const t1 = eff.cellTags[k] || '';
+        const parsed = parseOvertimeShift(s1);
+        const tagObj = t1 ? (state.customTags.find(x => x.id === t1) || ctrlObj) : null;
+        const splitBtns = [];
+        if (parsed.line) {
+          splitBtns.push(`<button type="button" id="btnMobQuickSplitOt" class="px-2.5 py-1.5 bg-emerald-600 active:bg-emerald-700 text-white rounded-xl font-extrabold">✂️ 拆出 +${parsed.line}</button>`);
+        }
+        if (tagObj) {
+          splitBtns.push(`<button type="button" id="btnMobQuickSplitTag" class="px-2.5 py-1.5 bg-amber-500 active:bg-amber-600 text-white rounded-xl font-extrabold">✂️ 拆出 ${tagObj.name}</button>`);
+        }
+        html = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-extrabold text-sky-300 truncate">👆 已選：${nameOf(src.staffId)} ${state.month}/${src.day}【${s1 || '空'}】${tagObj ? ` ＋${tagObj.name}` : ''}</div>
+              <div class="text-[11px] text-slate-300">${mode === 'multi' ? '請選擇下方要拆出的加班線或控台' : '請滑動找到對象，點擊第 2 格即可交換'}</div>
+            </div>
+            <button type="button" id="btnMobActCancel" class="px-3 py-2 bg-slate-700 active:bg-slate-600 rounded-xl font-bold shrink-0">✕ 取消</button>
+          </div>
+          ${splitBtns.length > 0 ? `<div class="flex flex-wrap items-center gap-2 pt-0.5">${splitBtns.join('')}</div>` : ''}`;
+      } else if (mode === 'range' && (rStart || rSel)) {
+        if (rStart && !rSel) {
+          html = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-extrabold text-indigo-300 truncate">↔️ 起點：${nameOf(rStart.staffId)} ${state.month}/${rStart.day}</div>
+                <div class="text-[11px] text-slate-300">請點選同一人的「結束日期」完成區段框選</div>
+              </div>
+              <button type="button" id="btnMobActCancel" class="px-3 py-2 bg-slate-700 rounded-xl font-bold shrink-0">✕ 取消</button>
+            </div>`;
+        } else if (rSel && !rTgt) {
+          const cnt = rSel.endDay - rSel.startDay + 1;
+          html = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-extrabold text-indigo-300 truncate">↔️ 已框選：${nameOf(rSel.staffId)} ${state.month}/${rSel.startDay}～${rSel.endDay} (${cnt}天)</div>
+                <div class="text-[11px] text-slate-300">請點擊欲互換的「目標同仁列」</div>
+              </div>
+              <button type="button" id="btnMobActCancel" class="px-3 py-2 bg-slate-700 rounded-xl font-bold shrink-0">✕ 取消</button>
+            </div>
+            <label class="inline-flex items-center gap-1.5 text-[11px] text-indigo-200 font-semibold">
+              <input id="chkMobRangeAlign" type="checkbox" ${state.swapUi.rangeAlignDate ? 'checked' : ''} class="accent-indigo-400" />
+              <span>同日期對齊（取消可跨日期互換）</span>
+            </label>`;
+        } else if (rSel && rTgt) {
+          const cnt = rSel.endDay - rSel.startDay + 1;
+          html = `
+            <div class="font-extrabold text-emerald-300 truncate">
+              ↔️ ${nameOf(rSel.staffId)} (${state.month}/${rSel.startDay}~${rSel.endDay}) ⇄ ${nameOf(rTgt.staffId)} (${state.month}/${rTgt.startDay}~${rTgt.endDay})・共${cnt}天
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btnMobActConfirmRange" class="flex-1 py-2.5 bg-emerald-500 active:bg-emerald-600 text-white rounded-xl text-sm font-black shadow-md">✅ 確認整段互換</button>
+              <button type="button" id="btnMobActCancel" class="px-3.5 py-2.5 bg-slate-700 rounded-xl font-bold">✕ 取消</button>
+            </div>`;
+        }
+      }
+
+      if (!html) {
+        bar.classList.remove('mobile-action-open');
+        document.body.classList.remove('mobile-action-visible');
+        return;
+      }
+
+      content.innerHTML = html;
+      bar.classList.add('mobile-action-open');
+      document.body.classList.add('mobile-action-visible');
+
+      const btnCancel = document.getElementById('btnMobActCancel');
+      if (btnCancel) btnCancel.onclick = () => clearMobileSwapSelection(true);
+
+      const btnResetTgt = document.getElementById('btnMobActResetTgt');
+      if (btnResetTgt) {
+        btnResetTgt.onclick = () => {
+          state.swapUi.mobileTapTgt = null;
+          renderSwapGrid();
+          renderMobileSwapActionBar();
+        };
+      }
+
+      const btnConfirmSwap = document.getElementById('btnMobActConfirmSwap');
+      if (btnConfirmSwap && src && tgt) {
+        btnConfirmSwap.onclick = () => {
+          const sId = src.staffId, sDay = src.day, tId = tgt.staffId, tDay = tgt.day;
+          clearMobileSwapSelection(false);
+          executeDirectDragSwap(sId, sDay, tId, tDay);
+          renderMobileSwapChrome();
+        };
+      }
+
+      const btnQuickOt = document.getElementById('btnMobQuickSplitOt');
+      if (btnQuickOt && src) btnQuickOt.onclick = () => startMobileSplitFromCell(src.staffId, src.day, 'ot');
+      const btnQuickTag = document.getElementById('btnMobQuickSplitTag');
+      if (btnQuickTag && src) btnQuickTag.onclick = () => startMobileSplitFromCell(src.staffId, src.day, 'tag');
+
+      const btnConfirmSplit = document.getElementById('btnMobActConfirmSplit');
+      if (btnConfirmSplit) btnConfirmSplit.onclick = executeMobileSplitTransfer;
+
+      const chkAlign = document.getElementById('chkMobRangeAlign');
+      if (chkAlign) {
+        chkAlign.onchange = e => {
+          state.swapUi.rangeAlignDate = e.target.checked;
+          const deskChk = document.getElementById('chkSwapRangeAlignDate');
+          if (deskChk) deskChk.checked = e.target.checked;
+        };
+      }
+
+      const btnConfirmRange = document.getElementById('btnMobActConfirmRange');
+      if (btnConfirmRange && rSel && rTgt) {
+        btnConfirmRange.onclick = () => {
+          const sId = rSel.staffId, sS = rSel.startDay, sE = rSel.endDay;
+          const tId = rTgt.staffId, tS = rTgt.startDay, tE = rTgt.endDay;
+          clearMobileSwapSelection(false);
+          executeRangeDragSwap(sId, sS, sE, tId, tS, tE);
+          renderMobileSwapChrome();
+        };
+      }
+    }
+
+    function renderMobileSwapChrome() {
+      const mLbl = document.getElementById('mobSwapMonthLabel');
+      if (mLbl) mLbl.textContent = `${state.year}年${state.month}月`;
+
+      const pickCnt = (state.swapUi.checkedStaffIds || []).length;
+      const isFocused = !!state.swapUi.focusCheckedStaff && pickCnt > 0;
+      const pickTxt = document.getElementById('mobSwapPickBtnText');
+      const pickBtn = document.getElementById('btnMobSwapPickStaff');
+      if (pickTxt && pickBtn) {
+        pickTxt.textContent = isFocused ? `已選(${pickCnt})` : (pickCnt > 0 ? `選(${pickCnt})` : '選對象');
+        pickBtn.className = isFocused
+          ? 'px-2.5 py-1.5 bg-sky-600 active:bg-sky-700 text-white rounded-xl text-xs font-extrabold shadow-xs shrink-0 flex items-center gap-1 ring-2 ring-sky-300'
+          : 'px-2.5 py-1.5 bg-teal-600 active:bg-teal-700 text-white rounded-xl text-xs font-extrabold shadow-xs shrink-0 flex items-center gap-1';
+      }
+
+      const drawer = document.getElementById('mobileSwapToolsDrawer');
+      if (drawer) drawer.classList.toggle('mobile-drawer-open', !!state.swapUi.mobileToolsOpen);
+
+      const fontLbl = document.getElementById('mobFontPctLabel');
+      if (fontLbl) fontLbl.textContent = `${state.swapUi.fontScale || 100}%`;
+
+      const logCnt = document.getElementById('mobLogCount');
+      if (logCnt) logCnt.textContent = (state.swapRecords || []).length;
+
+      const chkMobChanged = document.getElementById('chkMobSwapOnlyChanged');
+      if (chkMobChanged) chkMobChanged.checked = !!state.swapUi.onlyChangedStaff;
+
+      const curView = state.swapUi.viewMode || 'diff';
+      document.querySelectorAll('.mob-swap-view-btn').forEach(btn => {
+        const active = btn.dataset.mobView === curView;
+        btn.className = active
+          ? 'mob-swap-view-btn px-2.5 py-1 rounded-lg font-extrabold bg-sky-600 text-white shadow-2xs'
+          : 'mob-swap-view-btn px-2 py-1 rounded-lg font-bold text-slate-600';
+      });
+
+      const curMode = state.swapUi.mode || 'direct';
+      document.querySelectorAll('.mob-swap-mode-btn').forEach(btn => {
+        const active = btn.dataset.mobMode === curMode;
+        const activeColor = curMode === 'range' ? 'bg-indigo-600' : (curMode === 'multi' ? 'bg-violet-600' : (curMode === 'edit' ? 'bg-amber-500' : 'bg-teal-600'));
+        btn.className = active
+          ? `mob-swap-mode-btn px-2.5 py-1 rounded-lg font-extrabold ${activeColor} text-white shadow-2xs`
+          : 'mob-swap-mode-btn px-2 py-1 rounded-lg font-bold text-slate-600';
+      });
+
+      renderMobileSwapActionBar();
+    }
+
     const SWAP_FONT_STEPS = [100, 115, 125, 140, 150, 175, 200];
     const SWAP_FONT_STORAGE_KEY = 'anes_swap_font_scale_v1';
 
@@ -10819,6 +11712,7 @@
       state.swapUi.fontScale = clamped;
       try { localStorage.setItem(SWAP_FONT_STORAGE_KEY, String(clamped)); } catch (_) {}
       applySwapFontScaleUI();
+      renderMobileSwapChrome();
     }
 
     function renderSwapTab() {
@@ -10839,6 +11733,7 @@
         const box = document.getElementById('swapStagingFloatBox');
         if (box) box.classList.add('hidden');
         closeSwapTokenContextMenu();
+        clearMobileSwapSelection(false);
         if (state.portalMode === 'swap') {
           onboard.classList.add('hidden');
           if (lockedLbl) lockedLbl.textContent = `${state.year}年${state.month}月`;
@@ -10939,6 +11834,7 @@
       renderSwapStagingBox();
       renderSwapGrid();
       renderSwapLedger();
+      renderMobileSwapChrome();
     }
 
     function initStagingBoxDragging() {
@@ -13245,6 +14141,7 @@
           const box = document.getElementById('swapStagingFloatBox');
           if (box) box.classList.add('hidden');
           closeSwapTokenContextMenu();
+          clearMobileSwapSelection(false);
           if (typeof window.leaveSwapPresence === 'function') window.leaveSwapPresence();
           updatePortalHomeSummary();
         } else if (mode === 'swap') {
@@ -13529,6 +14426,83 @@
         };
       }
       if (btnPCloud) btnPCloud.onclick = () => document.getElementById('btnOpenCloudModal')?.click();
+
+      // Mobile / Desktop Layout Switcher & Mobile Swap Controls
+      const btnToggleLayout = document.getElementById('btnToggleMobileLayoutPortal');
+      if (btnToggleLayout) {
+        btnToggleLayout.onclick = () => setUiLayoutPref(isMobileUiActive() ? 'desktop' : 'mobile');
+      }
+      const btnMobSwitchDesk = document.getElementById('btnMobSwitchDesktop');
+      if (btnMobSwitchDesk) {
+        btnMobSwitchDesk.onclick = () => {
+          state.swapUi.mobileToolsOpen = false;
+          setUiLayoutPref('desktop');
+        };
+      }
+      const btnPrevPicker = document.getElementById('btnPreviewOpenStaffPicker');
+      if (btnPrevPicker) {
+        btnPrevPicker.onclick = () => openMobileStaffPickerModal('preview');
+      }
+      const btnMobHome = document.getElementById('btnMobSwapHome');
+      if (btnMobHome) btnMobHome.onclick = () => enterPortalMode('home');
+      const btnMobPrevM = document.getElementById('btnMobSwapPrevM');
+      const btnMobNextM = document.getElementById('btnMobSwapNextM');
+      if (btnMobPrevM) btnMobPrevM.onclick = () => { clearMobileSwapSelection(false); shiftCurrentMonthBy(-1); };
+      if (btnMobNextM) btnMobNextM.onclick = () => { clearMobileSwapSelection(false); shiftCurrentMonthBy(1); };
+      const btnMobPick = document.getElementById('btnMobSwapPickStaff');
+      if (btnMobPick) btnMobPick.onclick = () => openMobileStaffPickerModal('swap');
+      const btnMobTools = document.getElementById('btnMobSwapToolsToggle');
+      if (btnMobTools) {
+        btnMobTools.onclick = () => {
+          state.swapUi.mobileToolsOpen = !state.swapUi.mobileToolsOpen;
+          renderMobileSwapChrome();
+        };
+      }
+      document.querySelectorAll('.mob-swap-view-btn').forEach(btn => {
+        btn.onclick = () => {
+          clearMobileSwapSelection(false);
+          state.swapUi.viewMode = btn.dataset.mobView;
+          renderSwapTab();
+        };
+      });
+      document.querySelectorAll('.mob-swap-mode-btn').forEach(btn => {
+        btn.onclick = () => {
+          clearMobileSwapSelection(false);
+          state.swapUi.mode = btn.dataset.mobMode;
+          if (state.swapUi.viewMode !== 'diff') state.swapUi.viewMode = 'diff';
+          renderSwapTab();
+        };
+      });
+      const btnMobFontDec = document.getElementById('btnMobFontDec');
+      const btnMobFontInc = document.getElementById('btnMobFontInc');
+      if (btnMobFontDec) btnMobFontDec.onclick = () => document.getElementById('btnSwapFontDec')?.click();
+      if (btnMobFontInc) btnMobFontInc.onclick = () => document.getElementById('btnSwapFontInc')?.click();
+      const btnMobUndo = document.getElementById('btnMobUndoSwap');
+      if (btnMobUndo) btnMobUndo.onclick = () => { undoLastSwapOrderQuick(); renderMobileSwapChrome(); };
+      const btnMobLog = document.getElementById('btnMobToggleLog');
+      if (btnMobLog) {
+        btnMobLog.onclick = () => {
+          state.swapUi.mobileToolsOpen = false;
+          document.getElementById('btnToggleSwapLog')?.click();
+          renderMobileSwapChrome();
+        };
+      }
+      const chkMobOnlyChg = document.getElementById('chkMobSwapOnlyChanged');
+      if (chkMobOnlyChg) {
+        chkMobOnlyChg.onchange = e => {
+          state.swapUi.onlyChangedStaff = e.target.checked;
+          const deskChk = document.getElementById('chkSwapOnlyChanged');
+          if (deskChk) deskChk.checked = e.target.checked;
+          renderSwapGrid();
+        };
+      }
+      const btnMobEditOp = document.getElementById('btnMobEditOpName');
+      if (btnMobEditOp) btnMobEditOp.onclick = () => document.getElementById('btnSwapEditOperatorName')?.click();
+
+      applyResponsiveLayoutMode();
+      window.addEventListener('resize', () => {
+        if (getUiLayoutPref() === 'auto') applyResponsiveLayoutMode();
+      });
     }
 
     // Boot Application
