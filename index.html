@@ -1224,21 +1224,33 @@
       font-size: 12px;
       font-family: 'Inter', 'Noto Sans TC', sans-serif;
     }
+    .wb-magnet-off {
+      background: linear-gradient(180deg, #ffe4e6 0%, #fecdd3 100%) !important;
+      color: #be123c !important;
+      border-color: #e11d48 !important;
+      min-width: 112px;
+      letter-spacing: 0.04em;
+    }
+    .wb-magnet-off::after {
+      background-color: #9f1239;
+    }
     .wb-ot-chip {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 22px;
-      height: 22px;
+      width: 28px;
+      height: 28px;
       border-radius: 3px;
-      background: linear-gradient(180deg, #e08d58 0%, #c26733 100%);
+      background: linear-gradient(180deg, #e89c63 0%, #c86f36 100%);
       color: #1c1917;
       border: 1.5px solid #7c2d12;
-      font-family: 'Times New Roman', serif;
+      font-family: 'Times New Roman', Georgia, serif;
       font-weight: 900;
-      font-size: 12px;
-      box-shadow: 1px 1px 2px rgba(0,0,0,0.28);
+      font-size: 15px;
+      line-height: 1;
+      box-shadow: 1px 2px 3px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.4);
       flex-shrink: 0;
+      user-select: none;
     }
     .wb-pleave-pill {
       display: inline-flex;
@@ -2977,6 +2989,7 @@
             <input id="chkWhereAmISkip4" type="checkbox" checked class="accent-indigo-600 rounded" />
             <span>略過4房(R1~3,5~11)</span>
           </label>
+          <button type="button" id="btnWhereAmISettings" class="hidden px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border-2 border-amber-400 rounded-xl font-extrabold shadow-2xs transition" title="限管理員操作：設定不列入房間人力名單與白板選項">⚙️ 白板設定</button>
           <button type="button" id="btnPrintWhereAmI" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-800 text-white rounded-xl font-bold transition">🖨️ 列印白板</button>
         </div>
       </div>
@@ -3336,6 +3349,29 @@
       '12':  [1, 0, 0, 0, 0, 1, 1, 1]
     };
 
+    const DEFAULT_WHITEBOARD_CONFIG = {
+      excludedNames: ['吳郁祺', '陳崴', '石琬勤'], // 預設打勾不列入房間人力（班表順序直接 PASS 向下替補）
+      hnName: '吳郁祺',
+      erasNames: ['石琬勤', '郭庭彣']
+    };
+
+    function normalizeWhiteboardConfig(cfg) {
+      if (!cfg || typeof cfg !== 'object') {
+        return JSON.parse(JSON.stringify(DEFAULT_WHITEBOARD_CONFIG));
+      }
+      const exList = Array.isArray(cfg.excludedNames)
+        ? [...new Set(cfg.excludedNames.map(s => String(s || '').trim()).filter(Boolean))]
+        : [...DEFAULT_WHITEBOARD_CONFIG.excludedNames];
+      const erasList = Array.isArray(cfg.erasNames) && cfg.erasNames.length > 0
+        ? cfg.erasNames.map(s => String(s || '').trim()).filter(Boolean)
+        : [...DEFAULT_WHITEBOARD_CONFIG.erasNames];
+      return {
+        excludedNames: exList,
+        hnName: String(cfg.hnName || DEFAULT_WHITEBOARD_CONFIG.hnName).trim() || DEFAULT_WHITEBOARD_CONFIG.hnName,
+        erasNames: erasList
+      };
+    }
+
     const DEFAULT_CUSTOM_DEMAND_PRESETS = [
       {
         id: 'custom_dem_1',
@@ -3561,6 +3597,7 @@
         focusCheckedStaff: false,
         fontScale: 100
       },
+      whiteboardConfig: JSON.parse(JSON.stringify(DEFAULT_WHITEBOARD_CONFIG)),
       whereAmIUi: {
         day: new Date().getDate(),
         searchText: '',
@@ -3681,6 +3718,7 @@
             }
             if (dbStore.settings.demand) state.demand = normalizeDemandMatrix(dbStore.settings.demand);
             if (Array.isArray(dbStore.settings.customDemandPresets)) state.customDemandPresets = normalizeCustomDemandPresets(dbStore.settings.customDemandPresets);
+            if (dbStore.settings.whiteboardConfig) state.whiteboardConfig = normalizeWhiteboardConfig(dbStore.settings.whiteboardConfig);
             if (typeof dbStore.settings.enableExtra10 === 'boolean') state.enableExtra10 = dbStore.settings.enableExtra10;
             if (typeof dbStore.settings.showHolidayWorkStat === 'boolean') {
               state.showHolidayWorkStat = dbStore.settings.showHolidayWorkStat;
@@ -3845,6 +3883,7 @@
           staff: state.staff,
           demand: state.demand,
           customDemandPresets: state.customDemandPresets,
+          whiteboardConfig: normalizeWhiteboardConfig(state.whiteboardConfig),
           enableExtra10: state.enableExtra10,
           showHolidayWorkStat: state.showHolidayWorkStat,
           showOvertimeStats: state.showOvertimeStats,
@@ -13445,7 +13484,28 @@
     // =========================================================================
     // SECTION 8.8: "我在哪裡" VIRTUAL ROOM ASSIGNMENT WHITEBOARD
     // =========================================================================
+    function isWhereAmIAdmin() {
+      return typeof window.isCloudAdmin === 'function' ? !!window.isCloudAdmin() : false;
+    }
+
+    function parseWhiteboardShift(rawShift) {
+      const compact = String(rawShift || '').replace(/\s+/g, '').trim();
+      if (!compact || LEAVE_SHIFTS.includes(compact)) {
+        return { base: compact, otLine: '' };
+      }
+      // Match trailing overtime line a/b/c (case-insensitive, e.g. 8a, 8A, 8b, 8c, Ea, Eb, 8Fa, 10a)
+      const m = compact.match(/^(.+?)([a-cA-C])$/);
+      if (m && m[1]) {
+        return { base: m[1].toUpperCase(), otLine: m[2].toUpperCase() };
+      }
+      return { base: compact.toUpperCase(), otLine: '' };
+    }
+
     function getWhereAmIEffectiveDayData(day) {
+      const wbCfg = normalizeWhiteboardConfig(state.whiteboardConfig);
+      state.whiteboardConfig = wbCfg;
+      const excludedNormSet = new Set(wbCfg.excludedNames.map(normalizeNameForMatch));
+
       const hasOfficial = !!(state.officialSchedule && Object.keys(state.officialSchedule).length > 0);
       const eff = state.swapBaseline
         ? computeEffectiveSwapData(state.swapBaseline, state.swapRecords)
@@ -13466,6 +13526,7 @@
 
       const day8Ctrl = [];
       const day8Pool = [];
+      const excludedDay8List = [];
       const j1List = [];
       const j2List = [];
       const jrList = [];
@@ -13483,9 +13544,13 @@
       const tempLeaveList = [];
       const offList = [];
 
-      visible.forEach(nurse => {
+      let anchor8aRosterIdx = -1;
+      let hasAnySchedOnDay = false;
+
+      visible.forEach((nurse, rosterIdx) => {
         const k = cellKey(nurse.id, day);
         const rawShift = String((srcSched && srcSched[k]) || '').trim();
+        if (rawShift) hasAnySchedOnDay = true;
         const tagId = (srcTags && srcTags[k]) || '';
         const isCtrl = tagId === ctrlId;
         const pRec = pRecords[k] || null;
@@ -13501,14 +13566,23 @@
           return;
         }
 
-        const parsed = parseOvertimeShift(rawShift);
-        const base = parsed.base || rawShift;
-        const otLine = parsed.line ? parsed.line.toUpperCase() : '';
-        const item = { nurse, shift: rawShift, base, otLine, isCtrl, pHrs };
+        const parsed = parseWhiteboardShift(rawShift);
+        const base = parsed.base;
+        const otLine = parsed.otLine;
+        const item = { nurse, shift: rawShift, base, otLine, isCtrl, pHrs, rosterIdx };
 
         if (base === '8') {
-          if (isCtrl) day8Ctrl.push(item);
-          else day8Pool.push(item);
+          if (otLine === 'A' && anchor8aRosterIdx === -1) {
+            anchor8aRosterIdx = rosterIdx;
+          }
+          if (isCtrl) {
+            day8Ctrl.push(item);
+          } else if (excludedNormSet.has(normalizeNameForMatch(nurse.name))) {
+            // Excluded from room manpower -> PASS directly and let next staff in roster substitute
+            excludedDay8List.push(item);
+          } else {
+            day8Pool.push(item);
+          }
         } else if (base === 'J1') {
           j1List.push(item);
         } else if (base === 'J2') {
@@ -13538,11 +13612,41 @@
         }
       });
 
-      // Room rotation logic: start from 8a (green cell) as Room 1 and rotate in schedule roster order through 10 rooms; extras -> FREE
+      // Check HN (吳郁祺) leave status on this day
+      const hnName = wbCfg.hnName || '吳郁祺';
+      const hnNorm = normalizeNameForMatch(hnName);
+      const hnNurse = (state.staff || []).find(n => n && normalizeNameForMatch(n.name) === hnNorm) || null;
+      let hnIsOff = false;
+      let hnLeaveDetail = '';
+      let hnPHrs = 0;
+      if (hnNurse) {
+        const hk = cellKey(hnNurse.id, day);
+        const hRaw = String((srcSched && srcSched[hk]) || '').trim();
+        const hpRec = pRecords[hk] || null;
+        hnPHrs = (hpRec && Number(hpRec.hours) < 0) ? Number(hpRec.hours) : 0;
+        const hpLv = (hpRec && hpRec.leaveType) ? String(hpRec.leaveType).trim() : '';
+        if (hpLv) {
+          hnIsOff = true;
+          hnLeaveDetail = hpLv;
+        } else if (LEAVE_SHIFTS.includes(hRaw)) {
+          hnIsOff = true;
+          hnLeaveDetail = hRaw;
+        } else if (!hRaw && (isWeekendOrHoliday(day) || hasAnySchedOnDay)) {
+          hnIsOff = true;
+          hnLeaveDetail = '休假';
+        }
+      } else if (isWeekendOrHoliday(day)) {
+        hnIsOff = true;
+        hnLeaveDetail = '假日';
+      }
+
+      // Room rotation logic: start from 8a (green cell) as Room 1, PASS any excluded staff directly to next in roster order
       let orderedDay8 = [...day8Pool];
-      const idx8a = day8Pool.findIndex(it => it.shift === '8a' || (it.base === '8' && it.otLine === 'A'));
-      if (idx8a > 0) {
-        orderedDay8 = [...day8Pool.slice(idx8a), ...day8Pool.slice(0, idx8a)];
+      if (anchor8aRosterIdx !== -1 && day8Pool.length > 0) {
+        const startPoolIdx = day8Pool.findIndex(it => it.rosterIdx >= anchor8aRosterIdx);
+        if (startPoolIdx > 0) {
+          orderedDay8 = [...day8Pool.slice(startPoolIdx), ...day8Pool.slice(0, startPoolIdx)];
+        }
       }
 
       const skip4 = !state.whereAmIUi || state.whereAmIUi.skipRoom4 !== false;
@@ -13558,9 +13662,12 @@
 
       return {
         sourceLabel,
+        wbCfg,
+        hnInfo: { name: hnName, isOff: hnIsOff, leaveDetail: hnLeaveDetail, pHrs: hnPHrs },
         day8Ctrl,
         rooms,
         freeList,
+        excludedDay8List,
         j1List,
         j2List,
         jrList,
@@ -13580,6 +13687,192 @@
       };
     }
 
+    function openWhereAmISettingsModal() {
+      if (!isWhereAmIAdmin()) {
+        showToast('🔒 「白板設定」僅限管理員 (admin) 操作');
+        return;
+      }
+      const cfg = normalizeWhiteboardConfig(state.whiteboardConfig);
+      const selectedSet = new Set(cfg.excludedNames.map(normalizeNameForMatch));
+      const normToDisplay = new Map();
+      cfg.excludedNames.forEach(nm => normToDisplay.set(normalizeNameForMatch(nm), nm));
+
+      const visibleStaff = getVisibleStaff();
+      visibleStaff.forEach(n => {
+        const norm = normalizeNameForMatch(n.name);
+        if (!normToDisplay.has(norm)) normToDisplay.set(norm, n.name);
+      });
+
+      const allCandidateNames = [];
+      const seenNorm = new Set();
+      // Put default excluded & currently excluded first if not yet in staff list, else preserve staff order
+      visibleStaff.forEach(n => {
+        const norm = normalizeNameForMatch(n.name);
+        if (!seenNorm.has(norm)) {
+          seenNorm.add(norm);
+          allCandidateNames.push(n.name);
+        }
+      });
+      cfg.excludedNames.forEach(nm => {
+        const norm = normalizeNameForMatch(nm);
+        if (!seenNorm.has(norm)) {
+          seenNorm.add(norm);
+          allCandidateNames.unshift(nm);
+        }
+      });
+
+      const renderStaffChecklist = (filterKw = '') => {
+        const kw = String(filterKw || '').trim().toLowerCase();
+        const list = kw ? allCandidateNames.filter(nm => nm.toLowerCase().includes(kw)) : allCandidateNames;
+        if (list.length === 0) {
+          return '<div class="col-span-3 py-4 text-center text-slate-400">查無符合姓名</div>';
+        }
+        return list.map(nm => {
+          const norm = normalizeNameForMatch(nm);
+          const chk = selectedSet.has(norm);
+          return `<label class="flex items-center gap-1.5 px-2 py-1.5 rounded-xl border cursor-pointer transition select-none ${
+            chk ? 'bg-amber-50 border-amber-400 text-amber-950 font-extrabold shadow-2xs' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 font-semibold'
+          }">
+            <input type="checkbox" value="${escapeHtmlText(nm)}" ${chk ? 'checked' : ''} class="wb-excl-chk accent-amber-600 rounded shrink-0" />
+            <span class="truncate">${escapeHtmlText(nm)}</span>
+          </label>`;
+        }).join('');
+      };
+
+      const renderSelectedSummary = () => {
+        const names = Array.from(selectedSet).map(norm => normToDisplay.get(norm) || norm);
+        return names.length > 0
+          ? `目前已勾選不列入房間人力（共 ${names.length} 人）：<strong>${names.map(escapeHtmlText).join('、')}</strong>`
+          : '目前無勾選不列入房間人力之人員（全員皆依班表順序排房）';
+      };
+
+      showModal('⚙️ 白板設定（限管理員操作）', `
+        <div class="space-y-4 text-xs">
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 space-y-1">
+            <div class="font-extrabold text-sm">🚫 不列入房間人力選項（班表順序 PASS 直接向下替補）</div>
+            <p class="text-[11px] leading-relaxed text-amber-900">
+              勾選的人員在排定白班 1–10 房與 FREE 時將<strong>自動跳過（PASS）</strong>，由班表名單下一位白班同仁直接替補房間；設定儲存後會即時同步至所有裝置。
+            </p>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="wbExclSearchInp" type="text" placeholder="🔍 搜尋同仁姓名..." autocomplete="off"
+                class="flex-1 min-w-[140px] px-2.5 py-1.5 border border-slate-300 rounded-xl font-semibold" />
+              <div class="flex items-center gap-1">
+                <input id="wbExclCustomAddInp" type="text" placeholder="手動加入姓名" autocomplete="off"
+                  class="w-28 px-2 py-1.5 border border-slate-300 rounded-xl" />
+                <button type="button" id="btnWbExclCustomAdd" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold">＋ 加入</button>
+              </div>
+            </div>
+            <div id="wbExclSummaryBox" class="px-2.5 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-[11px] text-slate-700">
+              ${renderSelectedSummary()}
+            </div>
+            <div id="wbExclGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-1.5 max-h-56 overflow-y-auto p-1">
+              ${renderStaffChecklist('')}
+            </div>
+          </div>
+
+          <div class="border-t border-slate-200 pt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">HN 護理長姓名（放假自動顯示「OO放假」）：</label>
+              <input id="wbCfgHnName" type="text" value="${escapeHtmlText(cfg.hnName)}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-xl font-bold" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">ERAS 固定名單（以頓號或逗號分隔）：</label>
+              <input id="wbCfgErasNames" type="text" value="${escapeHtmlText(cfg.erasNames.join('、'))}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-xl font-bold" />
+            </div>
+          </div>
+        </div>
+      `, [
+        {
+          text: '↺ 恢復預設（吳郁祺、陳崴、石琬勤）',
+          className: 'px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold',
+          onClick: () => {
+            selectedSet.clear();
+            DEFAULT_WHITEBOARD_CONFIG.excludedNames.forEach(nm => {
+              const norm = normalizeNameForMatch(nm);
+              selectedSet.add(norm);
+              normToDisplay.set(norm, nm);
+              if (!allCandidateNames.some(x => normalizeNameForMatch(x) === norm)) allCandidateNames.unshift(nm);
+            });
+            const hnInp = document.getElementById('wbCfgHnName');
+            const erasInp = document.getElementById('wbCfgErasNames');
+            if (hnInp) hnInp.value = DEFAULT_WHITEBOARD_CONFIG.hnName;
+            if (erasInp) erasInp.value = DEFAULT_WHITEBOARD_CONFIG.erasNames.join('、');
+            refreshChecklistUI();
+          }
+        },
+        { text: '取消', onClick: closeModal },
+        {
+          text: '💾 儲存並同步白板設定',
+          className: 'px-4 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold shadow-sm',
+          onClick: () => {
+            const nextExcluded = Array.from(selectedSet).map(norm => normToDisplay.get(norm) || norm);
+            const nextHn = (document.getElementById('wbCfgHnName')?.value || '').trim() || DEFAULT_WHITEBOARD_CONFIG.hnName;
+            const nextErasRaw = (document.getElementById('wbCfgErasNames')?.value || '').trim();
+            const nextEras = nextErasRaw
+              ? nextErasRaw.split(/[、,，\s]+/).map(s => s.trim()).filter(Boolean)
+              : [...DEFAULT_WHITEBOARD_CONFIG.erasNames];
+            state.whiteboardConfig = normalizeWhiteboardConfig({
+              excludedNames: nextExcluded,
+              hnName: nextHn,
+              erasNames: nextEras
+            });
+            saveStateToStorage({ immediateCloud: true, forceSettingsOnly: true });
+            renderWhereAmITab();
+            closeModal();
+            showToast(`✅ 已更新白板設定（不列入人力：${nextExcluded.length ? nextExcluded.join('、') : '無'}）`);
+          }
+        }
+      ]);
+
+      const gridEl = document.getElementById('wbExclGrid');
+      const sumEl = document.getElementById('wbExclSummaryBox');
+      const searchEl = document.getElementById('wbExclSearchInp');
+      const customInp = document.getElementById('wbExclCustomAddInp');
+      const customBtn = document.getElementById('btnWbExclCustomAdd');
+
+      const refreshChecklistUI = () => {
+        if (gridEl) {
+          gridEl.innerHTML = renderStaffChecklist(searchEl ? searchEl.value : '');
+          gridEl.querySelectorAll('.wb-excl-chk').forEach(chk => {
+            chk.onchange = () => {
+              const nm = chk.value;
+              const norm = normalizeNameForMatch(nm);
+              if (chk.checked) {
+                selectedSet.add(norm);
+                normToDisplay.set(norm, nm);
+              } else {
+                selectedSet.delete(norm);
+              }
+              refreshChecklistUI();
+            };
+          });
+        }
+        if (sumEl) sumEl.innerHTML = renderSelectedSummary();
+      };
+
+      if (searchEl) searchEl.oninput = refreshChecklistUI;
+      if (customBtn && customInp) {
+        const addCustomName = () => {
+          const val = customInp.value.trim();
+          if (!val) return;
+          const norm = normalizeNameForMatch(val);
+          selectedSet.add(norm);
+          normToDisplay.set(norm, val);
+          if (!allCandidateNames.some(x => normalizeNameForMatch(x) === norm)) {
+            allCandidateNames.unshift(val);
+          }
+          customInp.value = '';
+          refreshChecklistUI();
+        };
+        customBtn.onclick = addCustomName;
+        customInp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addCustomName(); } };
+      }
+      refreshChecklistUI();
+    }
+
     function renderWhereAmITab() {
       const container = document.getElementById('whereAmIBoardContainer');
       const lockedCard = document.getElementById('whereAmILockedCard');
@@ -13589,7 +13882,12 @@
       const searchInp = document.getElementById('whereAmISearchInput');
       const clrBtn = document.getElementById('btnWhereAmIClearSearch');
       const skip4Chk = document.getElementById('chkWhereAmISkip4');
+      const settingsBtn = document.getElementById('btnWhereAmISettings');
       if (!container) return;
+
+      if (settingsBtn) {
+        settingsBtn.classList.toggle('hidden', !isWhereAmIAdmin());
+      }
 
       if (!state.whereAmIUi) {
         state.whereAmIUi = { day: new Date().getDate(), searchText: '', skipRoom4: true };
@@ -13634,22 +13932,24 @@
         const isFixed = typeof itemOrName === 'string';
         const name = isFixed ? itemOrName : (itemOrName && itemOrName.nurse ? itemOrName.nurse.name : '');
         if (!name) return '';
+        const displayName = opts.displayText || name;
         const shift = isFixed ? (opts.fixedRole || locLabel) : (itemOrName.shift || '');
         const otLine = isFixed ? '' : (itemOrName.otLine || '');
-        const pHrs = isFixed ? 0 : (itemOrName.pHrs || 0);
-        const isHit = matchesKw(name);
+        const pHrs = isFixed ? (opts.pHrs || 0) : (itemOrName.pHrs || 0);
+        const isHit = matchesKw(name) || (opts.displayText && matchesKw(opts.displayText));
         if (isHit) {
-          foundLocations.push({ name, locLabel, shift, pHrs });
+          foundLocations.push({ name, locLabel, shift, otLine, pHrs });
         }
-        const tip = isFixed
-          ? `${locLabel}：${name}（固定職位）`
-          : `${name}｜位置：${locLabel}｜班別：${shift}${itemOrName.isCtrl ? ' (控台)' : ''}${pHrs < 0 ? `｜P休 ${formatPLeaveHoursVal(pHrs)}` : ''}`;
+        const tip = opts.customTip || (isFixed
+          ? `${locLabel}：${displayName}（固定職位）`
+          : `${name}｜位置：${locLabel}｜班別：${shift}${otLine ? `（加班線 ${otLine}）` : ''}${itemOrName.isCtrl ? ' (控台)' : ''}${pHrs < 0 ? `｜P休 ${formatPLeaveHoursVal(pHrs)}` : ''}`);
         const hitPin = isHit ? '<span class="mr-0.5 text-sm leading-none">📍</span>' : '';
         const otHtml = otLine ? `<span class="wb-ot-chip" title="加班線 ${otLine}">${otLine}</span>` : '';
         const pHtml = pHrs < 0 ? `<span class="wb-pleave-pill" title="P休時數">${formatPLeaveHoursVal(pHrs)}</span>` : '';
+        const offCls = opts.isOffMagnet ? ' wb-magnet-off' : '';
         return `<span class="inline-flex items-center gap-1">
-          <span class="wb-magnet ${isHit ? 'wb-magnet-highlight' : ''}" data-wb-pick-name="${escapeHtmlText(name)}" title="${escapeHtmlText(tip)}" style="cursor:pointer;">
-            ${hitPin}${escapeHtmlText(name)}
+          <span class="wb-magnet${offCls} ${isHit ? 'wb-magnet-highlight' : ''}" data-wb-pick-name="${escapeHtmlText(name)}" title="${escapeHtmlText(tip)}" style="cursor:pointer;">
+            ${hitPin}${escapeHtmlText(displayName)}
           </span>${otHtml}${pHtml}
         </span>`;
       };
@@ -13661,19 +13961,38 @@
         return `<div class="${wrapCls}">${list.map(it => renderMagnet(it, locLabel)).join('')}</div>`;
       };
 
-      // Also check temp-leave & off staff for "找自己" search summary
+      // Also check excluded-from-room, temp-leave & off staff for "找自己" search summary
       if (kwLower) {
+        data.excludedDay8List.forEach(it => {
+          if (matchesKw(it.nurse.name) && !foundLocations.some(f => f.name === it.nurse.name)) {
+            foundLocations.push({ name: it.nurse.name, locLabel: '不列入房間人力（PASS）', shift: it.shift, otLine: it.otLine, pHrs: it.pHrs });
+          }
+        });
         data.tempLeaveList.forEach(it => {
-          if (matchesKw(it.nurse.name)) {
-            foundLocations.push({ name: it.nurse.name, locLabel: `臨時請假（${it.leaveType}）`, shift: it.shift, pHrs: it.pHrs });
+          if (matchesKw(it.nurse.name) && !foundLocations.some(f => f.name === it.nurse.name)) {
+            foundLocations.push({ name: it.nurse.name, locLabel: `臨時請假（${it.leaveType}）`, shift: it.shift, otLine: '', pHrs: it.pHrs });
           }
         });
         data.offList.forEach(it => {
-          if (matchesKw(it.nurse.name)) {
-            foundLocations.push({ name: it.nurse.name, locLabel: `今日休假（${it.shift || 'OFF'}）`, shift: it.shift || 'OFF', pHrs: it.pHrs });
+          if (matchesKw(it.nurse.name) && !foundLocations.some(f => f.name === it.nurse.name)) {
+            foundLocations.push({ name: it.nurse.name, locLabel: `今日休假（${it.shift || 'OFF'}）`, shift: it.shift || 'OFF', otLine: '', pHrs: it.pHrs });
           }
         });
       }
+
+      const hnInfo = data.hnInfo;
+      const hnMagnetHtml = hnInfo.isOff
+        ? renderMagnet(hnInfo.name, 'HN 護理長（放假）', {
+            displayText: `${hnInfo.name}放假`,
+            fixedRole: hnInfo.leaveDetail || '放假',
+            isOffMagnet: true,
+            customTip: `HN 護理長：${hnInfo.name} 今日放假（${hnInfo.leaveDetail || 'OFF'}）`
+          })
+        : renderMagnet(hnInfo.name, 'HN 護理長', { fixedRole: '護理長', pHrs: hnInfo.pHrs });
+
+      const erasHtml = (data.wbCfg.erasNames || ['石琬勤', '郭庭彣'])
+        .map(nm => renderMagnet(nm, 'ERAS', { fixedRole: 'ERAS' }))
+        .join('');
 
       const roomsHtml = data.rooms.map(rm => `
         <div class="flex items-center gap-1.5 min-h-[32px]">
@@ -13704,17 +14023,16 @@
               </div>
             </div>
 
-            <!-- Fixed Leadership Row: HN (吳郁祺) & ERAS (石琬勤 / 郭庭彣) -->
+            <!-- Fixed Leadership Row: HN (吳郁祺 / 吳郁祺放假) & ERAS (石琬勤 / 郭庭彣) -->
             <div class="px-3 pb-2.5 flex flex-wrap items-start justify-between gap-3">
               <div class="flex items-center gap-1.5">
                 <span class="wb-tag wb-tag-cream w-[46px]">HN</span>
-                ${renderMagnet('吳郁祺', 'HN 護理長', { fixedRole: '護理長' })}
+                ${hnMagnetHtml}
               </div>
               <div class="flex items-start gap-1.5 ml-auto">
                 <span class="wb-tag wb-tag-pink px-2">ERAS</span>
                 <div class="flex flex-col gap-1">
-                  ${renderMagnet('石琬勤', 'ERAS', { fixedRole: 'ERAS' })}
-                  ${renderMagnet('郭庭彣', 'ERAS', { fixedRole: 'ERAS' })}
+                  ${erasHtml}
                 </div>
               </div>
             </div>
@@ -13870,7 +14188,7 @@
           matchBanner.classList.remove('hidden');
           matchBanner.innerHTML = `<div class="flex flex-wrap items-center gap-2">
             <span>📍 ${state.month}/${day} (週${dowName}) 查詢結果：</span>
-            ${foundLocations.map(f => `<span class="px-2.5 py-0.5 rounded-xl bg-white border border-amber-400 text-slate-900"><strong>${escapeHtmlText(f.name)}</strong> ➜ <span class="text-indigo-700">${escapeHtmlText(f.locLabel)}</span>${f.shift ? ` <span class="text-xs text-slate-500">(${escapeHtmlText(f.shift)})</span>` : ''}</span>`).join('')}
+            ${foundLocations.map(f => `<span class="px-2.5 py-0.5 rounded-xl bg-white border border-amber-400 text-slate-900"><strong>${escapeHtmlText(f.name)}</strong> ➜ <span class="text-indigo-700">${escapeHtmlText(f.locLabel)}</span>${f.shift ? ` <span class="text-xs text-slate-500">(${escapeHtmlText(f.shift)}${f.otLine ? '・加班線' + f.otLine : ''})</span>` : ''}</span>`).join('')}
           </div>`;
         }
       }
@@ -15952,6 +16270,8 @@
           renderWhereAmITab();
         };
       }
+      const btnWbSettings = document.getElementById('btnWhereAmISettings');
+      if (btnWbSettings) btnWbSettings.onclick = openWhereAmISettingsModal;
       if (btnWbPrint) btnWbPrint.onclick = printWhereAmIBoard;
       const wbLockPrev = document.getElementById('btnWhereAmILockedPrevM');
       const wbLockNext = document.getElementById('btnWhereAmILockedNextM');
@@ -16393,10 +16713,12 @@ service cloud.firestore {
         const b = el(id);
         if (b) b.classList.toggle('hidden', readOnlyLock);
       });
-      // 「🔄 重設基準」is strictly limited to admin role only
+      // 「🔄 重設基準」&「⚙️ 白板設定」are strictly limited to admin role only
       const isAdminOnly = isGoogle && cloud.role === 'admin';
       const relockBtn = el('btnRelockSwapBaseline');
       if (relockBtn) relockBtn.classList.toggle('hidden', !isAdminOnly);
+      const wbSetBtn = el('btnWhereAmISettings');
+      if (wbSetBtn) wbSetBtn.classList.toggle('hidden', !isAdminOnly);
       // Re-render P-Leave tab if visible so admin unlock controls & edit guards sync immediately
       const plTabEl = el('tab-pleave');
       if (plTabEl && !plTabEl.classList.contains('hidden') && typeof renderPLeaveTab === 'function') {
@@ -16514,6 +16836,7 @@ service cloud.firestore {
           }
           if (s.demand) state.demand = normalizeDemandMatrix(s.demand);
           if (Array.isArray(s.customDemandPresets)) state.customDemandPresets = normalizeCustomDemandPresets(s.customDemandPresets);
+          if (s.whiteboardConfig) state.whiteboardConfig = normalizeWhiteboardConfig(s.whiteboardConfig);
           if (typeof s.enableExtra10 === 'boolean') state.enableExtra10 = s.enableExtra10;
           if (typeof s.showHolidayWorkStat === 'boolean') state.showHolidayWorkStat = s.showHolidayWorkStat;
           if (typeof s.showOvertimeStats === 'boolean') state.showOvertimeStats = s.showOvertimeStats;
@@ -17020,9 +17343,37 @@ service cloud.firestore {
       });
     }
 
-    function scheduleCloudPush(immediate = false) {
+    async function pushGlobalSettingsOnlyToCloud() {
+      if (!cloud.enabled || !cloud.db || !cloud.user) return;
+      if (!isGoogleSignedIn() || cloud.role !== 'admin') return;
+      if (!cloud.settingsLoaded) return;
+      const actorName = getOperatorDisplayName();
+      const actorSession = getSessionId();
+      cloud.pushInFlight++;
+      try {
+        setBadge('⏫ 同步設定中…', 'bg-amber-50 text-amber-700 border-amber-300');
+        await setDoc(doc(cloud.db, 'settings', 'global'), {
+          payload: JSON.stringify(dbStore.settings || {}),
+          updatedAt: serverTimestamp(),
+          updatedBy: actorName,
+          updatedBySession: actorSession
+        }, { merge: true });
+        setBadge('☁️ 已即時同步', 'bg-emerald-50 text-emerald-700 border-emerald-300');
+      } catch (err) {
+        console.error('Push global settings err:', err);
+        if (typeof showToast === 'function') showToast('⚠️ 白板設定雲端同步失敗：' + err.message);
+      } finally {
+        cloud.pushInFlight = Math.max(0, cloud.pushInFlight - 1);
+      }
+    }
+
+    function scheduleCloudPush(immediate = false, forceSettingsOnly = false) {
       if (!cloud.enabled || !cloud.db || !cloud.user) return;
       if (state._suppressCloudPush || cloud.isApplyingRemote) return;
+      if (forceSettingsOnly && isGoogleSignedIn() && cloud.role === 'admin') {
+        pushGlobalSettingsOnlyToCloud();
+        return;
+      }
       if (state.portalMode === 'preview' || state.portalMode === 'whereami' || state.portalMode === 'home') return;
       if (!isAuthorizedForSwapAndPreview()) return;
       const isSchedRole = isGoogleSignedIn() && ['admin', 'scheduler'].includes(cloud.role);
@@ -17321,7 +17672,7 @@ service cloud.firestore {
         origSave.apply(this, arguments);
         if (cloud.enabled && isAuthorizedForSwapAndPreview() && !cloud.isApplyingRemote && !state._suppressCloudPush) {
           subscribeActiveMonth();
-          scheduleCloudPush(!!(opts && opts.immediateCloud));
+          scheduleCloudPush(!!(opts && opts.immediateCloud), !!(opts && opts.forceSettingsOnly));
         }
       };
     }
