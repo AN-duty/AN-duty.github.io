@@ -784,10 +784,10 @@
       .tab-panel {
         display: none !important;
       }
-      body:not(.print-official-sheet) #tab-schedule {
+      body:not(.print-official-sheet):not(.print-whereami-board) #tab-schedule {
         display: flex !important;
       }
-      body.print-official-sheet #tab-official {
+      body.print-official-sheet:not(.print-whereami-board) #tab-official {
         display: flex !important;
       }
       #printSheetRoot,
@@ -1134,9 +1134,9 @@
       border-left: 10px solid #18181b;
     }
     .wb-date-marker {
-      font-family: 'Segoe Print', 'Comic Sans MS', 'Bradley Hand', 'Noto Sans TC', cursive, sans-serif;
+      font-family: 'Microsoft JhengHei', '微軟正黑體', 'Noto Sans TC', sans-serif;
       color: #1d4ed8;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       text-shadow: 0 1px 0 rgba(255,255,255,0.8);
     }
     .wb-tape-h {
@@ -1293,20 +1293,46 @@
       user-select: none;
     }
     @media print {
-      body.print-whereami-board .tab-panel {
+      body.print-whereami-board header,
+      body.print-whereami-board #mainNavBar,
+      body.print-whereami-board #portalHomeView,
+      body.print-whereami-board #previewLockedPendingCard,
+      body.print-whereami-board #floatingEditControlsBar,
+      body.print-whereami-board #mobileSwapActionBar,
+      body.print-whereami-board .tab-panel,
+      body.print-whereami-board #tab-schedule,
+      body.print-whereami-board #tab-official,
+      body.print-whereami-board #tab-swap,
+      body.print-whereami-board #tab-pleave,
+      body.print-whereami-board #tab-stats,
+      body.print-whereami-board #tab-staff,
+      body.print-whereami-board #tab-settings,
+      body.print-whereami-board #tab-colors,
+      body.print-whereami-board #whereAmIToolbar,
+      body.print-whereami-board #whereAmIMatchBanner,
+      body.print-whereami-board #whereAmILockedCard,
+      body.print-whereami-board .wb-print-hide {
         display: none !important;
       }
       body.print-whereami-board #tab-whereami {
         display: flex !important;
+        padding: 0 !important;
+        margin: 0 !important;
       }
-      body.print-whereami-board #whereAmIToolbar,
-      body.print-whereami-board #whereAmIMatchBanner,
-      body.print-whereami-board #whereAmILockedCard {
-        display: none !important;
+      body.print-whereami-board #whereAmIBoardContainer {
+        max-width: 540px !important;
+        width: 100% !important;
+        margin: 0 auto !important;
       }
       body.print-whereami-board .wb-outer-frame {
         box-shadow: none !important;
         margin: 0 auto !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      body.print-whereami-board .wb-magnet-highlight {
+        animation: none !important;
+        transform: none !important;
       }
     }
     body.portal-pleave main {
@@ -2985,10 +3011,6 @@
               class="w-36 sm:w-44 px-2.5 py-1.5 pr-7 border-2 border-amber-300 focus:border-indigo-500 focus:outline-none rounded-xl bg-amber-50/60 focus:bg-white font-bold text-xs text-slate-900" />
             <button type="button" id="btnWhereAmIClearSearch" class="hidden absolute right-2 text-slate-400 hover:text-slate-700 font-black text-xs">✕</button>
           </div>
-          <label class="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-slate-50 border border-slate-300 text-slate-700 font-semibold cursor-pointer select-none" title="依本院習慣略過4房（R1~R3, R5~R11，共10房）；取消勾選則顯示 R1~R10">
-            <input id="chkWhereAmISkip4" type="checkbox" checked class="accent-indigo-600 rounded" />
-            <span>略過4房(R1~3,5~11)</span>
-          </label>
           <button type="button" id="btnWhereAmISettings" class="hidden px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border-2 border-amber-400 rounded-xl font-extrabold shadow-2xs transition" title="限管理員操作：設定不列入房間人力名單與白板選項">⚙️ 白板設定</button>
           <button type="button" id="btnPrintWhereAmI" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-800 text-white rounded-xl font-bold transition">🖨️ 列印白板</button>
         </div>
@@ -13640,25 +13662,51 @@
         hnLeaveDetail = '假日';
       }
 
-      // Room rotation logic: start from 8a (green cell) as Room 1, PASS any excluded staff directly to next in roster order
-      let orderedDay8 = [...day8Pool];
-      if (anchor8aRosterIdx !== -1 && day8Pool.length > 0) {
-        const startPoolIdx = day8Pool.findIndex(it => it.rosterIdx >= anchor8aRosterIdx);
-        if (startPoolIdx > 0) {
-          orderedDay8 = [...day8Pool.slice(startPoolIdx), ...day8Pool.slice(0, startPoolIdx)];
+      // Always skip Room 4 (R1~R3, R5~R11, 10 rooms total)
+      const roomLabels = ['R1', 'R2', 'R3', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11'];
+
+      // Special rule for 陳崴 when marked as excluded (不列入人力):
+      // - If R1~R11 has vacancy AND there is no regular FREE manpower (day8Pool.length < 10):
+      //   automatically insert 陳崴 into room rotation in schedule roster order.
+      // - Otherwise (rooms full / not counted as room manpower): place 陳崴 in FREE block.
+      const chenWeiNorm = normalizeNameForMatch('陳崴');
+      const chenWeiExIdx = excludedDay8List.findIndex(it => normalizeNameForMatch(it.nurse.name) === chenWeiNorm);
+      const chenWeiExItem = chenWeiExIdx !== -1 ? excludedDay8List[chenWeiExIdx] : null;
+
+      let workingPool = [...day8Pool];
+      let chenWeiPlacedInFree = null;
+
+      if (chenWeiExItem) {
+        if (workingPool.length < roomLabels.length) {
+          // Vacancy exists and no FREE manpower -> include 陳崴 in roster order to fill room
+          workingPool.push(chenWeiExItem);
+          workingPool.sort((a, b) => a.rosterIdx - b.rosterIdx);
+          excludedDay8List.splice(chenWeiExIdx, 1);
+        } else {
+          // Rooms are full -> place 陳崴 in FREE block
+          chenWeiPlacedInFree = chenWeiExItem;
+          excludedDay8List.splice(chenWeiExIdx, 1);
         }
       }
 
-      const skip4 = !state.whereAmIUi || state.whereAmIUi.skipRoom4 !== false;
-      const roomLabels = skip4
-        ? ['R1', 'R2', 'R3', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11']
-        : ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10'];
+      // Room rotation logic: start from 8a (green cell) as Room 1, rotating in schedule roster order
+      let orderedDay8 = [...workingPool];
+      if (anchor8aRosterIdx !== -1 && workingPool.length > 0) {
+        const startPoolIdx = workingPool.findIndex(it => it.rosterIdx >= anchor8aRosterIdx);
+        if (startPoolIdx > 0) {
+          orderedDay8 = [...workingPool.slice(startPoolIdx), ...workingPool.slice(0, startPoolIdx)];
+        }
+      }
 
       const rooms = roomLabels.map((lbl, idx) => ({
         label: lbl,
         occupant: orderedDay8[idx] || null
       }));
       const freeList = orderedDay8.slice(roomLabels.length);
+      if (chenWeiPlacedInFree) {
+        freeList.push(chenWeiPlacedInFree);
+        freeList.sort((a, b) => a.rosterIdx - b.rosterIdx);
+      }
 
       return {
         sourceLabel,
@@ -13751,7 +13799,7 @@
           <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 space-y-1">
             <div class="font-extrabold text-sm">🚫 不列入房間人力選項（班表順序 PASS 直接向下替補）</div>
             <p class="text-[11px] leading-relaxed text-amber-900">
-              勾選的人員在排定白班 1–10 房與 FREE 時將<strong>自動跳過（PASS）</strong>，由班表名單下一位白班同仁直接替補房間；設定儲存後會即時同步至所有裝置。
+              勾選的人員在排定白班房間時將<strong>自動跳過（PASS）</strong>，由班表名單下一位白班同仁直接替補（其中<strong>陳崴</strong>不列入房間人力時將放置於 <strong>FREE</strong> 區；若當日 R1–R11 尚有空缺且無其他 FREE 人力，將自動依班表順序排入房間）。
             </p>
           </div>
 
@@ -13881,7 +13929,6 @@
       const datePicker = document.getElementById('whereAmIDatePicker');
       const searchInp = document.getElementById('whereAmISearchInput');
       const clrBtn = document.getElementById('btnWhereAmIClearSearch');
-      const skip4Chk = document.getElementById('chkWhereAmISkip4');
       const settingsBtn = document.getElementById('btnWhereAmISettings');
       if (!container) return;
 
@@ -13903,7 +13950,6 @@
         const dStr = String(day).padStart(2, '0');
         datePicker.value = `${yStr}-${mStr}-${dStr}`;
       }
-      if (skip4Chk) skip4Chk.checked = state.whereAmIUi.skipRoom4 !== false;
       const kw = String(state.whereAmIUi.searchText || '').trim();
       if (searchInp && searchInp.value !== kw) searchInp.value = kw;
       if (clrBtn) clrBtn.classList.toggle('hidden', !kw);
@@ -14001,13 +14047,13 @@
         </div>
       `).join('');
 
-      const s12Html = data.s12List.length > 0 ? `
+      const s12Html = `
         <div class="flex flex-col items-center gap-1 mt-1.5">
-          <span class="wb-tag wb-tag-cream min-w-[54px]">12</span>
+          <span class="wb-tag wb-tag-cream w-[56px]">12</span>
           <div class="flex flex-col items-center gap-1">
-            ${data.s12List.map(it => renderMagnet(it, '12班')).join('')}
+            ${data.s12List.length ? data.s12List.map(it => renderMagnet(it, '12班')).join('') : '<span class="wb-magnet-empty">—</span>'}
           </div>
-        </div>` : '';
+        </div>`;
 
       const boardHtml = `
         <div class="wb-outer-frame">
@@ -14019,7 +14065,7 @@
               </div>
               <div class="flex items-center gap-1.5 font-sans text-[11px]">
                 ${holName ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-300 font-bold">🎌 ${escapeHtmlText(holName)}</span>` : (isHol ? '<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200 font-bold">假日</span>' : '')}
-                <span class="px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700 font-bold">${data.sourceLabel}</span>
+                <span class="wb-print-hide px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700 font-bold">${data.sourceLabel}</span>
               </div>
             </div>
 
@@ -14160,7 +14206,7 @@
           </div>
         </div>
         ${data.tempLeaveList.length > 0 ? `
-          <div class="mt-2.5 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-semibold flex flex-wrap items-center gap-1.5">
+          <div class="wb-print-hide mt-2.5 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-semibold flex flex-wrap items-center gap-1.5">
             <span class="font-extrabold">🏥 當日臨時請假（已自房間名單排除）：</span>
             ${data.tempLeaveList.map(it => `<span class="px-2 py-0.5 rounded-lg bg-white border border-rose-300 font-bold">${escapeHtmlText(it.nurse.name)}（${escapeHtmlText(it.leaveType)}${it.shift ? '／原' + escapeHtmlText(it.shift) : ''}）</span>`).join('')}
           </div>` : ''}
@@ -16232,7 +16278,7 @@
       const inpWbDate = document.getElementById('whereAmIDatePicker');
       const inpWbSearch = document.getElementById('whereAmISearchInput');
       const btnWbClrSearch = document.getElementById('btnWhereAmIClearSearch');
-      const chkWbSkip4 = document.getElementById('chkWhereAmISkip4');
+
       const btnWbPrint = document.getElementById('btnPrintWhereAmI');
       if (btnWbPrev) btnWbPrev.onclick = () => shiftWhereAmIDay(-1);
       if (btnWbNext) btnWbNext.onclick = () => shiftWhereAmIDay(1);
@@ -16260,13 +16306,6 @@
       if (btnWbClrSearch) {
         btnWbClrSearch.onclick = () => {
           if (state.whereAmIUi) state.whereAmIUi.searchText = '';
-          renderWhereAmITab();
-        };
-      }
-      if (chkWbSkip4) {
-        chkWbSkip4.onchange = e => {
-          if (!state.whereAmIUi) state.whereAmIUi = { day: new Date().getDate(), searchText: '', skipRoom4: true };
-          state.whereAmIUi.skipRoom4 = e.target.checked;
           renderWhereAmITab();
         };
       }
