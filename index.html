@@ -169,6 +169,57 @@
       -webkit-user-select: text !important;
     }
 
+    /* Long-press draggable brush buttons */
+    .brush-shift-btn {
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .brush-shift-btn.brush-btn-dragging {
+      opacity: 0.45;
+      transform: scale(0.95);
+      outline: 2px dashed #0d9488;
+    }
+    .brush-shift-btn.brush-btn-drag-over {
+      box-shadow: -3px 0 0 #0284c7 !important;
+      transform: translateX(2px);
+    }
+    #brushDragGhost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 80;
+      pointer-events: none;
+      will-change: transform;
+    }
+    /* Batch erase drag mode cursor */
+    body.mode-erase-active .schedule-cell {
+      cursor: crosshair !important;
+    }
+    body.mode-erase-active .schedule-cell:hover {
+      outline: 2px dashed #e11d48 !important;
+      outline-offset: -2px;
+      background-color: #ffe4e6 !important;
+    }
+    /* Custom per-day demand override badge on date header */
+    .day-demand-badge {
+      display: inline-block;
+      font-size: 8px;
+      line-height: 1.1;
+      padding: 0 2px;
+      border-radius: 3px;
+      background-color: #7c3aed;
+      color: #ffffff;
+      font-weight: 800;
+      vertical-align: top;
+      margin-left: 1px;
+    }
+    @media print {
+      .day-demand-badge {
+        display: none !important;
+      }
+    }
+
     /* Special day event indicator dot */
     .day-event-dot {
       display: inline-block;
@@ -1595,100 +1646,73 @@
     </div>
   </div>
 
-  <!-- TOP APPLICATION HEADER -->
+  <!-- TOP APPLICATION HEADER (精簡單行頁首＋整合單一工具導覽列) -->
   <header class="bg-white border-b border-slate-200 shadow-2xs sticky top-0 z-40">
-    <div class="max-w-[1920px] mx-auto px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-      <!-- Brand & Month Selector -->
-      <div class="flex flex-wrap items-center gap-2.5">
-        <button type="button" id="btnBackToPortal" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold transition flex items-center gap-1 shrink-0" title="返回入口網站首頁">
-          <span>🏠</span><span class="hidden sm:inline">入口首頁</span>
+    <!-- Compact Brand, Status & Month Row -->
+    <div class="max-w-[1920px] mx-auto px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btnBackToPortal" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-xs font-bold transition flex items-center gap-1 shrink-0" title="返回入口網站首頁">
+          <span>🏠</span><span class="hidden sm:inline">首頁</span>
         </button>
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white font-extrabold flex items-center justify-center shadow-sm text-base shrink-0">
-          麻
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 id="headerMainTitle" class="text-sm sm:text-base font-extrabold tracking-tight text-slate-900">麻醉護理師輔助排班系統</h1>
-            <span id="portalModeBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold"></span>
-            <span id="editModeIndicator" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 text-[10px] font-extrabold">🌙 編輯模式中</span>
-          </div>
-          <div class="flex flex-wrap items-center gap-1.5 text-[11px] mt-0.5">
-            <span id="cloudSyncBadge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 font-semibold">💻 本機模式</span>
-            <span id="dbStatusBadge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">💾 就緒</span>
-            <button type="button" id="btnToggleDailyAlerts" title="點擊顯示／隱藏當日缺控台、缺加班線與缺重點班別警示（預設隱藏避免影響排班版面）"
-              class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold transition cursor-pointer">
-              <span id="dailyAlertExclIcon" class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-emerald-600 text-white text-[10px] font-black leading-none">!</span>
-              <span id="dailyAlertBtnCount">無缺漏</span>
-            </button>
-            <span id="violationSummaryBadge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">✅ 無違規</span>
-          </div>
-        </div>
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-600 to-emerald-600 text-white font-extrabold flex items-center justify-center shadow-2xs text-xs shrink-0">麻</div>
+        <h1 id="headerMainTitle" class="text-sm font-extrabold tracking-tight text-slate-900 whitespace-nowrap">麻醉護理師排班系統</h1>
+        <span id="portalModeBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold"></span>
+        <span id="editModeIndicator" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 text-[10px] font-extrabold">🔍 放大編輯中</span>
 
-        <div id="headerMonthWrap" class="flex items-center gap-1 bg-slate-100 px-2 py-1 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 ml-1 transition">
-          <span id="headerMonthLabel" class="hidden text-xs font-extrabold mr-0.5">📅 操作月份：</span>
+        <div id="headerMonthWrap" class="flex items-center gap-1 bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-800 transition">
+          <span id="headerMonthLabel" class="hidden text-xs font-extrabold mr-0.5">📅</span>
           <select id="yearSelect" class="bg-transparent focus:outline-none cursor-pointer"></select>
           <span>年</span>
           <select id="monthSelect" class="bg-transparent focus:outline-none cursor-pointer"></select>
           <span>月</span>
-          <button type="button" id="btnManageYears" title="手動新增或刪除年份" class="ml-0.5 px-1.5 py-0.5 rounded-lg bg-white hover:bg-teal-50 text-slate-600 hover:text-teal-700 border border-slate-300 text-[10px] font-bold transition">±年</button>
+          <button type="button" id="btnManageYears" title="手動新增或刪除年份" class="ml-0.5 px-1 py-0.2 rounded bg-white hover:bg-teal-50 text-slate-500 hover:text-teal-700 border border-slate-300 text-[10px] font-bold transition">±年</button>
         </div>
       </div>
 
-      <!-- Global Action Buttons -->
-      <div class="flex flex-wrap items-center gap-1.5">
-        <button type="button" id="btnToggleEditMode" class="px-2.5 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 rounded-xl text-xs font-semibold transition shadow-2xs">
-          🔍 放大編輯模式
+      <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <span id="cloudSyncBadge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 font-semibold">💻 本機模式</span>
+        <span id="dbStatusBadge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">💾 就緒</span>
+        <button type="button" id="btnToggleDailyAlerts" title="點擊顯示／隱藏當日缺控台、缺加班線與缺重點班別警示"
+          class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold transition cursor-pointer">
+          <span id="dailyAlertExclIcon" class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-emerald-600 text-white text-[10px] font-black leading-none">!</span>
+          <span id="dailyAlertBtnCount">無缺漏</span>
         </button>
-        <button type="button" id="btnSyncGoogleSheet" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-xl text-xs font-semibold transition">
-          📥 同步預假表
-        </button>
-        <button type="button" id="btnUndo" disabled class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl text-xs font-semibold transition disabled:opacity-40">
-          ↩️ 復原
-        </button>
-        <button type="button" id="btnClearSchedule" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-xl text-xs font-semibold transition">
-          🗑️ 清除班表
-        </button>
-        <button type="button" id="btnOpenCloudModal" class="px-2.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold transition shadow-2xs flex items-center gap-1" title="設定 Firebase 雲端同步、登入帳號與管理權限">
-          <span id="cloudBtnIcon">☁️</span><span id="cloudBtnLabel">雲端連線 / 權限</span>
-        </button>
-        <button type="button" id="btnOpenDbModal" class="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-300 rounded-xl text-xs font-semibold transition">
-          🗂️ 資料庫與版本回朔
-        </button>
-        <button type="button" id="btnPrintSchedule" class="px-2.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-semibold transition shadow-2xs">
-          🖨️ 列印班表
-        </button>
-        <button type="button" id="btnExportExcel" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-2xs">
-          📊 匯出 Excel
-        </button>
+        <span id="violationSummaryBadge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">✅ 無違規</span>
       </div>
     </div>
 
-    <!-- MAIN NAVIGATION TABS -->
-    <nav id="mainNavBar" class="border-t border-slate-200 bg-slate-50/70">
-      <div class="max-w-[1920px] mx-auto px-3 flex items-center gap-1 overflow-x-auto">
-        <button type="button" data-tab="schedule" class="nav-tab-btn px-3.5 py-2 text-xs font-bold border-b-2 border-teal-600 text-teal-700 whitespace-nowrap">
-          📋 原始班表
-        </button>
-        <button type="button" id="navTabOfficial" data-tab="official" class="nav-tab-btn hidden px-3.5 py-2 text-xs font-semibold border-b-2 border-transparent text-emerald-700 hover:text-emerald-900 whitespace-nowrap flex items-center gap-1">
-          <span>✅ 正式班表</span>
-          <span id="officialUnsavedDot" class="hidden w-2 h-2 rounded-full bg-amber-500 inline-block" title="換班系統尚有未儲存至正式班表的異動"></span>
-        </button>
-        <button type="button" data-tab="swap" class="nav-tab-btn px-3.5 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap flex items-center gap-1.5">
-          <span>🔄 換班系統</span>
-          <span id="swapTabCountBadge" class="hidden px-1.5 py-0.2 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold">0</span>
-        </button>
-        <button type="button" data-tab="stats" class="nav-tab-btn px-3.5 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
-          📊 班別與假別統計
-        </button>
-        <button type="button" data-tab="staff" class="nav-tab-btn px-3.5 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
-          👥 人員與累積設定
-        </button>
-        <button type="button" id="btnOtherSettingsNav" class="px-3.5 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-600 hover:text-teal-700 whitespace-nowrap inline-flex items-center gap-1.5 transition">
-          <span id="otherSettingsNavLabel">⚙️ 其他設定</span>
-          <span id="otherSettingsNavDot" class="hidden w-2 h-2 rounded-full bg-rose-500 inline-block"></span>
-          <span class="text-[10px] opacity-75">▾</span>
-        </button>
-        <div class="ml-auto my-1 flex flex-wrap items-center gap-2 shrink-0">
+    <!-- UNIFIED SINGLE TOOLBAR: Navigation Tabs + Merged Action Buttons -->
+    <nav id="mainNavBar" class="border-t border-slate-200 bg-slate-50/90">
+      <div class="max-w-[1920px] mx-auto px-3 py-1 flex flex-wrap items-center justify-between gap-1.5">
+        <!-- Left: Primary Tabs & Other Settings -->
+        <div class="flex items-center gap-0.5 overflow-x-auto">
+          <button type="button" data-tab="schedule" class="nav-tab-btn px-3 py-1.5 text-xs font-bold border-b-2 border-teal-600 text-teal-700 whitespace-nowrap">
+            📋 原始班表
+          </button>
+          <button type="button" id="navTabOfficial" data-tab="official" class="nav-tab-btn hidden px-3 py-1.5 text-xs font-semibold border-b-2 border-transparent text-emerald-700 hover:text-emerald-900 whitespace-nowrap flex items-center gap-1">
+            <span>✅ 正式班表</span>
+            <span id="officialUnsavedDot" class="hidden w-2 h-2 rounded-full bg-amber-500 inline-block" title="換班系統尚有未儲存至正式班表的異動"></span>
+          </button>
+          <button type="button" data-tab="swap" class="nav-tab-btn px-3 py-1.5 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap flex items-center gap-1">
+            <span>🔄 換班系統</span>
+            <span id="swapTabCountBadge" class="hidden px-1.5 py-0.2 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold">0</span>
+          </button>
+          <button type="button" data-tab="stats" class="nav-tab-btn px-3 py-1.5 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
+            📊 統計
+          </button>
+          <button type="button" data-tab="staff" class="nav-tab-btn px-3 py-1.5 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
+            👥 人員設定
+          </button>
+          <button type="button" id="btnOtherSettingsNav" class="px-3 py-1.5 text-xs font-semibold border-b-2 border-transparent text-slate-600 hover:text-teal-700 whitespace-nowrap inline-flex items-center gap-1 transition">
+            <span id="otherSettingsNavLabel">⚙️ 其他設定</span>
+            <span id="otherSettingsNavDot" class="hidden w-2 h-2 rounded-full bg-rose-500 inline-block"></span>
+            <span class="text-[10px] opacity-75">▾</span>
+          </button>
+        </div>
+
+        <!-- Right: Unified Action Buttons + Preview Controls -->
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          <!-- Preview-mode controls -->
           <div id="previewPickFocusBar" class="hidden flex flex-wrap items-center gap-1.5 text-[11px]">
             <button type="button" id="btnPreviewOpenStaffPicker" class="px-2.5 py-1 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-bold shadow-2xs transition whitespace-nowrap">👥 選人員預覽</button>
             <span id="previewPickStatusPill" class="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-900 border border-teal-300 font-bold whitespace-nowrap">☑️ 勾選左側人名可單獨預覽</span>
@@ -1696,7 +1720,7 @@
             <button type="button" id="btnPreviewAddMorePick" class="hidden px-2 py-0.5 bg-white hover:bg-teal-50 text-teal-800 border border-teal-300 rounded-lg font-bold transition whitespace-nowrap">＋ 加選其他人</button>
             <button type="button" id="btnPreviewShowAllStaff" class="hidden px-2.5 py-0.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg font-extrabold shadow-2xs transition whitespace-nowrap">👥 顯示所有人員</button>
           </div>
-          <div id="previewFontScaleWrap" class="hidden inline-flex items-center gap-1 bg-slate-100 px-2 py-1 rounded-xl border border-slate-300 text-xs font-bold text-slate-700" title="調整預覽班表字體大小 (100%～200%)">
+          <div id="previewFontScaleWrap" class="hidden inline-flex items-center gap-1 bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700" title="調整預覽班表字體大小 (100%～200%)">
             <span class="text-[11px] text-slate-500">🔤</span>
             <button type="button" id="btnPreviewFontDec" class="px-1.5 py-0.5 rounded bg-white hover:bg-slate-200 border border-slate-300 text-[11px] font-black leading-none transition" title="縮小字體">A-</button>
             <select id="previewFontScaleSelect" class="bg-transparent focus:outline-none cursor-pointer text-xs font-extrabold text-slate-800">
@@ -1710,17 +1734,29 @@
             </select>
             <button type="button" id="btnPreviewFontInc" class="px-1.5 py-0.5 rounded bg-white hover:bg-slate-200 border border-slate-300 text-[11px] font-black leading-none transition" title="放大字體">A+</button>
           </div>
-          <label id="previewOnlyPLeaveWrap" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 text-rose-800 text-xs font-extrabold cursor-pointer select-none shadow-2xs transition whitespace-nowrap" title="勾選後班表僅顯示從 P休系統登入的 P休時數與請假別，並於右側顯示整月請假時數與請假次數">
+          <label id="previewOnlyPLeaveWrap" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 text-rose-800 text-xs font-extrabold cursor-pointer select-none shadow-2xs transition whitespace-nowrap" title="勾選後班表僅顯示從 P休系統登入的 P休時數與請假別，並於右側顯示整月請假時數與請假次數">
             <input id="chkPreviewOnlyPLeave" type="checkbox" class="accent-rose-600 w-3.5 h-3.5 rounded" />
             <span>⏱️ 只顯示P休時數</span>
           </label>
+
+          <!-- Merged Action Buttons -->
+          <div class="inline-flex flex-wrap items-center gap-1 bg-white p-0.5 rounded-xl border border-slate-200 shadow-2xs">
+            <button type="button" id="btnUndo" disabled class="px-2 py-1 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold transition disabled:opacity-35" title="復原上一步">↩️ 復原</button>
+            <button type="button" id="btnSyncGoogleSheet" class="px-2 py-1 hover:bg-rose-50 text-rose-700 rounded-lg text-xs font-semibold transition" title="同步 Google 預假試算表">📥 同步預假</button>
+            <button type="button" id="btnToggleEditMode" class="px-2 py-1 bg-sky-50 hover:bg-sky-100 text-sky-800 rounded-lg text-xs font-semibold transition">🔍 放大編輯</button>
+            <button type="button" id="btnOpenCloudModal" class="px-2 py-1 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1" title="設定 Firebase 雲端同步、登入帳號與管理權限">
+              <span id="cloudBtnIcon">☁️</span><span id="cloudBtnLabel">雲端權限</span>
+            </button>
+            <button type="button" id="btnPrintSchedule" class="px-2 py-1 bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold transition">🖨️ 列印</button>
+            <button type="button" id="btnExportExcel" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition">📊 匯出 Excel</button>
+          </div>
         </div>
       </div>
     </nav>
   </header>
 
-  <!-- FLOATING OTHER SETTINGS DROPDOWN MENU (其他設定) -->
-  <div id="otherSettingsMenu" class="hidden no-print fixed z-50 w-56 bg-white border border-slate-300 rounded-2xl shadow-2xl py-1.5 text-xs">
+  <!-- FLOATING OTHER SETTINGS DROPDOWN MENU (其他設定：含資料庫回朔、清除班表等) -->
+  <div id="otherSettingsMenu" class="hidden no-print fixed z-50 w-60 bg-white border border-slate-300 rounded-2xl shadow-2xl py-1.5 text-xs">
     <button type="button" data-other-tab="pleave" class="other-settings-item w-full px-3.5 py-2 text-left hover:bg-rose-50 text-rose-800 font-semibold flex items-center justify-between gap-2 transition">
       <span>⏱️ P休請假登入</span>
       <span id="pLeaveTabCountBadge" class="hidden px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">0</span>
@@ -1731,9 +1767,19 @@
     <button type="button" data-other-tab="colors" class="other-settings-item w-full px-3.5 py-2 text-left hover:bg-slate-100 text-slate-800 font-semibold flex items-center gap-2 transition">
       <span>🎨 配色排版設定</span>
     </button>
+    <button type="button" id="btnCustomizeRightClick" class="w-full px-3.5 py-2 text-left hover:bg-amber-50 text-amber-800 font-semibold flex items-center gap-2 transition">
+      <span>🏷️ 控台與標記底色設定</span>
+    </button>
     <div class="my-1 border-t border-slate-200"></div>
+    <button type="button" id="btnOpenDbModal" class="w-full px-3.5 py-2 text-left hover:bg-indigo-50 text-indigo-800 font-semibold flex items-center gap-2 transition">
+      <span>🗂️ 資料庫與版本回朔</span>
+    </button>
     <button type="button" id="btnOtherSettingsManageYears" class="w-full px-3.5 py-2 text-left hover:bg-teal-50 text-teal-800 font-semibold flex items-center gap-2 transition">
       <span>📅 年份管理（新增／刪除）</span>
+    </button>
+    <div class="my-1 border-t border-slate-200"></div>
+    <button type="button" id="btnClearSchedule" class="w-full px-3.5 py-2 text-left hover:bg-rose-50 text-rose-700 font-bold flex items-center gap-2 transition">
+      <span>🗑️ 清除當月班表</span>
     </button>
   </div>
 
@@ -1757,8 +1803,8 @@
     <!-- TAB 1: ORIGINAL SCHEDULE -->
     <section id="tab-schedule" class="tab-panel flex flex-col gap-2.5">
 
-      <!-- Mode & Fast Brush Toolbar -->
-      <div id="scheduleToolbarBox" class="edit-surface bg-white rounded-2xl border border-slate-200 shadow-sm p-2.5 space-y-2">
+      <!-- Mode & Fast Brush Toolbar (合併精簡單列操作區) -->
+      <div id="scheduleToolbarBox" class="edit-surface bg-white rounded-2xl border border-slate-200 shadow-sm px-2.5 py-2 space-y-1.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-1.5">
             <div class="inline-flex bg-slate-100 p-0.5 rounded-xl border border-slate-200">
@@ -1766,16 +1812,22 @@
               <button type="button" id="modeBrushBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-800 transition">🖌️ 快速刷班</button>
               <button type="button" id="modeSelectBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-800 transition">🔲 拉框選取</button>
               <button type="button" id="modeTypeBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-800 transition">⌨️ 鍵盤輸入</button>
+              <button type="button" id="modeEraseBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-rose-700 transition" title="按住左鍵拖曳快速清除儲存格">🧽 批次清除</button>
             </div>
             <button type="button" id="btnCustomizeBrush" class="px-2.5 py-1 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl text-xs font-semibold transition">⚙️ 自訂刷班</button>
-            <button type="button" id="btnCustomizeRightClick" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-xl text-xs font-semibold transition">🏷️ 自訂右鍵標記</button>
           </div>
           <div id="scheduleToolbarHint" class="text-[11px] text-slate-500">
-            💡 <strong>快點兩下 / 按 DEL</strong> 清空 ｜ <strong>右鍵</strong> 控台/紅字/改色 ｜ <strong>點日期</strong> 標註特殊事件
+            💡 <strong>長按班別鈕</strong>可拖曳排序 ｜ <strong>格子右鍵</strong> 清除/批次清除/控台/改色 ｜ <strong>日期右鍵</strong> 自訂人力配置
           </div>
         </div>
 
-        <!-- Fast Brush Palette -->
+        <!-- Batch Erase Mode Active Strip -->
+        <div id="eraseModeBanner" class="hidden pt-1.5 border-t border-rose-200 flex flex-wrap items-center justify-between gap-2 text-xs text-rose-800 bg-rose-50/80 px-2.5 py-1.5 rounded-xl">
+          <span class="font-bold">🧽 批次清除模式啟用中：請在班表上<strong>按住左鍵拖曳</strong>滑過欲清除的儲存格即可快速清空（按 ESC 或點右側結束）</span>
+          <button type="button" id="btnExitEraseMode" class="px-2.5 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg font-bold transition">✓ 結束批次清除</button>
+        </div>
+
+        <!-- Fast Brush Palette (Long-press any button to drag & reorder) -->
         <div id="brushButtonsContainer" class="flex flex-wrap items-center gap-1"></div>
 
         <!-- Marquee Box Selection Batch Bar -->
@@ -2542,6 +2594,9 @@
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
             <table id="demandTable" class="w-full text-xs text-center border-collapse"></table>
           </div>
+          <p class="text-[11px] text-slate-500 mt-2">
+            💡 <strong>國定假日</strong>欄：若當月某日設定為「國定假日」，系統將優先套用「國定假日」欄的人力需求（而非週六／週日）。
+          </p>
         </div>
 
         <!-- National Holidays Calendar -->
@@ -2558,6 +2613,20 @@
           <div id="holidayCalendarGrid" class="grid grid-cols-7 gap-1.5 text-xs"></div>
           <div id="holidayNamesList" class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-200"></div>
         </div>
+      </div>
+
+      <!-- Other Custom Demand Configurations (其他人力配置需求：供日期表頭按右鍵指定套用) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">🛠️ 其他人力配置需求（日期右鍵自訂套用）</h2>
+            <p class="text-xs text-slate-500">可預先建立多組特殊人力需求（例：颱風減診、評鑑日、連假縮減、大刀日），於「📋 原始班表」的<strong>日期表頭上按右鍵 →「⚙️ 自訂人力需求配置」</strong>即可套用至指定日期。</p>
+          </div>
+          <button type="button" id="btnAddCustomDemandPreset" class="px-3.5 py-1.5 bg-violet-600 hover:bg-violet-700 text-white rounded-xl text-xs font-bold shadow-2xs transition">
+            ＋ 新增其他人力配置
+          </button>
+        </div>
+        <div id="customDemandPresetsContainer" class="space-y-3"></div>
       </div>
     </section>
 
@@ -2649,6 +2718,7 @@
   <div id="swapTokenContextMenu" class="hidden fixed z-50 bg-white border-2 border-violet-400 rounded-2xl shadow-2xl p-2.5 w-64 text-xs"></div>
 
   <!-- GPU-ACCELERATED CUSTOM DRAG GHOST FOR SILKY-SMOOTH SWAP DRAGGING -->
+  <div id="brushDragGhost" class="hidden px-2.5 py-1 rounded-lg bg-teal-700 text-white border-2 border-white shadow-xl text-xs font-extrabold"></div>
   <div id="swapDragGhost" class="hidden fixed top-0 left-0 z-[70] px-3 py-1.5 rounded-xl bg-slate-900/95 text-white border-2 border-teal-400 shadow-2xl text-xs font-extrabold whitespace-nowrap"></div>
 
   <!-- FLOATING NURSE HISTORY TOOLTIP -->
@@ -2895,20 +2965,64 @@
     };
 
     const DEFAULT_DEMAND = {
-      '8':   [2, 12, 13, 13, 11, 12, 3], // 日, 一, 二, 三, 四, 五, 六
-      'E':   [2, 7, 7, 7, 7, 6, 2],
-      'N':   [2, 2, 2, 2, 2, 2, 2],
-      '8R':  [0, 1, 1, 1, 1, 1, 0],
-      '9R':  [1, 1, 1, 1, 1, 1, 1],
-      '10R': [0, 1, 1, 1, 1, 1, 0],
-      'JR':  [0, 1, 1, 1, 1, 1, 0],
-      'J1':  [0, 1, 1, 1, 1, 1, 0],
-      'J2':  [0, 1, 1, 1, 1, 1, 0],
-      '8F':  [0, 1, 1, 1, 1, 1, 0],
-      'EF':  [1, 1, 1, 1, 1, 0, 0],
-      '10':  [1, 0, 0, 0, 0, 0, 0],
-      '12':  [1, 0, 0, 0, 0, 1, 1]
+      '8':   [2, 12, 13, 13, 11, 12, 3, 2], // 0:日, 1:一, 2:二, 3:三, 4:四, 5:五, 6:六, 7:國定假日
+      'E':   [2, 7, 7, 7, 7, 6, 2, 2],
+      'N':   [2, 2, 2, 2, 2, 2, 2, 2],
+      '8R':  [0, 1, 1, 1, 1, 1, 0, 0],
+      '9R':  [1, 1, 1, 1, 1, 1, 1, 1],
+      '10R': [0, 1, 1, 1, 1, 1, 0, 0],
+      'JR':  [0, 1, 1, 1, 1, 1, 0, 0],
+      'J1':  [0, 1, 1, 1, 1, 1, 0, 0],
+      'J2':  [0, 1, 1, 1, 1, 1, 0, 0],
+      '8F':  [0, 1, 1, 1, 1, 1, 0, 0],
+      'EF':  [1, 1, 1, 1, 1, 0, 0, 1],
+      '10':  [1, 0, 0, 0, 0, 0, 0, 1],
+      '12':  [1, 0, 0, 0, 0, 1, 1, 1]
     };
+
+    const DEFAULT_CUSTOM_DEMAND_PRESETS = [
+      {
+        id: 'custom_dem_1',
+        name: '其他配置 1（特殊減診／活動日）',
+        badge: '特1',
+        color: '#7C3AED',
+        demand: { '8': 8, 'E': 5, 'N': 2, '8R': 1, '9R': 1, '10R': 1, 'JR': 0, 'J1': 1, 'J2': 0, '8F': 1, 'EF': 1, '10': 0, '12': 0 }
+      }
+    ];
+
+    function normalizeDemandMatrix(dem) {
+      const out = {};
+      Object.keys(DEFAULT_DEMAND).forEach(k => {
+        const defArr = DEFAULT_DEMAND[k];
+        const src = (dem && Array.isArray(dem[k])) ? dem[k] : defArr;
+        const arr = [];
+        for (let i = 0; i < 7; i++) {
+          arr.push(Number.isFinite(Number(src[i])) ? Math.max(0, parseInt(src[i], 10)) : defArr[i]);
+        }
+        // Index 7 = National Holiday demand (fallback to Sunday index 0 if migrating from 7-col DB)
+        arr.push(src.length >= 8 && Number.isFinite(Number(src[7])) ? Math.max(0, parseInt(src[7], 10)) : arr[0]);
+        out[k] = arr;
+      });
+      return out;
+    }
+
+    function normalizeCustomDemandPresets(list) {
+      if (!Array.isArray(list)) return JSON.parse(JSON.stringify(DEFAULT_CUSTOM_DEMAND_PRESETS));
+      return list.filter(p => p && p.id).map((p, idx) => {
+        const dem = {};
+        Object.keys(DEFAULT_DEMAND).forEach(k => {
+          const v = p.demand && Number.isFinite(Number(p.demand[k])) ? Math.max(0, parseInt(p.demand[k], 10)) : DEFAULT_DEMAND[k][1];
+          dem[k] = v;
+        });
+        return {
+          id: String(p.id),
+          name: String(p.name || `其他配置 ${idx + 1}`),
+          badge: String(p.badge || `特${idx + 1}`).slice(0, 4),
+          color: p.color || '#7C3AED',
+          demand: dem
+        };
+      });
+    }
 
     const DEMAND_LABELS = {
       '8': '白班 8 (含8a/b/c)',
@@ -3054,6 +3168,8 @@
       swapDeadline: '換班至12/21',
       staff: createRealStaff(),
       demand: JSON.parse(JSON.stringify(DEFAULT_DEMAND)),
+      customDemandPresets: JSON.parse(JSON.stringify(DEFAULT_CUSTOM_DEMAND_PRESETS)),
+      dayDemandOverrides: {},   // day -> presetId (per-month right-click date demand override)
       enableExtra10: true,
       showHolidayWorkStat: true,
       showOvertimeStats: true,
@@ -3202,7 +3318,8 @@
                 ...n
               }));
             }
-            if (dbStore.settings.demand) state.demand = dbStore.settings.demand;
+            if (dbStore.settings.demand) state.demand = normalizeDemandMatrix(dbStore.settings.demand);
+            if (Array.isArray(dbStore.settings.customDemandPresets)) state.customDemandPresets = normalizeCustomDemandPresets(dbStore.settings.customDemandPresets);
             if (typeof dbStore.settings.enableExtra10 === 'boolean') state.enableExtra10 = dbStore.settings.enableExtra10;
             if (typeof dbStore.settings.showHolidayWorkStat === 'boolean') {
               state.showHolidayWorkStat = dbStore.settings.showHolidayWorkStat;
@@ -3319,6 +3436,7 @@
       state.holidays = Array.isArray(data.holidays) ? [...data.holidays] : [];
       state.holidayNames = data.holidayNames ? { ...data.holidayNames } : {};
       state.dayEvents = data.dayEvents ? JSON.parse(JSON.stringify(data.dayEvents)) : {};
+      state.dayDemandOverrides = data.dayDemandOverrides ? JSON.parse(JSON.stringify(data.dayDemandOverrides)) : {};
       state.annualLeaveStaffIds = Array.isArray(data.annualLeaveStaffIds) ? [...data.annualLeaveStaffIds] : [];
       state.dismissedCrossMonthWarnings = Array.isArray(data.dismissedCrossMonthWarnings) ? [...data.dismissedCrossMonthWarnings] : [];
       state.crossMonthAutoOffStaffIds = Array.isArray(data.crossMonthAutoOffStaffIds) ? [...data.crossMonthAutoOffStaffIds] : [];
@@ -3365,6 +3483,7 @@
           availableYears: getNormalizedAvailableYears(),
           staff: state.staff,
           demand: state.demand,
+          customDemandPresets: state.customDemandPresets,
           enableExtra10: state.enableExtra10,
           showHolidayWorkStat: state.showHolidayWorkStat,
           showOvertimeStats: state.showOvertimeStats,
@@ -3384,6 +3503,7 @@
           holidays: [...state.holidays],
           holidayNames: { ...state.holidayNames },
           dayEvents: JSON.parse(JSON.stringify(state.dayEvents)),
+          dayDemandOverrides: JSON.parse(JSON.stringify(state.dayDemandOverrides || {})),
           annualLeaveStaffIds: [...state.annualLeaveStaffIds],
           dismissedCrossMonthWarnings: [...state.dismissedCrossMonthWarnings],
           crossMonthAutoOffStaffIds: [...state.crossMonthAutoOffStaffIds],
@@ -3422,6 +3542,7 @@
           holidays: [...state.holidays],
           holidayNames: { ...state.holidayNames },
           dayEvents: JSON.parse(JSON.stringify(state.dayEvents)),
+          dayDemandOverrides: JSON.parse(JSON.stringify(state.dayDemandOverrides || {})),
           annualLeaveStaffIds: [...state.annualLeaveStaffIds],
           dismissedCrossMonthWarnings: [...state.dismissedCrossMonthWarnings],
           crossMonthAutoOffStaffIds: [...state.crossMonthAutoOffStaffIds],
@@ -3567,6 +3688,34 @@
 
     function isWeekendOrHoliday(day) {
       return isWeekend(state.year, state.month, day) || state.holidays.includes(day);
+    }
+
+    function getDayDemandOverridePreset(day) {
+      const pid = state.dayDemandOverrides && state.dayDemandOverrides[day];
+      if (!pid) return null;
+      return (state.customDemandPresets || []).find(p => p.id === pid) || null;
+    }
+
+    function getDailyShiftDemand(code, day) {
+      const overridePreset = getDayDemandOverridePreset(day);
+      if (overridePreset && overridePreset.demand && Number.isFinite(Number(overridePreset.demand[code]))) {
+        return Math.max(0, parseInt(overridePreset.demand[code], 10));
+      }
+      const arr = (state.demand && state.demand[code]) ? state.demand[code] : DEFAULT_DEMAND[code];
+      if (!arr) return 0;
+      // National Holiday uses index 7 (國定假日人力需求)
+      if (state.holidays.includes(day)) {
+        return Number.isFinite(Number(arr[7])) ? arr[7] : arr[0];
+      }
+      const dow = getDayOfWeek(state.year, state.month, day);
+      return Number.isFinite(Number(arr[dow])) ? arr[dow] : 0;
+    }
+
+    function getDayDemandLabel(day) {
+      const ov = getDayDemandOverridePreset(day);
+      if (ov) return `自訂配置「${ov.name}」`;
+      if (state.holidays.includes(day)) return '國定假日人力表';
+      return `週${WEEKDAY_NAMES[getDayOfWeek(state.year, state.month, day)]}預設人力`;
     }
 
     function cellKey(staffId, day) {
@@ -4358,8 +4507,7 @@
             if (isOff && pRecords[k] && pRecords[k].leaveType) return;
             if (['8', '8a', '8b', '8c'].includes(srcSched[k] || '')) actual++;
           });
-          const effDow = isWeekendOrHoliday(d) ? (getDayOfWeek(state.year, state.month, d) === 6 ? 6 : 0) : getDayOfWeek(state.year, state.month, d);
-          const req = state.demand['8'][effDow];
+          const req = getDailyShiftDemand('8', d);
           drawBox(cx, curY, dayW, sumH, '#FFFFFF');
           drawCentered(String(actual), cx, curY, dayW, sumH, `27px ${FONT_EN}`, '#000000');
           drawBox(cx, curY + sumH, dayW, sumH, '#FFFFFF');
@@ -5145,7 +5293,6 @@
 
         const isHol = isWeekendOrHoliday(d);
         const dow = getDayOfWeek(state.year, state.month, d);
-        const effDow = isHol ? (dow === 6 ? 6 : 0) : dow;
 
         const missingOt = [];
         if (!isHol) {
@@ -5158,7 +5305,7 @@
 
         const missingShifts = [];
         KEY_SHIFT_CODES.forEach(code => {
-          const req = (state.demand[code] && state.demand[code][effDow]) ? state.demand[code][effDow] : 0;
+          const req = getDailyShiftDemand(code, d);
           const actual = counts[code] || 0;
           if (req > 0 && actual < req) {
             missingShifts.push(req > 1 ? `${code}(缺${req - actual})` : code);
@@ -5319,12 +5466,9 @@
           }
         });
 
-        // Exceeding daily demand (Day 8 excluded)
-        const dow = getDayOfWeek(state.year, state.month, d);
-        const effDow = isWeekendOrHoliday(d) ? (dow === 6 ? 6 : 0) : dow;
-
+        // Exceeding daily demand (Day 8 excluded; honors per-day custom override > national holiday > weekday)
         // Check E (E + Ea + Eb)
-        const reqE = state.demand['E'][effDow];
+        const reqE = getDailyShiftDemand('E', d);
         if (eveHolders.length > reqE) {
           eveHolders.forEach(sid => addV(sid, d, `小夜 E 人數超額 (${eveHolders.length}/${reqE}人)`));
         }
@@ -5332,7 +5476,7 @@
         // Check other shifts in demand matrix except '8' and 'E'
         ['N', '8R', '9R', '10R', 'JR', 'J1', 'J2', '8F', 'EF', '10', '12'].forEach(code => {
           const holders = shiftHolders[code] || [];
-          let req = state.demand[code][effDow];
+          let req = getDailyShiftDemand(code, d);
           if (code === '10' && state.enableExtra10 && !isWeekendOrHoliday(d) && req === 0) {
             req = 1;
           }
@@ -5360,12 +5504,12 @@
       const isPrev = state.portalMode === 'preview';
       const editBtn = document.getElementById('btnToggleEditMode');
       if (editBtn) {
-        editBtn.textContent = state.editMode ? '↙ 還原視窗 (ESC)' : (isPrev ? '⛶ 最大化預覽' : '🔍 放大編輯模式');
+        editBtn.textContent = state.editMode ? '↙ 還原 (ESC)' : (isPrev ? '⛶ 最大化預覽' : '🔍 放大編輯');
         editBtn.className = state.editMode
-          ? 'px-2.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold transition shadow-2xs'
+          ? 'px-2 py-1 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-bold transition'
           : (isPrev
-            ? 'px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-400 rounded-xl text-xs font-bold transition shadow-2xs'
-            : 'px-2.5 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 rounded-xl text-xs font-semibold transition shadow-2xs');
+            ? 'px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-400 rounded-lg text-xs font-bold transition'
+            : 'px-2 py-1 bg-sky-50 hover:bg-sky-100 text-sky-800 rounded-lg text-xs font-semibold transition');
       }
       const editInd = document.getElementById('editModeIndicator');
       if (editInd) {
@@ -5751,14 +5895,19 @@
         } else if (isHol) {
           styleAttr = `style="${holColor.noBg ? '' : `background-color:${holColor.bg};`}color:${holColor.text};"`;
         }
+        const ovPreset = getDayDemandOverridePreset(d);
         const tipParts = [`${state.month}/${d}（週${WEEKDAY_NAMES[getDayOfWeek(state.year, state.month, d)]}）`];
-        if (hName) tipParts.push(`國定假日：${hName}`);
+        if (hName) tipParts.push(`國定假日：${hName}（套用國定假日人力表）`);
+        if (ovPreset) tipParts.push(`🛠️ 已套用自訂人力配置：${ovPreset.name}（白班8需 ${ovPreset.demand['8']} 人）`);
         if (dayEv && dayEv.note) tipParts.push(`📌 特殊事件：${dayEv.note}`);
         if (missCtrl) tipParts.push(`❗ 當日缺漏警示：缺 ${missCtrl.join('、')}`);
-        tipParts.push('點擊日期可標註特殊事件與表頭顏色');
+        tipParts.push('左鍵：標註特殊事件 ｜ 右鍵：自訂人力需求配置');
+        const ovBadgeHtml = ovPreset
+          ? `<span class="day-demand-badge" style="background-color:${ovPreset.color || '#7C3AED'};" title="自訂人力：${ovPreset.name}">${ovPreset.badge || '自訂'}</span>`
+          : '';
         html += `<th data-col-day="${d}" data-event-day="${d}" ${styleAttr} title="${tipParts.join('\n')}"
           class="day-header-btn px-0.5 py-0.5 text-center min-w-[32px] font-bold cursor-pointer hover:brightness-95 transition">
-          ${d}${dayEv ? '<span class="day-event-dot"></span>' : ''}${missCtrl ? '<span class="day-ctrl-missing-dot" title="缺控台"></span>' : ''}
+          ${d}${ovBadgeHtml}${dayEv ? '<span class="day-event-dot"></span>' : ''}${missCtrl ? '<span class="day-ctrl-missing-dot" title="缺控台"></span>' : ''}
         </th>`;
       }
       html += '<th rowspan="2" class="bg-slate-200 px-1.5 py-0.5 text-center font-bold min-w-[40px] whitespace-nowrap">實休</th>';
@@ -5959,8 +6108,7 @@
       for (let d = 1; d <= days; d++) {
         let actual = 0;
         getVisibleStaff().forEach(n => { if (['8', '8a', '8b', '8c'].includes(getShift(n.id, d))) actual++; });
-        const effDow = isWeekendOrHoliday(d) ? (getDayOfWeek(state.year, state.month, d) === 6 ? 6 : 0) : getDayOfWeek(state.year, state.month, d);
-        const req = state.demand['8'][effDow];
+        const req = getDailyShiftDemand('8', d);
         const cls = actual < req
           ? 'bg-rose-100 text-rose-700'
           : (actual > req ? 'bg-sky-100 text-sky-800' : 'bg-emerald-50 text-emerald-700');
@@ -5971,8 +6119,11 @@
       html += '<tr class="bg-slate-50 font-semibold text-slate-700">';
       html += '<td class="sticky-col bg-slate-100 px-2 py-1 whitespace-nowrap">需要人</td>';
       for (let d = 1; d <= days; d++) {
-        const effDow = isWeekendOrHoliday(d) ? (getDayOfWeek(state.year, state.month, d) === 6 ? 6 : 0) : getDayOfWeek(state.year, state.month, d);
-        html += `<td class="text-center py-1">${state.demand['8'][effDow]}</td>`;
+        const req8 = getDailyShiftDemand('8', d);
+        const ovP = getDayDemandOverridePreset(d);
+        const isNatH = !ovP && state.holidays.includes(d);
+        const reqCls = ovP ? 'bg-violet-100 text-violet-900 font-extrabold' : (isNatH ? 'bg-rose-50 text-rose-800 font-bold' : '');
+        html += `<td title="${getDayDemandLabel(d)}" class="text-center py-1 ${reqCls}">${req8}</td>`;
       }
       html += `<td colspan="${extraRightCount}" class="bg-slate-50"></td></tr>`;
 
@@ -6007,8 +6158,7 @@
           if (typeof meta.fixedReq === 'function') {
             req = meta.fixedReq(d);
           } else {
-            const effDow = isWeekendOrHoliday(d) ? (getDayOfWeek(state.year, state.month, d) === 6 ? 6 : 0) : getDayOfWeek(state.year, state.month, d);
-            req = state.demand[cfg.key][effDow];
+            req = getDailyShiftDemand(cfg.key, d);
           }
           const isFlexible10 = (cfg.key === '10' && state.enableExtra10 && !isWeekendOrHoliday(d) && req === 0);
           const ok = isFlexible10 ? (actual === 0 || actual === 1) : (actual === req);
@@ -6031,7 +6181,7 @@
       updateTypeEditBar();
       updateSwapTabBadge();
       if (!isPreviewMode()) {
-        if (state.mode === 'brush' && state.isMouseDown) {
+        if ((state.mode === 'brush' || state.mode === 'erase') && state.isMouseDown) {
           state.brushDirty = true;
         } else {
           saveStateToStorage();
@@ -6087,9 +6237,15 @@
         };
       });
 
-      // Day header click -> special day event modal
+      // Day header left-click -> special day event modal; right-click -> custom manpower demand config
       table.querySelectorAll('.day-header-btn').forEach(th => {
-        th.onclick = () => openDayEventModal(parseInt(th.dataset.eventDay, 10));
+        const dNum = parseInt(th.dataset.eventDay, 10);
+        th.onclick = () => openDayEventModal(dNum);
+        th.oncontextmenu = e => {
+          e.preventDefault();
+          if (!ensureNotArchived()) return;
+          openDayHeaderContextMenu(e, dNum);
+        };
       });
 
       // Dismiss individual cross-month hint badge manually (月底N班 / 月底E班 / 月底連X)
@@ -6201,6 +6357,11 @@
             state.lastTapInfo = { staffId: null, day: null, time: 0 };
             setShift(sid, d, state.brushShift);
             renderScheduleGrid();
+          } else if (state.mode === 'erase' && state.isMouseDown && !state.isArchived) {
+            state.brushDragged = true;
+            state.lastTapInfo = { staffId: null, day: null, time: 0 };
+            clearCell(sid, d);
+            renderScheduleGrid();
           } else if (state.mode === 'select' && state.isSelectingBox && state.selectAnchor) {
             state.selectionRange = {
               r1: Math.min(state.selectAnchor.r, r),
@@ -6245,6 +6406,14 @@
             state.brushDragged = false;
             pushUndo();
             setShift(sid, d, state.brushShift);
+            renderScheduleGrid();
+          } else if (state.mode === 'erase') {
+            if (!ensureNotArchived()) return;
+            e.preventDefault();
+            state.isMouseDown = true;
+            state.brushDragged = false;
+            pushUndo();
+            clearCell(sid, d);
             renderScheduleGrid();
           } else if (state.mode === 'select') {
             e.preventDefault();
@@ -6418,16 +6587,26 @@
         { id: 'modeClickBtn', key: 'click' },
         { id: 'modeBrushBtn', key: 'brush' },
         { id: 'modeSelectBtn', key: 'select' },
-        { id: 'modeTypeBtn', key: 'type' }
+        { id: 'modeTypeBtn', key: 'type' },
+        { id: 'modeEraseBtn', key: 'erase' }
       ];
       modes.forEach(m => {
         const el = document.getElementById(m.id);
         if (!el) return;
         const active = state.mode === m.key;
-        el.className = active
-          ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-teal-700 shadow-2xs transition'
-          : 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-800 transition';
+        if (m.key === 'erase') {
+          el.className = active
+            ? 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-rose-600 text-white shadow-2xs transition'
+            : 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-rose-700 transition';
+        } else {
+          el.className = active
+            ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-teal-700 shadow-2xs transition'
+            : 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-800 transition';
+        }
       });
+      document.body.classList.toggle('mode-erase-active', state.mode === 'erase');
+      const eraseBanner = document.getElementById('eraseModeBanner');
+      if (eraseBanner) eraseBanner.classList.toggle('hidden', state.mode !== 'erase');
       if (state.mode !== 'select') {
         state.selectionRange = null;
       }
@@ -6439,31 +6618,141 @@
       updateTypeEditBar();
     }
 
+    let brushLongPressState = {
+      timer: null,
+      dragging: false,
+      justDragged: false,
+      srcShift: '',
+      srcBtn: null,
+      overShift: ''
+    };
+
     function renderBrushBar() {
       const container = document.getElementById('brushButtonsContainer');
       if (container) {
         const list = (state.brushConfig && Array.isArray(state.brushConfig.selected))
           ? state.brushConfig.selected
           : DEFAULT_BRUSH_SELECTED;
-        container.innerHTML = list.map(s => {
+        container.innerHTML = list.map((s, idx) => {
           const isActive = state.mode === 'brush' && state.brushShift === s;
           const st = getShiftColorStyle(s, s === 'OFF(紅)');
           const bgStyle = isActive
             ? ''
             : (st && !st.noBg ? `background-color:${st.bg};color:${st.text};` : `background-color:#ffffff;color:${st ? st.text : '#0f172a'};`);
           const cls = isActive
-            ? 'px-2 py-0.5 rounded-lg text-[11px] font-extrabold bg-teal-600 text-white ring-2 ring-teal-300 shadow-xs transition'
-            : 'px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-300 hover:brightness-95 transition';
-          return `<button type="button" data-brush-shift="${s}" style="${bgStyle}" class="${cls}">${s}</button>`;
+            ? 'brush-shift-btn px-2 py-0.5 rounded-lg text-[11px] font-extrabold bg-teal-600 text-white ring-2 ring-teal-300 shadow-xs transition'
+            : 'brush-shift-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-300 hover:brightness-95 transition';
+          return `<button type="button" data-brush-shift="${s}" data-brush-idx="${idx}" style="${bgStyle}" title="點一下選用刷班 ｜ 長按可拖曳自訂排列順序" class="${cls}">${s}</button>`;
         }).join('');
 
-        container.querySelectorAll('[data-brush-shift]').forEach(btn => {
+        container.querySelectorAll('.brush-shift-btn').forEach(btn => {
           btn.onclick = () => {
+            if (brushLongPressState.justDragged) {
+              brushLongPressState.justDragged = false;
+              return;
+            }
             state.mode = 'brush';
             state.brushShift = btn.dataset.brushShift;
             updateModeButtons();
             renderBrushBar();
           };
+
+          btn.addEventListener('pointerdown', e => {
+            if (e.button !== 0) return;
+            if (brushLongPressState.timer) clearTimeout(brushLongPressState.timer);
+            const sx = e.clientX, sy = e.clientY;
+            const shiftVal = btn.dataset.brushShift;
+
+            const cancelTimer = () => {
+              if (brushLongPressState.timer) {
+                clearTimeout(brushLongPressState.timer);
+                brushLongPressState.timer = null;
+              }
+            };
+
+            const onPreMove = mv => {
+              if (!brushLongPressState.dragging && (Math.hypot(mv.clientX - sx, mv.clientY - sy) > 10)) {
+                cancelTimer();
+                cleanupListeners();
+              }
+            };
+
+            const onDragMove = mv => {
+              if (!brushLongPressState.dragging) return;
+              mv.preventDefault();
+              const ghost = document.getElementById('brushDragGhost');
+              if (ghost) {
+                ghost.style.transform = `translate3d(${mv.clientX + 10}px, ${mv.clientY - 14}px, 0)`;
+              }
+              container.querySelectorAll('.brush-btn-drag-over').forEach(el => el.classList.remove('brush-btn-drag-over'));
+              const hit = document.elementFromPoint(mv.clientX, mv.clientY);
+              const overBtn = hit ? hit.closest('.brush-shift-btn') : null;
+              if (overBtn && overBtn.dataset.brushShift !== brushLongPressState.srcShift) {
+                overBtn.classList.add('brush-btn-drag-over');
+                brushLongPressState.overShift = overBtn.dataset.brushShift;
+              } else {
+                brushLongPressState.overShift = '';
+              }
+            };
+
+            const finishDrag = () => {
+              cancelTimer();
+              cleanupListeners();
+              const ghost = document.getElementById('brushDragGhost');
+              if (ghost) ghost.classList.add('hidden');
+              if (brushLongPressState.srcBtn) brushLongPressState.srcBtn.classList.remove('brush-btn-dragging');
+              container.querySelectorAll('.brush-btn-drag-over').forEach(el => el.classList.remove('brush-btn-drag-over'));
+
+              if (brushLongPressState.dragging) {
+                const src = brushLongPressState.srcShift;
+                const tgt = brushLongPressState.overShift;
+                brushLongPressState.dragging = false;
+                brushLongPressState.justDragged = true;
+                setTimeout(() => { brushLongPressState.justDragged = false; }, 120);
+                if (src && tgt && src !== tgt) {
+                  const arr = [...((state.brushConfig && state.brushConfig.selected) || DEFAULT_BRUSH_SELECTED)];
+                  const fromIdx = arr.indexOf(src);
+                  const toIdx = arr.indexOf(tgt);
+                  if (fromIdx !== -1 && toIdx !== -1) {
+                    const [moved] = arr.splice(fromIdx, 1);
+                    arr.splice(toIdx, 0, moved);
+                    state.brushConfig.selected = arr;
+                    saveStateToStorage();
+                    renderBrushBar();
+                    showToast(`✋ 已調整班別順序：「${src}」移至「${tgt}」前`);
+                  }
+                }
+              }
+            };
+
+            const cleanupListeners = () => {
+              window.removeEventListener('pointermove', onPreMove);
+              window.removeEventListener('pointermove', onDragMove);
+              window.removeEventListener('pointerup', finishDrag);
+              window.removeEventListener('pointercancel', finishDrag);
+            };
+
+            window.addEventListener('pointermove', onPreMove);
+            window.addEventListener('pointerup', finishDrag);
+            window.addEventListener('pointercancel', finishDrag);
+
+            brushLongPressState.timer = setTimeout(() => {
+              brushLongPressState.timer = null;
+              brushLongPressState.dragging = true;
+              brushLongPressState.srcShift = shiftVal;
+              brushLongPressState.srcBtn = btn;
+              brushLongPressState.overShift = '';
+              btn.classList.add('brush-btn-dragging');
+              const ghost = document.getElementById('brushDragGhost');
+              if (ghost) {
+                ghost.textContent = `✋ ${shiftVal}`;
+                ghost.classList.remove('hidden');
+                ghost.style.transform = `translate3d(${sx + 10}px, ${sy - 14}px, 0)`;
+              }
+              window.removeEventListener('pointermove', onPreMove);
+              window.addEventListener('pointermove', onDragMove, { passive: false });
+            }, 260);
+          });
         });
       }
 
@@ -6689,45 +6978,33 @@
       const menu = document.getElementById('cellContextMenu');
       if (!menu) return;
       const k = cellKey(staffId, day);
-      const curTagId = state.cellTags[k] || '';
-      const isPre = isPreLeaveMarked(staffId, day);
+      const ctrlObj = getCtrlTagObj();
+      const isCtrlActive = state.cellTags[k] === ctrlObj.id;
+      const isEraseActive = state.mode === 'erase';
+      const ctrlDotStyle = ctrlObj.noBg
+        ? 'background:transparent;border:1px solid #94a3b8;'
+        : `background:${ctrlObj.bg || '#FFFF00'};border:1px solid rgba(0,0,0,0.25);`;
 
-      let html = state.customTags.map(tag => {
-        const active = curTagId === tag.id;
-        const dotStyle = tag.noBg
-          ? `background:transparent;border:1px solid #94a3b8;`
-          : `background:${tag.bg};border:1px solid rgba(0,0,0,0.2);`;
-        return `<button type="button" data-ctx-tag="${tag.id}" class="w-full px-3 py-1.5 text-left hover:bg-slate-100 flex items-center justify-between gap-2">
-          <span class="flex items-center gap-1.5">
-            <span style="${dotStyle}" class="w-3.5 h-3.5 rounded inline-block shrink-0"></span>
-            <span class="font-semibold text-slate-800">${active ? '取消' : '設為'}${tag.name}</span>
+      menu.innerHTML = `
+        <button type="button" data-ctx-action="clear" class="w-full px-3 py-2 text-left hover:bg-rose-50 text-rose-600 font-bold flex items-center gap-2">
+          <span>🧹</span><span>清除此格</span>
+        </button>
+        <button type="button" data-ctx-action="batchErase" class="w-full px-3 py-2 text-left hover:bg-rose-50 text-rose-700 font-semibold flex items-center justify-between gap-2">
+          <span class="flex items-center gap-2"><span>🧽</span><span>${isEraseActive ? '結束批次清除' : '批次清除（左鍵拖曳）'}</span></span>
+          ${isEraseActive ? '<span class="text-rose-600 font-black">✓</span>' : ''}
+        </button>
+        <div class="my-1 border-t border-slate-200"></div>
+        <button type="button" data-ctx-action="toggleCtrl" class="w-full px-3 py-2 text-left hover:bg-amber-50 text-slate-800 font-semibold flex items-center justify-between gap-2">
+          <span class="flex items-center gap-2">
+            <span style="${ctrlDotStyle}" class="w-3.5 h-3.5 rounded inline-block shrink-0"></span>
+            <span>${isCtrlActive ? '取消控台' : '設為控台'}</span>
           </span>
-          ${active ? '<span class="text-teal-600 font-bold">✓</span>' : ''}
-        </button>`;
-      }).join('');
-
-      html += `
-        <button type="button" data-ctx-action="nobg" class="w-full px-3 py-1.5 text-left hover:bg-slate-100 flex items-center justify-between">
-          <span>⬜ ${curTagId === '__nobg__' ? '取消無底色' : '設為無底色'}</span>
-          ${curTagId === '__nobg__' ? '<span class="text-teal-600 font-bold">✓</span>' : ''}
+          ${isCtrlActive ? '<span class="text-teal-600 font-black">✓</span>' : ''}
         </button>
-        <button type="button" data-ctx-action="prered" class="w-full px-3 py-1.5 text-left hover:bg-slate-100 flex items-center justify-between text-rose-700 font-semibold">
-          <span>🔴 ${isPre ? '取消預假紅字' : '設為預假紅字'}</span>
-          ${isPre ? '<span class="text-rose-600 font-bold">✓</span>' : ''}
-        </button>
-        <div class="my-1 border-t border-slate-200"></div>
-        <button type="button" data-ctx-action="customColor" class="w-full px-3 py-1.5 text-left hover:bg-slate-100 text-indigo-700 font-semibold">
-          🎨 自訂此格顏色
-        </button>
-        <button type="button" data-ctx-action="clear" class="w-full px-3 py-1.5 text-left hover:bg-rose-50 text-rose-600 font-semibold">
-          🧹 清空此格
-        </button>
-        <div class="my-1 border-t border-slate-200"></div>
-        <button type="button" data-ctx-action="manageTags" class="w-full px-3 py-1.5 text-left hover:bg-amber-50 text-amber-800 font-semibold">
-          ⚙️ 自訂右鍵功能與底色
+        <button type="button" data-ctx-action="customColor" class="w-full px-3 py-2 text-left hover:bg-indigo-50 text-indigo-700 font-semibold flex items-center gap-2">
+          <span>🎨</span><span>自訂此格顏色</span>
         </button>`;
 
-      menu.innerHTML = html;
       menu.classList.remove('hidden');
 
       const rect = menu.getBoundingClientRect();
@@ -6736,39 +7013,32 @@
       menu.style.left = left + 'px';
       menu.style.top = top + 'px';
 
-      menu.querySelectorAll('[data-ctx-tag]').forEach(btn => {
-        btn.onclick = () => {
-          const tid = btn.dataset.ctxTag;
-          pushUndo();
-          if (state.cellTags[k] === tid) delete state.cellTags[k];
-          else state.cellTags[k] = tid;
-          delete state.cellColors[k];
-          menu.classList.add('hidden');
-          renderScheduleGrid();
-        };
-      });
-
       menu.querySelectorAll('[data-ctx-action]').forEach(btn => {
         btn.onclick = () => {
           const act = btn.dataset.ctxAction;
           menu.classList.add('hidden');
-          if (act === 'nobg') {
-            pushUndo();
-            if (state.cellTags[k] === '__nobg__') delete state.cellTags[k];
-            else state.cellTags[k] = '__nobg__';
-            delete state.cellColors[k];
-            renderScheduleGrid();
-          } else if (act === 'prered') {
-            pushUndo();
-            if (state.preLeaveMarks[k]) delete state.preLeaveMarks[k];
-            else state.preLeaveMarks[k] = true;
-            renderScheduleGrid();
-          } else if (act === 'clear') {
+          if (act === 'clear') {
             pushUndo();
             clearCell(staffId, day);
             renderScheduleGrid();
-          } else if (act === 'manageTags') {
-            openCustomizeTagsModal();
+          } else if (act === 'batchErase') {
+            if (state.mode === 'erase') {
+              state.mode = 'click';
+              updateModeButtons();
+              renderBrushBar();
+              showToast('✓ 已結束批次清除模式');
+            } else {
+              state.mode = 'erase';
+              updateModeButtons();
+              renderBrushBar();
+              showToast('🧽 已啟動批次清除：按住左鍵拖曳滑過儲存格即可連續清除（按 ESC 結束）');
+            }
+          } else if (act === 'toggleCtrl') {
+            pushUndo();
+            if (state.cellTags[k] === ctrlObj.id) delete state.cellTags[k];
+            else state.cellTags[k] = ctrlObj.id;
+            delete state.cellColors[k];
+            renderScheduleGrid();
           } else if (act === 'customColor') {
             const nurse = state.staff.find(n => n.id === staffId);
             const curCol = getCellCustomColor(staffId, day) || { bg: '#FEF08A', text: '#0F172A', noBg: false };
@@ -6805,6 +7075,94 @@
             const mcNoBg = document.getElementById('mcNoBg');
             const mcBg = document.getElementById('mcBg');
             if (mcNoBg && mcBg) mcNoBg.onchange = () => { mcBg.disabled = mcNoBg.checked; };
+          }
+        };
+      });
+    }
+
+    function openDayHeaderContextMenu(e, day) {
+      const menu = document.getElementById('cellContextMenu');
+      if (!menu) return;
+      const dowName = WEEKDAY_NAMES[getDayOfWeek(state.year, state.month, day)];
+      const curOverrideId = (state.dayDemandOverrides && state.dayDemandOverrides[day]) || '';
+      const presets = state.customDemandPresets || [];
+      const isNatHol = state.holidays.includes(day);
+
+      let html = `
+        <div class="px-3 py-1.5 border-b border-slate-200 bg-slate-50 rounded-t-xl">
+          <div class="font-extrabold text-slate-800">📅 ${state.month}/${day} (週${dowName}) 人力配置</div>
+          <div class="text-[10px] text-slate-500">選擇要套用至此日的人力需求表</div>
+        </div>
+        <button type="button" data-dh-preset="" class="w-full px-3 py-1.5 text-left hover:bg-slate-100 flex items-center justify-between gap-2 ${!curOverrideId ? 'bg-teal-50/70 text-teal-900 font-bold' : 'text-slate-700 font-semibold'}">
+          <span>🔄 預設（${isNatHol ? '國定假日人力表' : `週${dowName}人力表`}）</span>
+          ${!curOverrideId ? '<span class="text-teal-600 font-black">✓</span>' : ''}
+        </button>
+        <div class="my-1 border-t border-slate-200"></div>`;
+
+      if (presets.length === 0) {
+        html += `<div class="px-3 py-1.5 text-[11px] text-slate-400">尚未建立其他人力配置</div>`;
+      } else {
+        html += presets.map(p => {
+          const active = curOverrideId === p.id;
+          return `<button type="button" data-dh-preset="${p.id}" class="w-full px-3 py-1.5 text-left hover:bg-violet-50 flex items-center justify-between gap-2 ${active ? 'bg-violet-50 text-violet-950 font-extrabold' : 'text-slate-800 font-semibold'}">
+            <span class="flex items-center gap-1.5 min-w-0">
+              <span style="background:${p.color || '#7C3AED'};" class="px-1 rounded text-white text-[9.5px] font-bold shrink-0">${p.badge || '自訂'}</span>
+              <span class="truncate">${escapeHtmlText(p.name)}</span>
+            </span>
+            <span class="text-[10px] text-slate-500 shrink-0">${active ? '✓' : `8班:${p.demand['8']}`}</span>
+          </button>`;
+        }).join('');
+      }
+
+      html += `
+        <div class="my-1 border-t border-slate-200"></div>
+        <button type="button" data-dh-action="openSettings" class="w-full px-3 py-1.5 text-left hover:bg-indigo-50 text-indigo-700 font-semibold">
+          ⚙️ 編輯其他人力配置需求
+        </button>
+        <button type="button" data-dh-action="dayEvent" class="w-full px-3 py-1.5 text-left hover:bg-amber-50 text-amber-800 font-semibold">
+          📌 標註特殊事件與表頭顏色
+        </button>`;
+
+      menu.innerHTML = html;
+      menu.classList.remove('hidden');
+
+      const rect = menu.getBoundingClientRect();
+      const left = Math.min(window.innerWidth - rect.width - 8, Math.max(8, e.clientX));
+      const top = Math.min(window.innerHeight - rect.height - 8, Math.max(8, e.clientY));
+      menu.style.left = left + 'px';
+      menu.style.top = top + 'px';
+
+      menu.querySelectorAll('[data-dh-preset]').forEach(btn => {
+        btn.onclick = () => {
+          const pid = btn.dataset.dhPreset;
+          menu.classList.add('hidden');
+          if (!state.dayDemandOverrides || typeof state.dayDemandOverrides !== 'object') {
+            state.dayDemandOverrides = {};
+          }
+          if (!pid) {
+            delete state.dayDemandOverrides[day];
+            renderScheduleGrid();
+            showToast(`🔄 ${state.month}/${day} 已恢復為預設人力需求`);
+          } else {
+            state.dayDemandOverrides[day] = pid;
+            const pObj = presets.find(x => x.id === pid);
+            renderScheduleGrid();
+            showToast(`🛠️ ${state.month}/${day} 已套用自訂人力配置「${pObj ? pObj.name : ''}」`);
+          }
+        };
+      });
+
+      menu.querySelectorAll('[data-dh-action]').forEach(btn => {
+        btn.onclick = () => {
+          const act = btn.dataset.dhAction;
+          menu.classList.add('hidden');
+          if (act === 'openSettings') {
+            switchActiveTab('settings');
+            setTimeout(() => {
+              document.getElementById('customDemandPresetsContainer')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 80);
+          } else if (act === 'dayEvent') {
+            openDayEventModal(day);
           }
         };
       });
@@ -7005,21 +7363,45 @@
     // SECTION 7: CUSTOMIZE BRUSH, RIGHT-CLICK TAGS & DATABASE SNAPSHOTS MODALS
     // =========================================================================
     function openCustomizeBrushModal() {
-      const selectedSet = new Set((state.brushConfig && state.brushConfig.selected) || DEFAULT_BRUSH_SELECTED);
+      let selectedOrder = [...((state.brushConfig && state.brushConfig.selected) || DEFAULT_BRUSH_SELECTED)];
       const customList = (state.brushConfig && Array.isArray(state.brushConfig.customShifts)) ? [...state.brushConfig.customShifts] : [];
+      let modalDragShift = '';
 
       const renderModalBody = () => {
+        const selectedSet = new Set(selectedOrder);
         const allItems = [...ALL_SHIFTS, ...customList];
         return `
           <div class="space-y-3 text-xs">
-            <p class="text-slate-500">勾選要在「🖌️ 快速刷班」列顯示的班別按鈕，或新增自訂班別代碼（例如：S8、公、受訓）。</p>
-            <div class="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
-              ${allItems.map(s => `
-                <label class="flex items-center gap-1.5 p-1.5 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer hover:bg-teal-50">
-                  <input type="checkbox" value="${s}" ${selectedSet.has(s) ? 'checked' : ''} class="cb-brush-chk accent-teal-600" />
-                  <span class="font-bold truncate">${s}</span>
-                </label>`).join('')}
+            <div class="p-2.5 rounded-xl bg-teal-50/70 border border-teal-200 space-y-1.5">
+              <div class="font-bold text-teal-900 flex items-center justify-between">
+                <span>✋ 已選取班別排序預覽（按住或長按拖曳排列組合，共 ${selectedOrder.length} 項）</span>
+                <span class="text-[10px] font-normal text-teal-700">主畫面刷班列亦可直接長按拖曳排序</span>
+              </div>
+              <div id="modalBrushOrderWrap" class="flex flex-wrap items-center gap-1.5 min-h-[34px]">
+                ${selectedOrder.length === 0
+                  ? '<span class="text-slate-400">尚未勾選任何班別</span>'
+                  : selectedOrder.map(s => {
+                      const st = getShiftColorStyle(s, s === 'OFF(紅)');
+                      const bgS = (st && !st.noBg) ? `background-color:${st.bg};color:${st.text};` : `background-color:#ffffff;color:${st ? st.text : '#0f172a'};`;
+                      return `<span draggable="true" data-mbo-shift="${s}" style="${bgS}"
+                        class="mbo-chip inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-400 font-bold cursor-grab active:cursor-grabbing select-none shadow-2xs transition">
+                        <span class="opacity-50 text-[10px]">⋮⋮</span><span>${s}</span>
+                      </span>`;
+                    }).join('')}
+              </div>
             </div>
+
+            <div class="space-y-1.5">
+              <div class="font-bold text-slate-700">勾選要顯示的班別按鈕：</div>
+              <div class="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
+                ${allItems.map(s => `
+                  <label class="flex items-center gap-1.5 p-1.5 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer hover:bg-teal-50">
+                    <input type="checkbox" value="${s}" ${selectedSet.has(s) ? 'checked' : ''} class="cb-brush-chk accent-teal-600" />
+                    <span class="font-bold truncate">${s}</span>
+                  </label>`).join('')}
+              </div>
+            </div>
+
             <div class="border-t border-slate-200 pt-2.5 flex items-center gap-2">
               <input id="newCustomShiftInp" type="text" placeholder="新增自訂代碼（如 S8、公、受訓）" class="flex-1 px-2.5 py-1.5 border border-slate-300 rounded-xl" />
               <button type="button" id="btnAddCustomShift" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold">＋ 加入</button>
@@ -7033,7 +7415,7 @@
       };
 
       const mount = () => {
-        showModal('⚙️ 自訂快速刷班班別', renderModalBody(), [
+        showModal('⚙️ 自訂快速刷班班別與排序', renderModalBody(), [
           {
             text: '↺ 恢復預設',
             className: 'px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold',
@@ -7050,9 +7432,8 @@
             text: '💾 儲存套用',
             className: 'px-4 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold',
             onClick: () => {
-              const checked = Array.from(document.querySelectorAll('.cb-brush-chk:checked')).map(c => c.value);
               state.brushConfig = {
-                selected: checked.length > 0 ? checked : ['8', 'OFF'],
+                selected: selectedOrder.length > 0 ? [...selectedOrder] : ['8', 'OFF'],
                 customShifts: customList
               };
               if (!state.brushConfig.selected.includes(state.brushShift)) {
@@ -7061,15 +7442,56 @@
               saveStateToStorage();
               renderBrushBar();
               closeModal();
-              showToast('✅ 已更新快速刷班按鈕');
+              showToast('✅ 已更新快速刷班按鈕與自訂排序');
             }
           }
         ]);
 
+        const bindOrderChips = () => {
+          const wrap = document.getElementById('modalBrushOrderWrap');
+          if (!wrap) return;
+          wrap.querySelectorAll('.mbo-chip').forEach(chip => {
+            const s = chip.dataset.mboShift;
+            chip.addEventListener('dragstart', e => {
+              modalDragShift = s;
+              chip.classList.add('opacity-40');
+              if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', s); }
+            });
+            chip.addEventListener('dragover', e => {
+              if (!modalDragShift || modalDragShift === s) return;
+              e.preventDefault();
+              chip.classList.add('ring-2', 'ring-sky-500');
+            });
+            chip.addEventListener('dragleave', () => chip.classList.remove('ring-2', 'ring-sky-500'));
+            chip.addEventListener('drop', e => {
+              e.preventDefault();
+              chip.classList.remove('ring-2', 'ring-sky-500');
+              if (!modalDragShift || modalDragShift === s) return;
+              const fromI = selectedOrder.indexOf(modalDragShift);
+              const toI = selectedOrder.indexOf(s);
+              if (fromI !== -1 && toI !== -1) {
+                const [mv] = selectedOrder.splice(fromI, 1);
+                selectedOrder.splice(toI, 0, mv);
+                modalDragShift = '';
+                mount();
+              }
+            });
+            chip.addEventListener('dragend', () => {
+              modalDragShift = '';
+              chip.classList.remove('opacity-40');
+            });
+          });
+        };
+        bindOrderChips();
+
         document.querySelectorAll('.cb-brush-chk').forEach(chk => {
           chk.onchange = () => {
-            if (chk.checked) selectedSet.add(chk.value);
-            else selectedSet.delete(chk.value);
+            if (chk.checked) {
+              if (!selectedOrder.includes(chk.value)) selectedOrder.push(chk.value);
+            } else {
+              selectedOrder = selectedOrder.filter(x => x !== chk.value);
+            }
+            mount();
           };
         });
         const addBtn = document.getElementById('btnAddCustomShift');
@@ -7078,7 +7500,7 @@
             const val = document.getElementById('newCustomShiftInp').value.trim();
             if (!val) return;
             if (!ALL_SHIFTS.includes(val) && !customList.includes(val)) customList.push(val);
-            selectedSet.add(val);
+            if (!selectedOrder.includes(val)) selectedOrder.push(val);
             mount();
           };
         }
@@ -7086,7 +7508,7 @@
           btn.onclick = () => {
             const idx = parseInt(btn.dataset.delCs, 10);
             const removed = customList.splice(idx, 1)[0];
-            selectedSet.delete(removed);
+            selectedOrder = selectedOrder.filter(x => x !== removed);
             mount();
           };
         });
@@ -8164,8 +8586,7 @@
             if (pRec && pRec.leaveType) return; // 臨時請假不計入白班實際人數
             if (['8', '8a', '8b', '8c'].includes(offSched[k] || '')) actual++;
           });
-          const effDow = isWeekendOrHoliday(d) ? (getDayOfWeek(state.year, state.month, d) === 6 ? 6 : 0) : getDayOfWeek(state.year, state.month, d);
-          const req = state.demand['8'][effDow];
+          const req = getDailyShiftDemand('8', d);
           const cls = actual < req ? 'bg-rose-100 text-rose-700' : (actual > req ? 'bg-sky-100 text-sky-800' : 'bg-emerald-50 text-emerald-700');
           html += `<td data-col-day="${d}" class="text-center py-1 ${cls}">${actual}</td>`;
         }
@@ -8173,8 +8594,9 @@
 
         html += '<tr class="bg-slate-50 font-semibold text-slate-700"><td class="sticky-col bg-slate-100 px-2 py-1 whitespace-nowrap">需要人</td>';
         for (let d = 1; d <= days; d++) {
-          const effDow = isWeekendOrHoliday(d) ? (getDayOfWeek(state.year, state.month, d) === 6 ? 6 : 0) : getDayOfWeek(state.year, state.month, d);
-          html += `<td data-col-day="${d}" class="text-center py-1">${state.demand['8'][effDow]}</td>`;
+          const ovP = getDayDemandOverridePreset(d);
+          const reqCls = ovP ? 'bg-violet-100 text-violet-900 font-extrabold' : '';
+          html += `<td data-col-day="${d}" title="${getDayDemandLabel(d)}" class="text-center py-1 ${reqCls}">${getDailyShiftDemand('8', d)}</td>`;
         }
         html += `<td colspan="${extraRightCount}" class="bg-slate-50"></td></tr></tbody>`;
       }
@@ -10243,8 +10665,7 @@
           if (['8', '8a', '8b', '8c'].includes(baseSched[cellKey(n.id, d)] || '')) origC++;
           if (['8', '8a', '8b', '8c'].includes(activeSched[cellKey(n.id, d)] || '')) finalC++;
         });
-        const effDow = isWeekendOrHoliday(d) ? (getDayOfWeek(state.year, state.month, d) === 6 ? 6 : 0) : getDayOfWeek(state.year, state.month, d);
-        const req = state.demand['8'][effDow];
+        const req = getDailyShiftDemand('8', d);
         const dispC = viewMode === 'original' ? origC : finalC;
         const cls = dispC < req ? 'bg-rose-100 text-rose-700' : (dispC > req ? 'bg-sky-100 text-sky-800' : 'bg-emerald-50 text-emerald-700');
         const txt = (viewMode === 'diff' && origC !== finalC) ? `${origC}→${finalC}` : `${dispC}`;
@@ -10255,8 +10676,9 @@
       html += '<tr class="bg-slate-50 text-slate-600 font-semibold">';
       html += '<td class="sticky-col bg-slate-100 px-2 py-1 whitespace-nowrap">需要人</td>';
       for (let d = 1; d <= days; d++) {
-        const effDow = isWeekendOrHoliday(d) ? (getDayOfWeek(state.year, state.month, d) === 6 ? 6 : 0) : getDayOfWeek(state.year, state.month, d);
-        html += `<td class="text-center py-1">${state.demand['8'][effDow]}</td>`;
+        const ovP = getDayDemandOverridePreset(d);
+        const reqCls = ovP ? 'bg-violet-100 text-violet-900 font-extrabold' : '';
+        html += `<td title="${getDayDemandLabel(d)}" class="text-center py-1 ${reqCls}">${getDailyShiftDemand('8', d)}</td>`;
       }
       html += '<td colspan="2" class="bg-slate-50"></td></tr>';
       html += '</tbody>';
@@ -12637,6 +13059,107 @@
       });
     }
 
+    function renderCustomDemandPresetsEditor() {
+      const container = document.getElementById('customDemandPresetsContainer');
+      if (!container) return;
+      state.customDemandPresets = normalizeCustomDemandPresets(state.customDemandPresets);
+      const presets = state.customDemandPresets;
+      const shiftKeys = Object.keys(DEMAND_LABELS);
+
+      if (presets.length === 0) {
+        container.innerHTML = '<div class="p-4 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-300">尚未建立任何其他人力配置，請點擊右上角「＋ 新增其他人力配置」。</div>';
+        return;
+      }
+
+      container.innerHTML = presets.map((p, idx) => `
+        <div class="p-3 rounded-xl border border-violet-200 bg-violet-50/30 space-y-2 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[220px]">
+              <input type="color" value="${p.color || '#7C3AED'}" data-cp-idx="${idx}" data-cp-f="color" title="日期表頭小標籤顏色"
+                class="cp-meta-inp w-7 h-7 rounded cursor-pointer border border-slate-300 bg-white shrink-0" />
+              <input type="text" maxlength="4" value="${escapeHtmlText(p.badge || `特${idx + 1}`)}" data-cp-idx="${idx}" data-cp-f="badge" placeholder="簡稱" title="顯示於日期表頭的簡短代號 (最多4字)"
+                class="cp-meta-inp w-16 px-2 py-1 border border-violet-300 rounded-lg bg-white font-extrabold text-center text-violet-900" />
+              <input type="text" maxlength="28" value="${escapeHtmlText(p.name)}" data-cp-idx="${idx}" data-cp-f="name" placeholder="配置名稱（例：颱風減診、評鑑日）"
+                class="cp-meta-inp flex-1 min-w-[160px] px-2.5 py-1 border border-slate-300 rounded-lg bg-white font-bold text-slate-800" />
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              <button type="button" data-cp-copy="${idx}" data-cp-dow="1" class="px-2 py-1 bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 rounded-lg text-[11px] font-semibold">套用週一基數</button>
+              <button type="button" data-cp-copy="${idx}" data-cp-dow="7" class="px-2 py-1 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 rounded-lg text-[11px] font-semibold">套用國假基數</button>
+              <button type="button" data-cp-del="${idx}" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-lg font-bold">🗑️ 刪除</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl bg-white">
+            <table class="w-full text-[11px] text-center border-collapse">
+              <thead class="bg-slate-100 text-slate-700">
+                <tr>
+                  ${shiftKeys.map(k => `<th class="px-1.5 py-1 border-b border-r whitespace-nowrap font-bold">${k}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  ${shiftKeys.map(k => `<td class="p-1 border-r">
+                    <input type="number" min="0" max="40" value="${p.demand[k] ?? 0}" data-cp-idx="${idx}" data-cp-shift="${k}"
+                      class="cp-dem-inp w-10 text-center border border-slate-200 rounded py-0.5 font-mono font-bold" />
+                  </td>`).join('')}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.cp-meta-inp').forEach(inp => {
+        inp.onchange = () => {
+          const idx = parseInt(inp.dataset.cpIdx, 10);
+          const f = inp.dataset.cpF;
+          if (!state.customDemandPresets[idx]) return;
+          state.customDemandPresets[idx][f] = inp.value.trim() || state.customDemandPresets[idx][f];
+          saveStateToStorage();
+          renderScheduleGrid();
+        };
+      });
+      container.querySelectorAll('.cp-dem-inp').forEach(inp => {
+        inp.onchange = () => {
+          const idx = parseInt(inp.dataset.cpIdx, 10);
+          const sk = inp.dataset.cpShift;
+          if (!state.customDemandPresets[idx]) return;
+          state.customDemandPresets[idx].demand[sk] = Math.max(0, parseInt(inp.value, 10) || 0);
+          saveStateToStorage();
+          renderScheduleGrid();
+        };
+      });
+      container.querySelectorAll('[data-cp-copy]').forEach(btn => {
+        btn.onclick = () => {
+          const idx = parseInt(btn.dataset.cpCopy, 10);
+          const dow = parseInt(btn.dataset.cpDow, 10);
+          const target = state.customDemandPresets[idx];
+          if (!target) return;
+          Object.keys(DEFAULT_DEMAND).forEach(k => {
+            target.demand[k] = state.demand[k][dow] ?? 0;
+          });
+          saveStateToStorage();
+          renderCustomDemandPresetsEditor();
+          renderScheduleGrid();
+          showToast(`✅ 已複製${dow === 7 ? '國定假日' : '週一'}基數至「${target.name}」`);
+        };
+      });
+      container.querySelectorAll('[data-cp-del]').forEach(btn => {
+        btn.onclick = () => {
+          const idx = parseInt(btn.dataset.cpDel, 10);
+          const removed = state.customDemandPresets.splice(idx, 1)[0];
+          if (removed && state.dayDemandOverrides) {
+            Object.keys(state.dayDemandOverrides).forEach(d => {
+              if (state.dayDemandOverrides[d] === removed.id) delete state.dayDemandOverrides[d];
+            });
+          }
+          saveStateToStorage();
+          renderCustomDemandPresetsEditor();
+          renderScheduleGrid();
+          showToast(`🗑️ 已刪除人力配置「${removed ? removed.name : ''}」`);
+        };
+      });
+    }
+
     function renderSettingsTab() {
       // Year Management chips
       const yrsWrap = document.getElementById('settingsYearsChipList');
@@ -12655,15 +13178,20 @@
       document.getElementById('chkShowHolidayWorkStat').checked = !!state.showHolidayWorkStat;
       document.getElementById('chkShowOvertimeStats').checked = !!state.showOvertimeStats;
 
+      state.demand = normalizeDemandMatrix(state.demand);
       const dTable = document.getElementById('demandTable');
-      const orderDow = [1, 2, 3, 4, 5, 6, 0];
-      let html = `<thead class="bg-slate-100 text-slate-700"><tr><th class="p-2 border-b border-r text-left">班別</th>${orderDow.map(d => `<th class="p-2 border-b border-r ${d === 0 || d === 6 ? 'text-rose-600' : ''}">週${WEEKDAY_NAMES[d]}</th>`).join('')}</tr></thead><tbody class="divide-y divide-slate-200">`;
+      const orderDow = [1, 2, 3, 4, 5, 6, 0, 7];
+      let html = `<thead class="bg-slate-100 text-slate-700"><tr><th class="p-2 border-b border-r text-left whitespace-nowrap">班別</th>${orderDow.map(d => {
+        if (d === 7) return '<th class="p-2 border-b border-r bg-rose-100 text-rose-800 font-extrabold whitespace-nowrap">國定假日</th>';
+        return `<th class="p-2 border-b border-r whitespace-nowrap ${d === 0 || d === 6 ? 'text-rose-600' : ''}">週${WEEKDAY_NAMES[d]}</th>`;
+      }).join('')}</tr></thead><tbody class="divide-y divide-slate-200">`;
 
       Object.keys(DEMAND_LABELS).forEach(k => {
-        html += `<tr class="hover:bg-slate-50"><td class="p-1.5 border-r text-left font-bold">${DEMAND_LABELS[k]}</td>`;
+        html += `<tr class="hover:bg-slate-50"><td class="p-1.5 border-r text-left font-bold whitespace-nowrap">${DEMAND_LABELS[k]}</td>`;
         orderDow.forEach(dow => {
           const val = state.demand[k][dow];
-          html += `<td class="p-1 border-r"><input type="number" min="0" max="40" value="${val}" data-dem-key="${k}" data-dem-dow="${dow}" class="dem-inp w-11 text-center border border-slate-200 rounded py-0.5 font-mono" /></td>`;
+          const cellCls = dow === 7 ? 'bg-rose-50/70' : '';
+          html += `<td class="p-1 border-r ${cellCls}"><input type="number" min="0" max="40" value="${val}" data-dem-key="${k}" data-dem-dow="${dow}" class="dem-inp w-11 text-center border ${dow === 7 ? 'border-rose-300 bg-white' : 'border-slate-200'} rounded py-0.5 font-mono" /></td>`;
         });
         html += '</tr>';
       });
@@ -12678,6 +13206,8 @@
           renderScheduleGrid();
         };
       });
+
+      renderCustomDemandPresetsEditor();
 
       // Holiday Calendar Grid
       document.getElementById('holidayCardTitle').textContent = `🗓️ 當月國定假日設定 (${state.year}年${state.month}月)`;
@@ -13012,8 +13542,7 @@
             if (useOfficial && state.pLeaveRecords && state.pLeaveRecords[k] && state.pLeaveRecords[k].leaveType) return;
             if (['8', '8a', '8b', '8c'].includes(srcSched[k] || '')) actual++;
           });
-          const effDow = isWeekendOrHoliday(d) ? (getDayOfWeek(state.year, state.month, d) === 6 ? 6 : 0) : getDayOfWeek(state.year, state.month, d);
-          const req = state.demand['8'][effDow];
+          const req = getDailyShiftDemand('8', d);
           day8Row.push(actual);
           reqRow.push(req);
         }
@@ -13313,8 +13842,8 @@
       }
       document.getElementById('btnSyncGoogleSheet').onclick = openSyncGoogleSheetModal;
       document.getElementById('btnUndo').onclick = performUndo;
-      document.getElementById('btnClearSchedule').onclick = openClearScheduleModal;
-      document.getElementById('btnOpenDbModal').onclick = openDatabaseModal;
+      document.getElementById('btnClearSchedule').onclick = () => { closeOtherSettingsMenu(); openClearScheduleModal(); };
+      document.getElementById('btnOpenDbModal').onclick = () => { closeOtherSettingsMenu(); openDatabaseModal(); };
       document.getElementById('btnPrintSchedule').onclick = () => {
         const isOffActive = !document.getElementById('tab-official').classList.contains('hidden');
         openPrintScheduleModal(isOffActive ? 'official' : 'original');
@@ -13623,8 +14152,45 @@
         renderScheduleGrid();
         showToast('⌨️ 已進入鍵盤輸入模式：點選儲存格即可直打班別並調整顏色');
       };
+      const btnModeErase = document.getElementById('modeEraseBtn');
+      if (btnModeErase) {
+        btnModeErase.onclick = () => {
+          state.mode = 'erase';
+          updateModeButtons();
+          renderBrushBar();
+          showToast('🧽 已啟動批次清除：按住左鍵拖曳滑過儲存格即可連續清除（按 ESC 結束）');
+        };
+      }
+      const btnExitErase = document.getElementById('btnExitEraseMode');
+      if (btnExitErase) {
+        btnExitErase.onclick = () => {
+          state.mode = 'click';
+          updateModeButtons();
+          renderBrushBar();
+        };
+      }
       document.getElementById('btnCustomizeBrush').onclick = openCustomizeBrushModal;
-      document.getElementById('btnCustomizeRightClick').onclick = openCustomizeTagsModal;
+      document.getElementById('btnCustomizeRightClick').onclick = () => { closeOtherSettingsMenu(); openCustomizeTagsModal(); };
+      const btnAddCustomDem = document.getElementById('btnAddCustomDemandPreset');
+      if (btnAddCustomDem) {
+        btnAddCustomDem.onclick = () => {
+          state.customDemandPresets = normalizeCustomDemandPresets(state.customDemandPresets);
+          const nextNum = state.customDemandPresets.length + 1;
+          const colors = ['#7C3AED', '#0284C7', '#D97706', '#059669', '#DB2777'];
+          const dem = {};
+          Object.keys(DEFAULT_DEMAND).forEach(k => { dem[k] = state.demand[k][1] ?? 0; });
+          state.customDemandPresets.push({
+            id: 'custom_dem_' + Date.now(),
+            name: `其他配置 ${nextNum}`,
+            badge: `特${nextNum}`,
+            color: colors[(nextNum - 1) % colors.length],
+            demand: dem
+          });
+          saveStateToStorage();
+          renderCustomDemandPresetsEditor();
+          showToast(`✅ 已新增「其他配置 ${nextNum}」`);
+        };
+      }
 
       // Keyboard Direct Input Bar Color Controls
       document.getElementById('typeCellNoBg').onchange = e => {
@@ -13931,6 +14497,13 @@
             applyCodeLegendLayout();
             saveStateToStorage();
             showToast('📌 已固定代碼功用對照表');
+            return;
+          }
+          if (state.mode === 'erase') {
+            state.mode = 'click';
+            updateModeButtons();
+            renderBrushBar();
+            showToast('✓ 已結束批次清除模式');
             return;
           }
           if (state.selectionRange) {
@@ -14990,7 +15563,8 @@ service cloud.firestore {
           if (Array.isArray(s.staff) && s.staff.length > 0) {
             state.staff = s.staff.map(n => ({ hidden: false, nameBg: '', nameText: '', ...n }));
           }
-          if (s.demand) state.demand = s.demand;
+          if (s.demand) state.demand = normalizeDemandMatrix(s.demand);
+          if (Array.isArray(s.customDemandPresets)) state.customDemandPresets = normalizeCustomDemandPresets(s.customDemandPresets);
           if (typeof s.enableExtra10 === 'boolean') state.enableExtra10 = s.enableExtra10;
           if (typeof s.showHolidayWorkStat === 'boolean') state.showHolidayWorkStat = s.showHolidayWorkStat;
           if (typeof s.showOvertimeStats === 'boolean') state.showOvertimeStats = s.showOvertimeStats;
