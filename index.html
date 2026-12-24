@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>麻醉護理師輔助排班系統</title>
+  <title>麻護班表管理系統(AN-duty)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- ExcelJS for styled .xlsx export -->
@@ -1047,7 +1047,57 @@
       gap: 8px !important;
     }
     body.portal-swap #swapScrollWrap {
-      max-height: calc(100vh - 246px) !important;
+      max-height: calc(100vh - 184px) !important;
+    }
+    body.portal-swap.mobile-action-visible:not(.is-mobile-ui) #swapScrollWrap {
+      max-height: calc(100vh - 264px) !important;
+    }
+    /* Custom hover tooltip bubble on Swap mode buttons */
+    .swap-mode-tip-wrap {
+      position: relative;
+      display: inline-flex;
+    }
+    .swap-mode-tooltip {
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 8px);
+      transform: translateX(-50%) translateY(-4px);
+      z-index: 65;
+      width: 264px;
+      padding: 8px 11px;
+      border-radius: 12px;
+      background-color: rgba(15, 23, 42, 0.96);
+      color: #f8fafc;
+      font-size: 11.5px;
+      line-height: 1.45;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.35);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s ease;
+      text-align: left;
+      white-space: normal;
+    }
+    .swap-mode-tooltip::before {
+      content: '';
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 6px solid transparent;
+      border-bottom-color: rgba(15, 23, 42, 0.96);
+    }
+    .swap-mode-tip-wrap:hover .swap-mode-tooltip,
+    .swap-mode-tip-wrap:focus-within .swap-mode-tooltip {
+      visibility: visible;
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    /* Same-day column guide highlight during tap/split pick */
+    .swap-sameday-guide {
+      background-image: linear-gradient(rgba(14, 165, 233, 0.09), rgba(14, 165, 233, 0.09));
     }
 
     /* Mode 4: Standalone P-Leave & Temp Leave Entry Module (P休請假登入) */
@@ -1244,10 +1294,7 @@
     body.portal-preview.edit-mode #floatingPreviewPrintBtn {
       display: inline-flex !important;
     }
-    /* Hide swapMonthBanner when ultra-expanded inside edit mode */
-    body.edit-mode.edit-mode-ultra #swapMonthBanner {
-      display: none !important;
-    }
+    /* Swap mode bar ultra-expand hook */
 
     /* =========================================================
        MOBILE BROWSER OPTIMIZATION (Scheme A: Auto + Manual Toggle)
@@ -1257,6 +1304,12 @@
     #mobileSwapToolsDrawer,
     #mobileSwapActionBar {
       display: none;
+    }
+    #mobileSwapActionBar.mobile-action-open {
+      display: flex !important;
+    }
+    #mobileSwapActionBar button {
+      touch-action: manipulation;
     }
 
     /* Mobile tap highlight states on Swap table */
@@ -1441,7 +1494,7 @@
             麻
           </div>
           <div>
-            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">麻醉護理師排班入口</h1>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">麻護班表管理系統(AN-duty)</h1>
             <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
               <span id="portalCloudStatusPill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-semibold">⏳ 檢查資料庫連線…</span>
             </div>
@@ -2053,23 +2106,6 @@
             🔒 立即封存原始班表並同步
           </button>
         </div>
-        <!-- High-Visibility Swap Month Confirmation Banner -->
-        <div id="swapMonthBanner" class="bg-gradient-to-r from-amber-50 via-yellow-50 to-sky-50 rounded-2xl border-2 border-amber-400 shadow-sm px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-2.5">
-            <span class="px-2.5 py-1 rounded-xl bg-amber-500 text-white text-xs font-black tracking-wide shadow-xs">📅 目前換班月份</span>
-            <span id="swapMonthBannerText" class="text-lg sm:text-2xl font-black text-slate-900 tracking-tight">2027 年 1 月</span>
-            <span class="px-3 py-0.5 rounded-xl bg-rose-100 text-rose-700 border-2 border-rose-300 text-lg sm:text-2xl font-black tracking-tight">⚠️ 請先確認月份再操作</span>
-          </div>
-          <div class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-xl border-2 border-amber-300 shadow-2xs text-xs font-extrabold text-slate-800">
-            <button type="button" id="btnSwapPrevMonth" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-900 border border-slate-300 transition">◀ 上月</button>
-            <select id="swapYearSelect" class="bg-transparent focus:outline-none cursor-pointer text-sm font-black px-0.5"></select>
-            <span>年</span>
-            <select id="swapMonthSelect" class="bg-transparent focus:outline-none cursor-pointer text-sm font-black px-0.5"></select>
-            <span>月</span>
-            <button type="button" id="btnSwapNextMonth" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-900 border border-slate-300 transition">下月 ▶</button>
-          </div>
-        </div>
-
         <!-- MOBILE COMPACT SWAP TOP BAR (Shown only in mobile UI mode) -->
         <div id="mobileSwapTopBar" class="flex-col gap-1.5 bg-white rounded-2xl border-2 border-amber-400 shadow-sm p-2">
           <!-- Row 1: Home | Month Switcher | Pick Staff | Tools -->
@@ -2096,7 +2132,7 @@
               <button type="button" data-mob-mode="direct" class="mob-swap-mode-btn px-2.5 py-1 rounded-lg font-extrabold bg-teal-600 text-white">👆點換</button>
               <button type="button" data-mob-mode="range" class="mob-swap-mode-btn px-2 py-1 rounded-lg font-bold text-slate-600">↔️整段</button>
               <button type="button" data-mob-mode="multi" class="mob-swap-mode-btn px-2 py-1 rounded-lg font-bold text-slate-600">✂️拆線</button>
-              <button type="button" data-mob-mode="edit" class="mob-swap-mode-btn px-2 py-1 rounded-lg font-bold text-slate-600">✏️編修</button>
+              <button type="button" data-mob-mode="edit" class="mob-swap-mode-btn px-2 py-1 rounded-lg font-bold text-slate-600">✏️手動</button>
             </div>
           </div>
         </div>
@@ -2106,9 +2142,9 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="font-bold text-slate-700">🔤 班表字體大小</span>
             <div class="inline-flex items-center gap-1.5 bg-slate-100 px-2 py-1 rounded-xl border border-slate-300">
-              <button type="button" id="btnMobFontDec" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 font-black">A-</button>
-              <span id="mobFontPctLabel" class="w-12 text-center font-extrabold text-slate-900">100%</span>
-              <button type="button" id="btnMobFontInc" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 font-black">A+</button>
+              <button type="button" id="btnMobFontDec" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-sm font-black">A-</button>
+              <span id="mobFontPctLabel" class="w-14 text-center text-sm font-extrabold text-slate-900">100%</span>
+              <button type="button" id="btnMobFontInc" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-sm font-black">A+</button>
             </div>
           </div>
           <div class="grid grid-cols-2 gap-2">
@@ -2125,7 +2161,7 @@
           </div>
         </div>
 
-        <!-- Top Control Bar (Desktop) -->
+        <!-- Top Control Bar (Desktop - Removed Expand Button & Enlarged Font Scale Control) -->
         <div id="swapDesktopControlBar" class="bg-white rounded-2xl border border-slate-200 shadow-sm px-3 py-2 flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="btnSwapBackToPortal" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-xl text-sm font-extrabold transition flex items-center gap-1.5 shrink-0" title="返回入口網站首頁">
@@ -2141,7 +2177,7 @@
               <span>僅顯示有換班的人員</span>
             </label>
           </div>
-          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
             <button type="button" id="btnUndoLastSwap" class="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-xl font-semibold transition disabled:opacity-40" title="快速還原最後一筆換班異動，並自動同步更新正式班表">
               ↩️ 還原上一筆資料
             </button>
@@ -2152,10 +2188,11 @@
             <button type="button" id="btnRelockSwapBaseline" class="hidden px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl font-semibold transition" title="僅限管理員 (admin) 操作：以目前原始班表重新覆蓋換班基準">
               🔄 重設基準
             </button>
-            <div class="inline-flex items-center gap-1 bg-slate-100 px-2 py-1 rounded-xl border border-slate-300 text-xs font-bold text-slate-700" title="調整換班區班表字體大小 (100%～200%)">
-              <span class="text-[11px] text-slate-500">🔤</span>
-              <button type="button" id="btnSwapFontDec" class="px-1.5 py-0.5 rounded bg-white hover:bg-slate-200 border border-slate-300 text-[11px] font-black leading-none transition" title="縮小字體">A-</button>
-              <select id="swapFontScaleSelect" class="bg-transparent focus:outline-none cursor-pointer text-xs font-extrabold text-slate-800">
+            <!-- Enlarged Font Size Control (A- / % / A+) -->
+            <div class="inline-flex items-center gap-1.5 bg-sky-50 px-2.5 py-1 rounded-xl border-2 border-sky-300 text-sm font-extrabold text-sky-900 shadow-2xs" title="調整換班區班表字體大小 (100%～200%)">
+              <span class="text-sm">🔤</span>
+              <button type="button" id="btnSwapFontDec" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-100 border border-sky-300 text-sm font-black leading-none text-slate-900 shadow-2xs transition cursor-pointer" title="縮小字體">A-</button>
+              <select id="swapFontScaleSelect" class="bg-transparent focus:outline-none cursor-pointer text-sm sm:text-base font-black text-slate-900 px-0.5">
                 <option value="100">100%</option>
                 <option value="115">115%</option>
                 <option value="125">125%</option>
@@ -2164,11 +2201,8 @@
                 <option value="175">175%</option>
                 <option value="200">200%</option>
               </select>
-              <button type="button" id="btnSwapFontInc" class="px-1.5 py-0.5 rounded bg-white hover:bg-slate-200 border border-slate-300 text-[11px] font-black leading-none transition" title="放大字體">A+</button>
+              <button type="button" id="btnSwapFontInc" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-100 border border-sky-300 text-sm font-black leading-none text-slate-900 shadow-2xs transition cursor-pointer" title="放大字體">A+</button>
             </div>
-            <button type="button" id="btnToggleExpandSwap" class="px-2.5 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 rounded-xl font-semibold transition">
-              🔍 放大編輯
-            </button>
             <button type="button" id="btnSaveOfficialSchedule" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow-sm transition flex items-center gap-1" title="每次換班皆會自動儲存為正式班表；點擊亦可手動立即確認同步">
               <span>✅ 已自動儲存正式班表</span>
               <span id="swapUnsavedBadge" class="hidden px-1.5 py-0.2 rounded-full bg-amber-300 text-slate-900 text-[10px]">未儲存</span>
@@ -2176,33 +2210,64 @@
           </div>
         </div>
 
-        <!-- Drag-and-Drop Mode Switcher Bar (3 Modes) -->
-        <div id="swapModeBar" class="bg-teal-50/80 rounded-2xl border-2 border-teal-200 shadow-sm px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <!-- Streamlined Mode Switcher Bar (Hover Tooltips + Compact Month Selector Next to Manual Edit) -->
+        <div id="swapModeBar" class="bg-teal-50/80 rounded-2xl border-2 border-teal-200 shadow-sm px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex flex-wrap items-center gap-2">
             <div class="inline-flex flex-wrap items-center gap-1 bg-white p-1 rounded-2xl border border-teal-300 shadow-2xs">
-              <button type="button" id="btnSwapModeDirect" class="px-4 py-1.5 rounded-xl text-sm sm:text-base font-extrabold bg-teal-600 text-white shadow-sm transition">
-                ✋ 單格拖拉交換
-              </button>
-              <button type="button" id="btnSwapModeRange" class="px-4 py-1.5 rounded-xl text-sm sm:text-base font-bold text-slate-700 hover:text-indigo-800 hover:bg-indigo-50 transition">
-                ↔️ 整段拖拉互換
-              </button>
-              <button type="button" id="btnSwapModeMulti" class="px-4 py-1.5 rounded-xl text-sm sm:text-base font-bold text-slate-700 hover:text-violet-800 hover:bg-violet-50 transition">
-                📦 多人互換（暫存小方框）
-              </button>
-              <button type="button" id="btnSwapModeEdit" class="px-4 py-1.5 rounded-xl text-sm sm:text-base font-bold text-slate-700 hover:text-amber-800 hover:bg-amber-50 transition" title="點擊任一格直接新增或修改班別，並自動寫入換班帳本">
-                ✏️ 單格編修／新增
-              </button>
+              <div class="swap-mode-tip-wrap">
+                <button type="button" id="btnSwapModeDirect" class="px-4 py-1.5 rounded-xl text-sm sm:text-base font-extrabold bg-teal-600 text-white shadow-sm transition">
+                  ✋ 單格拖拉交換
+                </button>
+                <div class="swap-mode-tooltip">
+                  <div class="font-extrabold text-teal-300 mb-0.5">✋ 單格拖拉交換（限同日）</div>
+                  按住班表任一格<strong>直接拖拉至同一天的另一位同仁格</strong>放開即可立即互換，並自動儲存為正式班表（不可跨日避免誤換）。
+                </div>
+              </div>
+              <div class="swap-mode-tip-wrap">
+                <button type="button" id="btnSwapModeRange" class="px-4 py-1.5 rounded-xl text-sm sm:text-base font-bold text-slate-700 hover:text-indigo-800 hover:bg-indigo-50 transition">
+                  ↔️ 整段拖拉互換
+                </button>
+                <div class="swap-mode-tooltip">
+                  <div class="font-extrabold text-indigo-300 mb-0.5">↔️ 整段拖拉互換（限同日期區間）</div>
+                  步驟 1：按住滑鼠橫向拖拉框選連續日期<br>步驟 2：拖拉選取區至目標同仁列放開，即對調<strong>相同日期區間</strong>班別。
+                </div>
+              </div>
+              <div class="swap-mode-tip-wrap">
+                <button type="button" id="btnSwapModeMulti" class="px-4 py-1.5 rounded-xl text-sm sm:text-base font-bold text-slate-700 hover:text-violet-800 hover:bg-violet-50 transition">
+                  👆 點換／✂️ 拆線
+                </button>
+                <div class="swap-mode-tooltip">
+                  <div class="font-extrabold text-violet-300 mb-0.5">👆 點換／✂️ 拆線（同手機版體驗）</div>
+                  點擊第 1 格後底部跳出操作條：可直接點擊<strong>同一天</strong>另一位同仁互換，或按<strong>「✂️ 拆出 +a/+b/+c／控台」</strong>單獨移轉給同日同仁！
+                </div>
+              </div>
+              <div class="swap-mode-tip-wrap">
+                <button type="button" id="btnSwapModeEdit" class="px-4 py-1.5 rounded-xl text-sm sm:text-base font-bold text-slate-700 hover:text-amber-800 hover:bg-amber-50 transition">
+                  ✏️ 手動輸入換班
+                </button>
+                <div class="swap-mode-tooltip">
+                  <div class="font-extrabold text-amber-300 mb-0.5">✏️ 手動輸入換班</div>
+                  點擊班表任一儲存格，直接選取或手動輸入新班別代碼與控台標記，變更將自動儲存至正式班表並寫入 Log。
+                </div>
+              </div>
             </div>
-            <span id="swapModeHintText" class="text-teal-900">
-              按住班表任一格<strong>直接拖拉到另一格</strong>即可立即交換。
-            </span>
+
+            <!-- Compact Month Switcher relocated next to Manual Edit -->
+            <div class="flex items-center gap-1 bg-amber-50 px-2.5 py-1.5 rounded-2xl border-2 border-amber-400 shadow-2xs text-xs font-extrabold text-slate-900" title="確認與切換換班月份">
+              <span class="text-amber-700 font-black">📅</span>
+              <button type="button" id="btnSwapPrevMonth" class="px-1.5 py-0.5 rounded-lg bg-white hover:bg-amber-100 text-slate-700 hover:text-amber-900 border border-amber-300 font-black transition" title="上個月">◀</button>
+              <select id="swapYearSelect" class="bg-transparent focus:outline-none cursor-pointer text-sm sm:text-base font-black px-0.5 text-slate-900"></select>
+              <span class="text-xs">年</span>
+              <select id="swapMonthSelect" class="bg-transparent focus:outline-none cursor-pointer text-sm sm:text-base font-black px-0.5 text-slate-900"></select>
+              <span class="text-xs">月</span>
+              <button type="button" id="btnSwapNextMonth" class="px-1.5 py-0.5 rounded-lg bg-white hover:bg-amber-100 text-slate-700 hover:text-amber-900 border border-amber-300 font-black transition" title="下個月">▶</button>
+            </div>
+            <span class="hidden xl:inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-white/90 text-teal-800 border border-teal-200 text-[11px] font-bold">🔒 限當日班別對調</span>
           </div>
-          <!-- Range Swap Sub-controls -->
+
+          <!-- Range Swap Sub-controls (Same-date enforced) -->
           <div id="swapRangeControls" class="hidden flex flex-wrap items-center gap-2">
-            <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-indigo-300 text-indigo-900 font-semibold cursor-pointer select-none" title="勾選後拖到目標人員列上會自動對齊相同日期區間；取消勾選可跨日期整段互換">
-              <input id="chkSwapRangeAlignDate" type="checkbox" checked class="accent-indigo-600" />
-              <span>同日期對齊</span>
-            </label>
+            <span class="px-2 py-0.5 rounded-lg bg-white border border-indigo-300 text-indigo-800 font-bold">🔒 限同日期區間對調</span>
             <span id="swapRangeStatusPill" class="px-2.5 py-0.5 rounded-lg bg-indigo-100 text-indigo-900 font-bold">尚未框選區段</span>
             <button type="button" id="btnClearSwapRange" class="hidden px-2 py-0.5 bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 rounded-lg font-semibold">✕ 清除選取</button>
           </div>
@@ -2236,7 +2301,6 @@
               <span id="swapLegendDiffItem" class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-white border-2 border-sky-600 inline-block"></span> 有換班異動 (藍框)</span>
               <span id="swapLegendDotItem" class="hidden inline-flex items-center gap-1 font-semibold text-slate-700"><span class="inline-flex items-center gap-0.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#2563EB;"></span><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#DC2626;"></span><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#16A34A;"></span></span> 右下角同色圓點＝同組互換</span>
               <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-yellow-200 border border-amber-500 inline-block"></span> 控台標記</span>
-              <span id="swapLegendMultiItem" class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-white border-2 border-violet-500 inline-block"></span> 多人暫存變動中</span>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <div id="swapPickFocusBar" class="hidden flex flex-wrap items-center gap-1.5">
@@ -2835,7 +2899,7 @@
     <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md p-6 space-y-4 text-center">
       <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-teal-600 to-sky-600 text-white font-extrabold flex items-center justify-center text-xl shadow-md">麻</div>
       <div>
-        <h2 class="text-lg font-extrabold text-slate-900">麻醉護理師輔助排班系統</h2>
+        <h2 class="text-lg font-extrabold text-slate-900">麻護班表管理系統(AN-duty)</h2>
         <p id="cloudAuthSubtitle" class="text-xs text-slate-500 mt-1">雲端多電腦即時同步版 — 請先登入以驗證權限</p>
       </div>
       <div id="cloudAuthLoginBox" class="space-y-2.5">
@@ -9633,25 +9697,34 @@
       };
 
       state.swapRecords.push(newRec);
+      state._lastLocalSwapAt = Date.now();
+      state._lastLocalSwapId = newRec.id;
+      state.swapUi.multiDraft = null;
       autoSyncOfficialFromSwap();
       state.swapUi.locateSwapId = null;
       // Keep checkedStaffIds & focusCheckedStaff intact after swapping; user manually clicks「顯示所有人員」to restore
       if (flashKeys.length > 0) triggerSwapCellFlash(flashKeys);
 
       // Immediate local save & instant cloud push for real-time swap collaboration
+      saveStateToStorage({ immediateCloud: true });
       updateSwapTabBadge();
       updateOfficialTabVisibility();
       renderSwapGrid();
       renderSwapLedger();
-      saveStateToStorage({ immediateCloud: true });
+      renderMobileSwapChrome();
       return newRec;
     }
 
-    // --- Mode 1: Direct Drag-and-Drop Swap (Zero confirmation, instant flash) ---
+    // --- Mode 1: Direct Drag-and-Drop / Tap Swap (Strictly Same-Day Only!) ---
     function executeDirectDragSwap(srcStaffId, srcDay, tgtStaffId, tgtDay) {
       if (!state.swapBaseline) return;
-      const srcKey = cellKey(srcStaffId, srcDay);
-      const tgtKey = cellKey(tgtStaffId, tgtDay);
+      const d1 = Number(srcDay), d2 = Number(tgtDay);
+      if (d1 !== d2) {
+        showToast(`⚠️ 換班系統僅限當日（相同日期）班別對調，不可跨日互換（${state.month}/${d1} ≠ ${state.month}/${d2}）`);
+        return;
+      }
+      const srcKey = cellKey(srcStaffId, d1);
+      const tgtKey = cellKey(tgtStaffId, d2);
       if (srcKey === tgtKey) return;
 
       const eff = computeEffectiveSwapData(state.swapBaseline, state.swapRecords);
@@ -9666,8 +9739,8 @@
       }
 
       const changes = [
-        { staffId: srcStaffId, day: srcDay, fromShift: srcShift, toShift: tgtShift, fromTag: srcTag, toTag: tgtTag },
-        { staffId: tgtStaffId, day: tgtDay, fromShift: tgtShift, toShift: srcShift, fromTag: tgtTag, toTag: srcTag }
+        { staffId: srcStaffId, day: d1, fromShift: srcShift, toShift: tgtShift, fromTag: srcTag, toTag: tgtTag },
+        { staffId: tgtStaffId, day: d2, fromShift: tgtShift, toShift: srcShift, fromTag: tgtTag, toTag: srcTag }
       ];
 
       const rec = commitCustomSwapChanges(changes, '', '', [srcKey, tgtKey]);
@@ -9678,13 +9751,16 @@
       }
     }
 
-    // --- Mode 2: Range (Block) Drag Swap ---
+    // --- Mode 2: Range (Block) Drag Swap (Strictly Same Date Range Only!) ---
     function executeRangeDragSwap(srcStaffId, sStart, sEnd, tgtStaffId, tStart, tEnd) {
       if (!state.swapBaseline) return;
+      // Enforce same date range to prevent cross-day mistakes
+      tStart = sStart;
+      tEnd = sEnd;
       const len = sEnd - sStart + 1;
-      if (len <= 0 || (srcStaffId === tgtStaffId && sStart === tStart)) return;
-      if (srcStaffId === tgtStaffId && !(tEnd < sStart || tStart > sEnd)) {
-        showToast('⚠️ 同一人的兩段日期重疊，請拖拉至其他人員或不重疊區間');
+      if (len <= 0) return;
+      if (srcStaffId === tgtStaffId) {
+        showToast('⚠️ 整段互換僅限不同人員的「相同日期區間」對調，不可跨日交換');
         return;
       }
 
@@ -10222,11 +10298,9 @@
       const statusEl = document.getElementById('swapStagingStatus');
       if (!box || !zone || !statusEl) return;
 
-      const tabSwap = document.getElementById('tab-swap');
-      const isSwapTabOpen = tabSwap && !tabSwap.classList.contains('hidden');
-      const shouldShow = isSwapTabOpen && !!state.swapBaseline && state.swapUi.mode === 'multi' && state.swapUi.viewMode === 'diff';
-      box.classList.toggle('hidden', !shouldShow);
-      if (!shouldShow) return;
+      // Old multi-person staging box retired in favor of unified Tap-to-Swap / Split Action Bar
+      box.classList.add('hidden');
+      return;
 
       const draft = ensureMultiDraft();
       const ctrlObj = getCtrlTagObj();
@@ -10375,16 +10449,16 @@
       const days = getDaysInMonth(state.year, state.month);
       const viewMode = state.swapUi.viewMode || 'diff';
       const onlyChanged = !!state.swapUi.onlyChangedStaff;
-      const isMulti = state.swapUi.mode === 'multi';
       const isRange = state.swapUi.mode === 'range';
       const isEditableView = viewMode === 'diff';
       const eff = computeEffectiveSwapData(state.swapBaseline, state.swapRecords);
       const baseSched = state.swapBaseline.schedule || {};
       const baseTags = state.swapBaseline.cellTags || {};
 
-      const draft = (isMulti && isEditableView) ? ensureMultiDraft() : null;
-      const activeSched = viewMode === 'original' ? baseSched : (draft ? draft.schedule : eff.schedule);
-      const activeTags = viewMode === 'original' ? baseTags : (draft ? draft.cellTags : eff.cellTags);
+      // Always render directly from eff (single source of truth; eliminates stale multiDraft cache bug!)
+      const draft = null;
+      const activeSched = viewMode === 'original' ? baseSched : eff.schedule;
+      const activeTags = viewMode === 'original' ? baseTags : eff.cellTags;
       const violations = validateAllRules(activeSched, activeTags);
       const swapCtrlEl = document.getElementById('swapCtrlWarningBanner');
       if (swapCtrlEl) { swapCtrlEl.classList.add('hidden'); swapCtrlEl.innerHTML = ''; }
@@ -10618,6 +10692,8 @@
             const mobTgt = state.swapUi.mobileTapTgt;
             const mobSp = state.swapUi.mobileSplit;
             const mobRStart = state.swapUi.mobileRangeStart;
+            const activeSameDay = mobSrc ? mobSrc.day : (mobSp ? mobSp.srcDay : 0);
+            if (activeSameDay && d === activeSameDay) extraCls += ' swap-sameday-guide';
             if (mobSrc && mobSrc.staffId === nurse.id && mobSrc.day === d) extraCls += ' swap-mobile-src-picked';
             if (mobTgt && mobTgt.staffId === nurse.id && mobTgt.day === d) extraCls += ' swap-mobile-tgt-picked';
             if (mobRStart && mobRStart.staffId === nurse.id && mobRStart.day === d) extraCls += ' swap-mobile-src-picked';
@@ -10684,9 +10760,19 @@
       html += '</tbody>';
 
       table.innerHTML = html;
+      // Force synchronous layout & WebKit GPU tile flush so mobile Safari/Chrome always paints swapped cells immediately
+      void table.offsetHeight;
       if (scrollWrap) {
         scrollWrap.scrollLeft = prevScrollLeft;
         scrollWrap.scrollTop = prevScrollTop;
+        requestAnimationFrame(() => {
+          scrollWrap.scrollLeft = prevScrollLeft;
+          scrollWrap.scrollTop = prevScrollTop;
+        });
+      }
+      if (isMobileUiActive()) {
+        table.style.transform = 'translateZ(0)';
+        requestAnimationFrame(() => { table.style.transform = ''; });
       }
       if (typeof window.applyRemotePresenceOverlays === 'function') {
         window.applyRemotePresenceOverlays();
@@ -10822,13 +10908,9 @@
           const tgtDay = parseInt(cell.dataset.swapDay, 10);
           const r = swapPtr.srcRange;
           const days = getDaysInMonth(state.year, state.month);
-          const len = r.endDay - r.startDay + 1;
-          let tStart = r.startDay;
-          if (!state.swapUi.rangeAlignDate) {
-            const offset = tgtDay - r.grabDay;
-            tStart = Math.max(1, Math.min(days - len + 1, r.startDay + offset));
-          }
-          const tEnd = tStart + len - 1;
+          // Always enforce same date range (no cross-day range swap)
+          const tStart = r.startDay;
+          const tEnd = r.endDay;
           const prev = swapPtr.hoverTargetRange;
           if (!prev || prev.staffId !== tgtStaffId || prev.startDay !== tStart || prev.endDay !== tEnd) {
             swapPtr.hoverTargetRange = { staffId: tgtStaffId, startDay: tStart, endDay: tEnd };
@@ -10898,8 +10980,26 @@
       if (cell) {
         applySwapCrosshairHighlight(cell.dataset.swapStaff, parseInt(cell.dataset.swapDay, 10), cell);
       }
+      const cellDay = cell ? parseInt(cell.dataset.swapDay, 10) : 0;
+      const isCrossDayBlock = cell && swapPtr.kind === 'cell-direct' && cellDay !== swapPtr.day;
+      const ghostEl = document.getElementById('swapDragGhost');
+      if (isCrossDayBlock) {
+        if (swapPtr.hoverCellEl) {
+          swapPtr.hoverCellEl.classList.remove('swap-drop-hover');
+          swapPtr.hoverCellEl = null;
+        }
+        if (ghostEl) {
+          ghostEl.textContent = `🚫 僅限 ${state.month}/${swapPtr.day} 同日對調（不可跨日）`;
+          ghostEl.style.borderColor = '#f43f5e';
+        }
+        return;
+      } else if (swapPtr.kind === 'cell-direct' && ghostEl && swapPtr.started) {
+        const srcN = state.staff.find(item => item.id === swapPtr.staffId);
+        ghostEl.textContent = `⇄ ${srcN ? srcN.name : ''} ${state.month}/${swapPtr.day}【${swapPtr.shift || '空'}】`;
+        ghostEl.style.borderColor = '#2dd4bf';
+      }
       const isSameOrigin = cell && (swapPtr.kind === 'cell-direct' || swapPtr.kind === 'cell-multi') &&
-        cell.dataset.swapStaff === swapPtr.staffId && parseInt(cell.dataset.swapDay, 10) === swapPtr.day;
+        cell.dataset.swapStaff === swapPtr.staffId && cellDay === swapPtr.day;
       if (cell && !isSameOrigin) {
         if (swapPtr.hoverCellEl !== cell) {
           if (swapPtr.hoverCellEl) swapPtr.hoverCellEl.classList.remove('swap-drop-hover');
@@ -10961,8 +11061,9 @@
           renderSwapGrid();
         });
 
-        // Crosshair ruler highlight + live hover presence broadcast for swap table
+        // Crosshair ruler highlight + live hover presence broadcast for swap table (desktop only; avoids iOS Safari hover-cancels-click bug!)
         swapTable.addEventListener('mouseover', e => {
+          if (isMobileUiActive()) return;
           const cell = e.target.closest('.swap-grid-cell');
           if (!cell) return;
           const sid = cell.dataset.swapStaff;
@@ -10978,16 +11079,18 @@
           }
         });
         swapTable.addEventListener('mouseleave', () => {
+          if (isMobileUiActive()) return;
           clearSwapCrosshairHighlights();
           if (!swapPtr.active && typeof window.broadcastSwapPresence === 'function') {
             window.broadcastSwapPresence({ action: 'viewing' });
           }
         });
 
-        // Mobile Tap-to-Swap / Tap-Range / Tap-Split click handler (never fires during finger scroll!)
+        // Unified Tap-to-Swap / Split click handler (Mobile always + Desktop in 「點換／拆線」 or active split!)
         swapTable.addEventListener('click', e => {
-          if (!isMobileUiActive()) return;
           if (!state.swapBaseline) return;
+          const useTapFlow = isMobileUiActive() || state.swapUi.mode === 'multi' || !!state.swapUi.mobileSplit;
+          if (!useTapFlow) return;
           const cell = e.target.closest('.swap-grid-cell');
           if (!cell) return;
           const sid = cell.dataset.swapStaff;
@@ -10996,8 +11099,8 @@
         });
 
         swapTable.addEventListener('pointerdown', e => {
-          // On mobile UI, do NOT intercept pointerdown so native 2-axis finger scrolling stays 100% silky smooth!
-          if (isMobileUiActive()) return;
+          // On mobile UI OR desktop 「點換／拆線」 mode, let click handler drive tap-swap/split cleanly!
+          if (isMobileUiActive() || state.swapUi.mode === 'multi' || !!state.swapUi.mobileSplit) return;
           if (e.button !== 0) return;
           if (!state.swapBaseline) return;
           const cell = e.target.closest('.swap-grid-cell');
@@ -11017,28 +11120,9 @@
           const shift = cell.dataset.swapShift || '';
           const mode = state.swapUi.mode || 'direct';
 
-          // Single-cell Edit/Add mode inside Swap module
+          // Manual input shift swap mode
           if (mode === 'edit') {
             openSwapCellEditModal(sid, day);
-            return;
-          }
-
-          // Multi-person mode: if user clicked a token in staging box (e.g. ⚡ +a), clicking a cell drops it directly!
-          if (mode === 'multi' && state.swapUi.activeTokenId) {
-            const activeTokId = state.swapUi.activeTokenId;
-            const draftNow = ensureMultiDraft();
-            const tokObj = draftNow ? draftNow.tokens.find(t => t.id === activeTokId) : null;
-            if (tokObj) {
-              dropTokenOnCell(activeTokId, sid, day);
-              return;
-            } else {
-              state.swapUi.activeTokenId = null;
-            }
-          }
-
-          // Multi-person mode: clicking a staged-empty cell immediately returns its base shift from staging box
-          if (mode === 'multi' && cell.dataset.swapStagedEmpty === '1') {
-            returnStagedCellToOriginal(sid, day);
             return;
           }
 
@@ -11150,33 +11234,21 @@
           const qOt = document.getElementById('btnQuickSplitCellOt');
           if (qOt) {
             qOt.onclick = () => {
-              state.swapUi.mode = 'multi';
-              const dObj = ensureMultiDraft();
-              if (!dObj) return;
-              dObj.schedule[k] = parsed.base;
-              const newOtId = 'tok_' + Date.now() + '_' + Math.floor(Math.random() * 1000) + '_ot';
-              dObj.tokens.push({ id: newOtId, type: 'ot', line: parsed.line, originStaffId: sid, originDay: day });
-              state.swapUi.activeTokenId = newOtId;
               closeSwapTokenContextMenu();
-              triggerSwapCellFlash([k]);
+              state.swapUi.mode = 'multi';
+              startMobileSplitFromCell(sid, day, 'ot');
               renderSwapTab();
-              showToast(`✂️ 已將「${curS}」拆出「⚡ +${parsed.line}」！直接點擊或拖拉給目標同仁，最後按「完成並登記換班單」`);
+              showToast(`✂️ 已拆出「⚡ +${parsed.line}」！請點擊同日 (${state.month}/${day}) 目標同仁班格並按「確認移轉」`);
             };
           }
           const qTag = document.getElementById('btnQuickSplitCellTag');
           if (qTag && tagObj) {
             qTag.onclick = () => {
-              state.swapUi.mode = 'multi';
-              const dObj = ensureMultiDraft();
-              if (!dObj) return;
-              delete dObj.cellTags[k];
-              const newTagId = 'tok_' + Date.now() + '_' + Math.floor(Math.random() * 1000) + '_tag';
-              dObj.tokens.push({ id: newTagId, type: 'tag', tagId: tagObj.id, name: tagObj.name, bg: tagObj.bg, text: tagObj.text, originStaffId: sid, originDay: day });
-              state.swapUi.activeTokenId = newTagId;
               closeSwapTokenContextMenu();
-              triggerSwapCellFlash([k]);
+              state.swapUi.mode = 'multi';
+              startMobileSplitFromCell(sid, day, 'tag');
               renderSwapTab();
-              showToast(`✂️ 已拆出「🏷️ ${tagObj.name}」！直接點擊或拖拉給目標同仁，最後按「完成並登記換班單」`);
+              showToast(`✂️ 已拆出「🏷️ ${tagObj.name}」！請點擊同日 (${state.month}/${day}) 目標同仁班格並按「確認移轉」`);
             };
           }
         });
@@ -11290,8 +11362,16 @@
           return;
         }
 
-        if (kind === 'cell-direct' && hoverCell) {
-          executeDirectDragSwap(sid, day, hoverCell.dataset.swapStaff, parseInt(hoverCell.dataset.swapDay, 10));
+        if (kind === 'cell-direct') {
+          if (hoverCell) {
+            executeDirectDragSwap(sid, day, hoverCell.dataset.swapStaff, parseInt(hoverCell.dataset.swapDay, 10));
+          } else if (typeof document.elementFromPoint === 'function') {
+            const elAtDrop = document.elementFromPoint(dropX, dropY);
+            const dropCell = elAtDrop ? elAtDrop.closest('.swap-grid-cell') : null;
+            if (dropCell && parseInt(dropCell.dataset.swapDay, 10) !== day) {
+              showToast(`⚠️ 換班系統僅限當日（${state.month}/${day}）班別對調，不可跨日互換！`);
+            }
+          }
         } else if (kind === 'range-drag' && hoverRange && srcRange) {
           executeRangeDragSwap(srcRange.staffId, srcRange.startDay, srcRange.endDay, hoverRange.staffId, hoverRange.startDay, hoverRange.endDay);
         } else if (kind === 'cell-multi') {
@@ -11436,7 +11516,7 @@
           class="swap-pick-btn py-1.5 px-1 rounded-lg border border-slate-300 text-xs font-bold hover:brightness-95 transition">${s}</button>`;
       }).join('');
 
-      showModal(`✏️ 換班區單格編修／新增：${nurse ? nurse.name : ''} (${state.month}/${day})`, `
+      showModal(`✏️ 手動輸入換班：${nurse ? nurse.name : ''} (${state.month}/${day})`, `
         <div class="space-y-3 text-xs">
           <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
             目前班別：<strong>${curShift || '（空白）'}</strong>${isCtrl ? ' ＋ 🏷️控台' : ''}。點選下方班別或自訂輸入後，將自動登記於換班帳本中。
@@ -11473,7 +11553,7 @@
             if (ctrlM) { newVal = ctrlM[1].trim(); wantCtrl = true; }
             const newTag = wantCtrl ? ctrlObj.id : '';
             const note = (document.getElementById('swapEditNoteInp')?.value || '').trim();
-            const rec = commitCustomSwapChanges([{ staffId, day, fromShift: curShift, toShift: newVal, fromTag: curTag, toTag: newTag }], '單格編修', note, [k]);
+            const rec = commitCustomSwapChanges([{ staffId, day, fromShift: curShift, toShift: newVal, fromTag: curTag, toTag: newTag }], '手動輸入換班', note, [k]);
             closeModal();
             if (rec) showToast(`✏️ 已更新 ${nurse ? nurse.name : ''} (${state.month}/${day})：${curShift || '空'} → ${newVal || '空'}`);
           }
@@ -11490,7 +11570,7 @@
           else if (LEAVE_SHIFTS.includes(val)) { wantCtrl = false; }
           const newTag = wantCtrl ? ctrlObj.id : '';
           const note = (document.getElementById('swapEditNoteInp')?.value || '').trim();
-          const rec = commitCustomSwapChanges([{ staffId, day, fromShift: curShift, toShift: val, fromTag: curTag, toTag: newTag }], '單格編修', note, [k]);
+          const rec = commitCustomSwapChanges([{ staffId, day, fromShift: curShift, toShift: val, fromTag: curTag, toTag: newTag }], '手動輸入換班', note, [k]);
           closeModal();
           if (rec) showToast(`✏️ 已更新 ${nurse ? nurse.name : ''} (${state.month}/${day})：${curShift || '空'} → ${val || '空'}`);
         };
@@ -11685,6 +11765,10 @@
     function executeMobileSplitTransfer() {
       const sp = state.swapUi.mobileSplit;
       if (!sp || !sp.tgtStaffId || !sp.tgtDay || !state.swapBaseline) return;
+      if (Number(sp.srcDay) !== Number(sp.tgtDay)) {
+        showToast(`⚠️ 加班線／控台移轉僅限當日（${state.month}/${sp.srcDay}）同仁間操作，不可跨日！`);
+        return;
+      }
       const eff = computeEffectiveSwapData(state.swapBaseline, state.swapRecords);
       const srcK = cellKey(sp.srcStaffId, sp.srcDay);
       const tgtK = cellKey(sp.tgtStaffId, sp.tgtDay);
@@ -11789,6 +11873,10 @@
           clearMobileSwapSelection(true);
           return;
         }
+        if (Number(sp.srcDay) !== Number(day)) {
+          showToast(`⚠️ 加班線／控台移轉僅限當日（${state.month}/${sp.srcDay}）同仁之間操作，不可跨日！`);
+          return;
+        }
         sp.tgtStaffId = sid;
         sp.tgtDay = day;
         renderSwapGrid();
@@ -11796,7 +11884,9 @@
         return;
       }
 
-      if (mode === 'multi') {
+      // Mobile「✂️拆線」mode (mobile-only dedicated split): tap overtime/ctrl cell directly;
+      // Desktop「👆點換／✂️拆線」mode (mode === 'multi' on desktop): unified 2-tap swap + instant split buttons!
+      if (mode === 'multi' && isMobileUiActive()) {
         const eff = computeEffectiveSwapData(state.swapBaseline, state.swapRecords);
         const k = cellKey(sid, day);
         const s = eff.schedule[k] || '';
@@ -11844,25 +11934,19 @@
             renderMobileSwapActionBar();
           }
         } else {
-          const len = sel.endDay - sel.startDay + 1;
-          const daysInM = getDaysInMonth(state.year, state.month);
-          let tStart = sel.startDay;
-          if (!state.swapUi.rangeAlignDate) {
-            tStart = Math.max(1, Math.min(daysInM - len + 1, day));
-          }
-          const tEnd = tStart + len - 1;
-          if (sid === sel.staffId && !(tEnd < sel.startDay || tStart > sel.endDay)) {
-            showToast('⚠️ 請點選欲互換的另一位同仁列');
+          // Enforce same date range (no cross-day swap)
+          if (sid === sel.staffId) {
+            showToast('⚠️ 整段互換僅限不同人員的相同日期區間對調，請點選另一位同仁');
             return;
           }
-          state.swapUi.mobileRangeTgt = { staffId: sid, startDay: tStart, endDay: tEnd };
+          state.swapUi.mobileRangeTgt = { staffId: sid, startDay: sel.startDay, endDay: sel.endDay };
           renderSwapGrid();
           renderMobileSwapActionBar();
         }
         return;
       }
 
-      // Default mode === 'direct': 2-Tap Swap with confirmation bar!
+      // Unified 2-Tap Swap (Mobile 「👆點換」 & Desktop 「👆點換／✂️拆線」) — Strictly Same-Day Only!
       const src = state.swapUi.mobileTapSrc;
       if (!src) {
         state.swapUi.mobileTapSrc = { staffId: sid, day };
@@ -11871,6 +11955,9 @@
         renderMobileSwapActionBar();
       } else if (src.staffId === sid && src.day === day) {
         clearMobileSwapSelection(true);
+      } else if (Number(src.day) !== Number(day)) {
+        showToast(`⚠️ 換班系統僅限當日（${state.month}/${src.day}）班別對調，不可跨日互換！`);
+        return;
       } else {
         state.swapUi.mobileTapTgt = { staffId: sid, day };
         renderSwapGrid();
@@ -11884,7 +11971,8 @@
       if (!bar || !content) return;
 
       const isSwapVisible = !document.getElementById('tab-swap')?.classList.contains('hidden');
-      if (!isMobileUiActive() || !isSwapVisible || !state.swapBaseline || state.swapUi.viewMode !== 'diff') {
+      const allowActionBar = isMobileUiActive() || state.swapUi.mode === 'multi' || !!state.swapUi.mobileSplit || !!state.swapUi.mobileTapSrc;
+      if (!allowActionBar || !isSwapVisible || !state.swapBaseline || state.swapUi.viewMode !== 'diff') {
         bar.classList.remove('mobile-action-open');
         document.body.classList.remove('mobile-action-visible');
         return;
@@ -11914,7 +12002,7 @@
             <div class="flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <div class="font-extrabold text-amber-300 truncate">✂️ 手上拿著：${itemLabel}</div>
-                <div class="text-[11px] text-slate-300 truncate">來源：${srcName} ${state.month}/${sp.srcDay}（將變為 ${sp.kind === 'ot' ? sp.baseShift : sp.origShift}）→ 請滑動點擊目標同仁班格</div>
+                <div class="text-[11px] text-slate-300 truncate">來源：${srcName} ${state.month}/${sp.srcDay}（將變為 ${sp.kind === 'ot' ? sp.baseShift : sp.origShift}）→ 請點擊同日 (${state.month}/${sp.srcDay}) 目標同仁班格</div>
               </div>
               <button type="button" id="btnMobActCancel" class="px-3 py-2 bg-slate-700 active:bg-slate-600 rounded-xl font-bold shrink-0">✕ 取消</button>
             </div>`;
@@ -11967,7 +12055,7 @@
           <div class="flex items-center justify-between gap-2">
             <div class="min-w-0">
               <div class="font-extrabold text-sky-300 truncate">👆 已選：${nameOf(src.staffId)} ${state.month}/${src.day}【${s1 || '空'}】${tagObj ? ` ＋${tagObj.name}` : ''}</div>
-              <div class="text-[11px] text-slate-300">${mode === 'multi' ? '請選擇下方要拆出的加班線或控台' : '請滑動找到對象，點擊第 2 格即可交換'}</div>
+              <div class="text-[11px] text-slate-300">${(mode === 'multi' && isMobileUiActive()) ? '請選擇下方要拆出的加班線或控台' : `請點擊同日 (${state.month}/${src.day}) 另一位同仁即可交換${splitBtns.length > 0 ? '，或點下方按鈕拆出加班線／控台' : ''}`}</div>
             </div>
             <button type="button" id="btnMobActCancel" class="px-3 py-2 bg-slate-700 active:bg-slate-600 rounded-xl font-bold shrink-0">✕ 取消</button>
           </div>
@@ -11992,10 +12080,7 @@
               </div>
               <button type="button" id="btnMobActCancel" class="px-3 py-2 bg-slate-700 rounded-xl font-bold shrink-0">✕ 取消</button>
             </div>
-            <label class="inline-flex items-center gap-1.5 text-[11px] text-indigo-200 font-semibold">
-              <input id="chkMobRangeAlign" type="checkbox" ${state.swapUi.rangeAlignDate ? 'checked' : ''} class="accent-indigo-400" />
-              <span>同日期對齊（取消可跨日期互換）</span>
-            </label>`;
+            <div class="text-[11px] text-indigo-200 font-semibold">🔒 系統限相同日期區間對調（不可跨日）</div>`;
         } else if (rSel && rTgt) {
           const cnt = rSel.endDay - rSel.startDay + 1;
           html = `
@@ -12033,9 +12118,12 @@
 
       const btnConfirmSwap = document.getElementById('btnMobActConfirmSwap');
       if (btnConfirmSwap && src && tgt) {
-        btnConfirmSwap.onclick = () => {
+        btnConfirmSwap.onclick = e => {
+          if (e) { e.preventDefault(); e.stopPropagation(); }
+          btnConfirmSwap.disabled = true;
           const sId = src.staffId, sDay = src.day, tId = tgt.staffId, tDay = tgt.day;
-          clearMobileSwapSelection(false);
+          state.swapUi.mobileTapSrc = null;
+          state.swapUi.mobileTapTgt = null;
           executeDirectDragSwap(sId, sDay, tId, tDay);
           renderMobileSwapChrome();
         };
@@ -12205,8 +12293,7 @@
       const btnMulti = document.getElementById('btnSwapModeMulti');
       const btnEdit = document.getElementById('btnSwapModeEdit');
       const modeBar = document.getElementById('swapModeBar');
-      const hintText = document.getElementById('swapModeHintText');
-      if (btnDirect && btnRange && btnMulti && modeBar && hintText) {
+      if (btnDirect && btnRange && btnMulti && modeBar) {
         btnDirect.className = mode === 'direct'
           ? 'px-4 py-1.5 rounded-xl text-sm sm:text-base font-extrabold bg-teal-600 text-white shadow-sm transition'
           : 'px-4 py-1.5 rounded-xl text-sm sm:text-base font-bold text-slate-700 hover:text-teal-800 hover:bg-teal-50 transition';
@@ -12223,17 +12310,13 @@
         }
 
         if (mode === 'range') {
-          modeBar.className = 'bg-indigo-50/90 rounded-2xl border-2 border-indigo-300 shadow-sm px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs';
-          hintText.innerHTML = '<strong>步驟 1</strong>：按住滑鼠橫向拖拉框選欲交換的連續日期 → <strong>步驟 2</strong>：按住藍紫選取區直接拖拉至欲交換人員列放開即整段互換！';
+          modeBar.className = 'bg-indigo-50/90 rounded-2xl border-2 border-indigo-300 shadow-sm px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs';
         } else if (mode === 'multi') {
-          modeBar.className = 'bg-violet-50/90 rounded-2xl border-2 border-violet-300 shadow-sm px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs';
-          hintText.innerHTML = '已開啟「<strong>📦 暫存小方框</strong>」：將班別拖入方框，<strong>右鍵拆掉 a/b/c 加班線或控台</strong>後再拖拉給任意同仁（支援 <strong>8Fa</strong> 等組合）。';
+          modeBar.className = 'bg-violet-50/90 rounded-2xl border-2 border-violet-300 shadow-sm px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs';
         } else if (mode === 'edit') {
-          modeBar.className = 'bg-amber-50/90 rounded-2xl border-2 border-amber-300 shadow-sm px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs';
-          hintText.innerHTML = '已開啟「<strong>✏️ 單格編修／新增</strong>」：直接<strong>點擊班表任一格</strong>即可新增、修改班別或設定控台，變更將自動儲存至正式班表並記錄於 Log。';
+          modeBar.className = 'bg-amber-50/90 rounded-2xl border-2 border-amber-300 shadow-sm px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs';
         } else {
-          modeBar.className = 'bg-teal-50/80 rounded-2xl border-2 border-teal-200 shadow-sm px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs';
-          hintText.innerHTML = '按住班表任一格<strong>直接拖拉到另一格</strong>即可立即交換並<strong>自動儲存為正式班表</strong>（若有錯誤可開啟「📜 Log」還原）。';
+          modeBar.className = 'bg-teal-50/80 rounded-2xl border-2 border-teal-200 shadow-sm px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs';
         }
       }
       updateSwapRangeControlsUI();
@@ -13822,7 +13905,8 @@
       };
       document.getElementById('btnToggleEditMode').onclick = toggleEnlargedEditMode;
       document.getElementById('btnToggleExpandSheet').onclick = toggleEnlargedEditMode;
-      document.getElementById('btnToggleExpandSwap').onclick = toggleEnlargedEditMode;
+      const btnExpSwap = document.getElementById('btnToggleExpandSwap');
+      if (btnExpSwap) btnExpSwap.onclick = toggleEnlargedEditMode;
       document.getElementById('floatingExitEditModeBtn').onclick = () => {
         state.editMode = false;
         state.editModeUltra = false;
@@ -14039,38 +14123,42 @@
         };
       }
       document.getElementById('btnSwapModeDirect').onclick = () => {
+        clearMobileSwapSelection(false);
         state.swapUi.mode = 'direct';
-        state.swapUi.rangeSel = null;
         if (state.swapUi.viewMode !== 'diff') state.swapUi.viewMode = 'diff';
         closeSwapTokenContextMenu();
         renderSwapTab();
       };
       document.getElementById('btnSwapModeRange').onclick = () => {
+        clearMobileSwapSelection(false);
         state.swapUi.mode = 'range';
+        state.swapUi.rangeAlignDate = true;
         if (state.swapUi.viewMode !== 'diff') state.swapUi.viewMode = 'diff';
         closeSwapTokenContextMenu();
         renderSwapTab();
       };
       document.getElementById('btnSwapModeMulti').onclick = () => {
+        clearMobileSwapSelection(false);
         state.swapUi.mode = 'multi';
-        state.swapUi.rangeSel = null;
         if (state.swapUi.viewMode !== 'diff') state.swapUi.viewMode = 'diff';
-        ensureMultiDraft();
+        closeSwapTokenContextMenu();
         renderSwapTab();
+        showToast('👆 已切換「點換／拆線」模式：點擊同日兩格互換，或點選含加班線／控台之格子直接拆出移轉');
       };
       const btnSwapEdit = document.getElementById('btnSwapModeEdit');
       if (btnSwapEdit) {
         btnSwapEdit.onclick = () => {
+          clearMobileSwapSelection(false);
           state.swapUi.mode = 'edit';
-          state.swapUi.rangeSel = null;
           if (state.swapUi.viewMode !== 'diff') state.swapUi.viewMode = 'diff';
           closeSwapTokenContextMenu();
           renderSwapTab();
         };
       }
-      document.getElementById('chkSwapRangeAlignDate').onchange = e => {
-        state.swapUi.rangeAlignDate = e.target.checked;
-      };
+      const chkRangeAlignEl = document.getElementById('chkSwapRangeAlignDate');
+      if (chkRangeAlignEl) {
+        chkRangeAlignEl.onchange = () => { state.swapUi.rangeAlignDate = true; };
+      }
       document.getElementById('btnClearSwapRange').onclick = () => {
         state.swapUi.rangeSel = null;
         applySwapRangeSelectionDOM();
@@ -15636,6 +15724,16 @@ service cloud.firestore {
         cloud.isApplyingRemote = true;
         try {
           const monthObj = JSON.parse(data.payload);
+          // Protect just-committed local swap from stale in-flight/cached Firestore snapshots (mobile network race fix!)
+          if (
+            monthDocId(state.year, state.month) === mKey &&
+            state._lastLocalSwapId &&
+            (Date.now() - (state._lastLocalSwapAt || 0) < 5000) &&
+            Array.isArray(monthObj.swapRecords) &&
+            !monthObj.swapRecords.some(r => r && r.id === state._lastLocalSwapId)
+          ) {
+            return;
+          }
           dbStore.schedules[mKey] = monthObj;
           if (monthDocId(state.year, state.month) === mKey) {
             hydrateMonthFromData(monthObj, { preserveUi: true });
