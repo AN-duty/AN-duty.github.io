@@ -536,6 +536,7 @@
     body.edit-mode.edit-mode-ultra #scheduleToolbarBox,
     body.edit-mode.edit-mode-ultra .edit-subbar,
     body.edit-mode.edit-mode-ultra #dayEventsBanner,
+    body.edit-mode.edit-mode-ultra #officialDayEventsBanner,
     body.edit-mode.edit-mode-ultra #swapUnarchivedSyncBanner {
       display: none !important;
     }
@@ -1297,6 +1298,31 @@
     .wb-drop-zone-hover {
       background-color: rgba(79, 70, 229, 0.14) !important;
       box-shadow: inset 0 0 0 2px #4f46e5 !important;
+    }
+    .wb-pair-drop-pill {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 7px;
+      border-radius: 9999px;
+      border: 1.5px dashed #0284c7;
+      background-color: #f0f9ff;
+      color: #0369a1;
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      font-size: 10.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      transition: all 0.12s ease;
+    }
+    .wb-board-dragging .wb-pair-drop-pill {
+      display: inline-flex;
+    }
+    .wb-pair-drop-pill.wb-drop-zone-hover {
+      background-color: #0284c7 !important;
+      color: #ffffff !important;
+      border-style: solid !important;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.28) !important;
+      transform: scale(1.06);
     }
     .wb-magnet-draggable {
       touch-action: none;
@@ -2575,6 +2601,9 @@
             <button type="button" id="btnExportOfficialExcel" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold transition">📊 匯出正式 Excel</button>
           </div>
         </div>
+
+        <!-- Official Schedule Date Annotations Banner -->
+        <div id="officialDayEventsBanner" class="hidden px-3 py-1.5 bg-amber-50/70 border-b border-amber-200 flex flex-wrap items-center gap-1.5 text-[11px]"></div>
 
         <div id="officialScrollWrap" class="overflow-auto max-h-[66vh] no-select relative">
           <table id="officialScheduleTable" class="schedule-table w-full text-[11px]"></table>
@@ -4120,8 +4149,12 @@
         day: new Date().getDate(),
         searchText: '',
         skipRoom4: true,
-        roomCapsByDate: {}
+        roomCapsByDate: {},
+        undoStackByDate: {},
+        logFilterMode: 'all'
       },
+      whiteboardOverrides: {},  // dateKey -> { pinnedRooms: {R1:[norm]}, roomCaps: {R1:2}, pinnedFree: [norm] }
+      whiteboardLogs: [],       // [{ id, dateKey, createdAt, actor, action, detail }]
       pLeaveRecords: {},        // `${staffId}_${day}` -> { hours: -0.5..-8 | 0, leaveType: '', note: '', updatedBy: '', updatedAt: 0 }
       pLeaveUi: {
         onlyRecorded: false,
@@ -4369,6 +4402,8 @@
       state.officialSchedule = data.officialSchedule ? JSON.parse(JSON.stringify(data.officialSchedule)) : null;
       state.officialCellTags = data.officialCellTags ? JSON.parse(JSON.stringify(data.officialCellTags)) : null;
       state.officialDirty = !!data.officialDirty;
+      state.whiteboardOverrides = data.whiteboardOverrides ? JSON.parse(JSON.stringify(data.whiteboardOverrides)) : {};
+      state.whiteboardLogs = Array.isArray(data.whiteboardLogs) ? JSON.parse(JSON.stringify(data.whiteboardLogs)) : [];
       state.pLeaveRecords = data.pLeaveRecords ? JSON.parse(JSON.stringify(data.pLeaveRecords)) : {};
       state.swapBaseline = data.swapBaseline ? JSON.parse(JSON.stringify(data.swapBaseline)) : null;
       state.swapRecords = Array.isArray(data.swapRecords) ? JSON.parse(JSON.stringify(data.swapRecords)) : [];
@@ -4438,6 +4473,8 @@
           officialSchedule: state.officialSchedule ? JSON.parse(JSON.stringify(state.officialSchedule)) : null,
           officialCellTags: state.officialCellTags ? JSON.parse(JSON.stringify(state.officialCellTags)) : null,
           officialDirty: !!state.officialDirty,
+          whiteboardOverrides: JSON.parse(JSON.stringify(state.whiteboardOverrides || {})),
+          whiteboardLogs: JSON.parse(JSON.stringify(state.whiteboardLogs || [])),
           pLeaveRecords: JSON.parse(JSON.stringify(state.pLeaveRecords || {})),
           swapBaseline: state.swapBaseline ? JSON.parse(JSON.stringify(state.swapBaseline)) : null,
           swapRecords: JSON.parse(JSON.stringify(state.swapRecords || [])),
@@ -4477,6 +4514,8 @@
           officialSchedule: state.officialSchedule ? JSON.parse(JSON.stringify(state.officialSchedule)) : null,
           officialCellTags: state.officialCellTags ? JSON.parse(JSON.stringify(state.officialCellTags)) : null,
           officialDirty: !!state.officialDirty,
+          whiteboardOverrides: JSON.parse(JSON.stringify(state.whiteboardOverrides || {})),
+          whiteboardLogs: JSON.parse(JSON.stringify(state.whiteboardLogs || [])),
           pLeaveRecords: JSON.parse(JSON.stringify(state.pLeaveRecords || {})),
           swapBaseline: state.swapBaseline ? JSON.parse(JSON.stringify(state.swapBaseline)) : null,
           swapRecords: JSON.parse(JSON.stringify(state.swapRecords || [])),
@@ -6959,13 +6998,11 @@
         let roomLbl = '';
         if (isOff) {
           offCnt++;
-        } else if (base === '8') {
-          dayWorkCnt++;
-          roomLbl = findDayRoomLabel(d);
-        } else if (['E', 'EF', 'N'].includes(base)) {
-          eveNightCnt++;
         } else {
-          otherWorkCnt++;
+          roomLbl = findDayRoomLabel(d);
+          if (base === '8') dayWorkCnt++;
+          else if (['E', 'EF', 'N'].includes(base)) eveNightCnt++;
+          else otherWorkCnt++;
         }
 
         const isSel = d === selectedDay;
@@ -6981,17 +7018,17 @@
 
         let mainText = '';
         let mainCls = '';
-        let subText = '';
+        let subHtml = '';
 
         if (onlyPLeave) {
           if (pLv) {
             mainText = pLv;
             mainCls = 'bg-rose-100 text-rose-700 border border-rose-300';
-            subText = pHrs < 0 ? `${formatPLeaveHoursVal(pHrs)}h` : (rawShift ? `原${rawShift}` : '');
+            subHtml = escapeHtmlText(pHrs < 0 ? `${formatPLeaveHoursVal(pHrs)}h` : (rawShift ? `原${rawShift}` : ''));
           } else if (pHrs < 0) {
             mainText = `${formatPLeaveHoursVal(pHrs)}h`;
             mainCls = 'bg-rose-50 text-rose-600 border border-rose-200';
-            subText = rawShift || '';
+            subHtml = escapeHtmlText(rawShift || '');
           } else {
             mainText = '—';
             mainCls = 'bg-slate-50 text-slate-300';
@@ -6999,23 +7036,30 @@
         } else if (pLv) {
           mainText = pLv;
           mainCls = pillClassForShift(rawShift, false, true);
-          subText = rawShift ? `原${rawShift}` : '';
+          subHtml = escapeHtmlText(rawShift ? `原${rawShift}` : '');
         } else if (!rawShift || LEAVE_SHIFTS.includes(rawShift)) {
           mainText = rawShift || 'OFF';
           mainCls = isPreLeaveMarked(nurse.id, d)
             ? 'bg-rose-50 text-rose-600 border border-rose-200'
             : 'bg-slate-100 text-slate-500';
-          subText = holName || dayEv || '';
-        } else if (roomLbl && base === '8') {
-          mainText = roomLbl;
-          mainCls = roomLbl === 'FREE'
-            ? 'bg-rose-50 text-rose-700 border border-rose-300'
-            : (roomLbl === '控台' ? 'bg-yellow-300 text-slate-900 border border-amber-500' : 'bg-indigo-600 text-white');
-          subText = rawShift;
+          subHtml = escapeHtmlText(holName || dayEv || '');
         } else {
+          // Primary display: Shift code (班別); bottom hint: Room label (房號提示)
           mainText = rawShift;
-          mainCls = pillClassForShift(rawShift, isCtrl, false);
-          subText = holName || dayEv || '';
+          mainCls = (rawShift === '8a')
+            ? 'bg-emerald-600 text-white'
+            : pillClassForShift(rawShift, isCtrl, false);
+          if (roomLbl) {
+            if (roomLbl === 'FREE') {
+              subHtml = '<span class="inline-block px-1 rounded bg-rose-50 text-rose-600 border border-rose-200 font-extrabold">FREE</span>';
+            } else if (roomLbl === '控台') {
+              subHtml = '<span class="inline-block px-1 rounded bg-yellow-100 text-amber-900 border border-amber-300 font-extrabold">控台</span>';
+            } else {
+              subHtml = `<span class="inline-block px-1.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-extrabold">${escapeHtmlText(roomLbl)}</span>`;
+            }
+          } else {
+            subHtml = escapeHtmlText(holName || dayEv || '');
+          }
         }
 
         if (isSel) {
@@ -7035,7 +7079,7 @@
 
         cellsHtml.push(`
           <button type="button" data-mob-personal-day="${d}"
-            class="text-left p-1.5 rounded-2xl border transition flex flex-col justify-between gap-1 min-h-[68px] ${
+            class="text-left p-1.5 rounded-2xl border transition flex flex-col justify-between gap-1 min-h-[70px] ${
               isSel
                 ? 'bg-indigo-50/70 border-2 border-indigo-600 ring-2 ring-indigo-300 shadow-sm'
                 : (isHol ? 'bg-rose-50/50 border-rose-200' : 'bg-white border-slate-200')
@@ -7045,9 +7089,9 @@
               <div class="flex items-center gap-0.5">${otChip}${ctrlChip}${!onlyPLeave ? pChip : ''}</div>
             </div>
             <div class="flex items-center justify-center">
-              <span class="w-full text-center px-1 py-0.5 rounded-xl text-[11px] font-extrabold truncate ${mainCls}">${escapeHtmlText(mainText)}</span>
+              <span class="w-full text-center px-1 py-0.5 rounded-xl text-[12px] font-extrabold truncate ${mainCls}">${escapeHtmlText(mainText)}</span>
             </div>
-            <div class="text-[9.5px] text-center text-slate-400 font-semibold leading-none truncate min-h-[10px]">${escapeHtmlText(subText)}</div>
+            <div class="text-[9.5px] text-center text-slate-500 font-semibold leading-tight truncate min-h-[14px]">${subHtml}</div>
           </button>`);
       }
 
@@ -7065,7 +7109,22 @@
           ${selectedDetail.holName || selectedDetail.dayEv ? `<span class="text-[11px] font-bold text-rose-700">📌 ${escapeHtmlText(selectedDetail.holName || selectedDetail.dayEv)}</span>` : ''}
         </div>` : '';
 
+      const evDaysPers = Object.keys(state.dayEvents || {})
+        .map(Number)
+        .filter(d => d >= 1 && d <= days && (state.dayEvents[d].note || state.dayEvents[d].bg))
+        .sort((a, b) => a - b);
+      const persEvBannerHtml = evDaysPers.length > 0
+        ? `<div class="mb-2 px-3 py-2 rounded-2xl bg-amber-50 border border-amber-300 flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span class="font-extrabold text-amber-900">📌 本月日期註記：</span>
+            ${evDaysPers.map(d => {
+              const ev = state.dayEvents[d];
+              return `<span style="background-color:${ev.bg || '#FEF08A'};color:${ev.text || '#0F172A'};" class="px-2 py-0.5 rounded-lg border border-black/15 font-bold">${state.month}/${d}${ev.note ? '：' + escapeHtmlText(ev.note) : ''}</span>`;
+            }).join('')}
+          </div>`
+        : '';
+
       host.innerHTML = `
+        ${persEvBannerHtml}
         <div class="w-full bg-white rounded-3xl border-2 border-amber-400 shadow-sm p-3 space-y-2.5">
           <div class="space-y-2 border-b border-slate-200 pb-2.5">
             <div class="flex flex-wrap items-center gap-2">
@@ -9702,6 +9761,36 @@
         savedEl.textContent = '✅ 同步自封存原始班表';
       } else {
         savedEl.textContent = 'ℹ️ 本月尚未定稿（目前顯示最新換班／原始班表預覽）';
+      }
+
+      // Render Date Annotations Banner above Official Schedule (visible in both Preview & Scheduler modes)
+      const offEvBanner = document.getElementById('officialDayEventsBanner');
+      if (offEvBanner) {
+        const offEvDays = Object.keys(state.dayEvents || {})
+          .map(Number)
+          .filter(d => d >= 1 && d <= days && state.dayEvents[d] && (state.dayEvents[d].note || state.dayEvents[d].bg))
+          .sort((a, b) => a - b);
+        if (offEvDays.length > 0) {
+          offEvBanner.classList.remove('hidden');
+          const readOnlyChip = isPreviewMode() || !!state.isArchived;
+          offEvBanner.innerHTML = `<span class="font-bold text-amber-900 mr-1">📌 本月日期註記：</span>` +
+            offEvDays.map(d => {
+              const ev = state.dayEvents[d];
+              const txt = `${state.month}/${d}${ev.note ? '：' + escapeHtmlText(ev.note) : ''}`;
+              if (readOnlyChip) {
+                return `<span style="background-color:${ev.bg || '#FEF08A'};color:${ev.text || '#0F172A'};" class="px-2 py-0.5 rounded-lg border border-black/15 font-bold">${txt}</span>`;
+              }
+              return `<button type="button" data-off-ev-chip="${d}" style="background-color:${ev.bg || '#FEF08A'};color:${ev.text || '#0F172A'};" class="px-2 py-0.5 rounded-lg border border-black/15 font-bold hover:brightness-95 transition">${txt}</button>`;
+            }).join('');
+          if (!readOnlyChip) {
+            offEvBanner.querySelectorAll('[data-off-ev-chip]').forEach(btn => {
+              btn.onclick = () => openDayEventModal(parseInt(btn.dataset.offEvChip, 10));
+            });
+          }
+        } else {
+          offEvBanner.classList.add('hidden');
+          offEvBanner.innerHTML = '';
+        }
       }
 
       const holColor = state.colors.holiday;
@@ -14571,84 +14660,234 @@
       return { base: compact.toUpperCase(), otLine: '' };
     }
 
-    const WB_ROOM_CAPS_STORAGE_KEY = 'anes_wb_room_caps_v1';
+    const WB_ROOM_LABELS = ['R1', 'R2', 'R3', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11'];
+    const WB_SHI_NAME = '石琬勤';
 
-    function loadWhiteboardRoomCapsMap() {
-      if (!state.whereAmIUi) state.whereAmIUi = { day: new Date().getDate(), searchText: '', skipRoom4: true, roomCapsByDate: {} };
-      if (!state.whereAmIUi.roomCapsByDate || typeof state.whereAmIUi.roomCapsByDate !== 'object') {
-        let saved = {};
-        try {
-          const raw = localStorage.getItem(WB_ROOM_CAPS_STORAGE_KEY);
-          if (raw) saved = JSON.parse(raw) || {};
-        } catch (_) {}
-        state.whereAmIUi.roomCapsByDate = saved;
+    function getWhiteboardOperatorName() {
+      if (typeof window.getCurrentOperatorName === 'function') {
+        const nm = window.getCurrentOperatorName();
+        if (nm && String(nm).trim()) return String(nm).trim();
       }
-      return state.whereAmIUi.roomCapsByDate;
+      return '白板操作者';
     }
 
-    function getWhiteboardDayRoomCaps(dateKey) {
-      const all = loadWhiteboardRoomCapsMap();
-      return (all && all[dateKey] && typeof all[dateKey] === 'object') ? all[dateKey] : {};
+    function normalizeDayWhiteboardOverride(raw) {
+      const src = (raw && typeof raw === 'object') ? raw : {};
+      const pinnedRooms = {};
+      if (src.pinnedRooms && typeof src.pinnedRooms === 'object') {
+        Object.keys(src.pinnedRooms).forEach(lbl => {
+          if (!WB_ROOM_LABELS.includes(lbl)) return;
+          const arr = Array.isArray(src.pinnedRooms[lbl])
+            ? [...new Set(src.pinnedRooms[lbl].map(normalizeNameForMatch).filter(Boolean))]
+            : [];
+          if (arr.length > 0) pinnedRooms[lbl] = arr.slice(0, 3);
+        });
+      }
+      const roomCaps = {};
+      if (src.roomCaps && typeof src.roomCaps === 'object') {
+        Object.keys(src.roomCaps).forEach(lbl => {
+          if (!WB_ROOM_LABELS.includes(lbl)) return;
+          const v = parseInt(src.roomCaps[lbl], 10);
+          if (Number.isFinite(v) && v >= 0 && v <= 3 && v !== 1) roomCaps[lbl] = v;
+        });
+      }
+      const pinnedFree = Array.isArray(src.pinnedFree)
+        ? [...new Set(src.pinnedFree.map(normalizeNameForMatch).filter(Boolean))]
+        : [];
+      return { pinnedRooms, roomCaps, pinnedFree };
     }
 
-    function saveWhiteboardDayRoomCaps(dateKey, capsObj) {
-      const all = loadWhiteboardRoomCapsMap();
-      const cleaned = {};
-      Object.keys(capsObj || {}).forEach(lbl => {
-        const v = Math.max(0, Math.min(3, parseInt(capsObj[lbl], 10)));
-        if (Number.isFinite(v) && v !== 1) cleaned[lbl] = v;
+    function isDayWhiteboardOverrideEmpty(ov) {
+      if (!ov) return true;
+      return Object.keys(ov.pinnedRooms || {}).length === 0 &&
+        Object.keys(ov.roomCaps || {}).length === 0 &&
+        (!ov.pinnedFree || ov.pinnedFree.length === 0);
+    }
+
+    function getWhiteboardDayOverride(dateKey) {
+      if (!state.whiteboardOverrides || typeof state.whiteboardOverrides !== 'object') {
+        state.whiteboardOverrides = {};
+      }
+      return normalizeDayWhiteboardOverride(state.whiteboardOverrides[dateKey]);
+    }
+
+    function setWhiteboardDayOverride(dateKey, ov, { syncCloud = true } = {}) {
+      if (!state.whiteboardOverrides || typeof state.whiteboardOverrides !== 'object') {
+        state.whiteboardOverrides = {};
+      }
+      const normOv = normalizeDayWhiteboardOverride(ov);
+      if (isDayWhiteboardOverrideEmpty(normOv)) delete state.whiteboardOverrides[dateKey];
+      else state.whiteboardOverrides[dateKey] = normOv;
+      if (syncCloud) {
+        saveStateToStorage({ immediateCloud: true, forceMonthSync: true });
+      }
+    }
+
+    function getWhiteboardUndoStack(dateKey) {
+      if (!state.whereAmIUi) state.whereAmIUi = { day: new Date().getDate(), searchText: '', skipRoom4: true, undoStackByDate: {}, logFilterMode: 'all' };
+      if (!state.whereAmIUi.undoStackByDate || typeof state.whereAmIUi.undoStackByDate !== 'object') {
+        state.whereAmIUi.undoStackByDate = {};
+      }
+      if (!Array.isArray(state.whereAmIUi.undoStackByDate[dateKey])) {
+        state.whereAmIUi.undoStackByDate[dateKey] = [];
+      }
+      return state.whereAmIUi.undoStackByDate[dateKey];
+    }
+
+    function pushWhiteboardUndo(dateKey) {
+      const stack = getWhiteboardUndoStack(dateKey);
+      stack.push(JSON.parse(JSON.stringify(getWhiteboardDayOverride(dateKey))));
+      if (stack.length > 25) stack.shift();
+    }
+
+    function appendWhiteboardLog(dateKey, action, detail) {
+      if (!Array.isArray(state.whiteboardLogs)) state.whiteboardLogs = [];
+      state.whiteboardLogs.unshift({
+        id: 'wblog_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        dateKey,
+        createdAt: Date.now(),
+        actor: getWhiteboardOperatorName(),
+        action: String(action || '白板調整'),
+        detail: String(detail || '')
       });
-      if (Object.keys(cleaned).length === 0) delete all[dateKey];
-      else all[dateKey] = cleaned;
-      try { localStorage.setItem(WB_ROOM_CAPS_STORAGE_KEY, JSON.stringify(all)); } catch (_) {}
+      if (state.whiteboardLogs.length > 200) {
+        state.whiteboardLogs = state.whiteboardLogs.slice(0, 200);
+      }
     }
 
-    function applyWhiteboardMagnetDrop(dateKey, srcZone, tgtZone) {
-      if (!srcZone || !tgtZone || srcZone === tgtZone) return false;
-      const caps = { ...getWhiteboardDayRoomCaps(dateKey) };
-      const getCap = lbl => (Object.prototype.hasOwnProperty.call(caps, lbl) ? Number(caps[lbl]) : 1);
+    function applyWhiteboardMagnetDrop(day, { srcZone, personNorm, personName, tgtZone, dropMode = 'move' }) {
+      const pNorm = normalizeNameForMatch(personNorm || personName);
+      if (!pNorm || !srcZone || !tgtZone) return false;
+      if (srcZone === tgtZone && dropMode !== 'pair') return false;
 
-      if (srcZone === 'FREE' && tgtZone !== 'FREE') {
-        const curT = getCap(tgtZone);
-        if (curT >= 3) {
-          showToast(`⚠️ ${tgtZone} 最多可配置 3 位人員`);
-          return false;
-        }
-        caps[tgtZone] = curT + 1;
-        saveWhiteboardDayRoomCaps(dateKey, caps);
-        showToast(`✅ ${tgtZone} 已調整為 ${caps[tgtZone]} 人，並自動依班表順序重新排列`);
-        return true;
+      const curData = getWhereAmIEffectiveDayData(day);
+      const dateKey = curData.dateKey;
+      const shiNorm = normalizeNameForMatch(WB_SHI_NAME);
+      const dispName = personName || pNorm;
+
+      // Only 石琬勤 can be dropped back into ERAS
+      if (tgtZone === 'ERAS' && pNorm !== shiNorm) {
+        showToast('⚠️ 僅石琬勤可拖回 ERAS 區域');
+        return false;
       }
 
-      if (srcZone !== 'FREE' && tgtZone === 'FREE') {
-        const curS = getCap(srcZone);
-        if (curS <= 0) return false;
-        caps[srcZone] = Math.max(0, curS - 1);
-        saveWhiteboardDayRoomCaps(dateKey, caps);
-        showToast(caps[srcZone] === 0
-          ? `✅ ${srcZone} 已設為空房（0人），人員已自動依班表順序重排`
-          : `✅ ${srcZone} 已調回 ${caps[srcZone]} 人，並自動依班表順序重新排列`);
-        return true;
+      const ov = getWhiteboardDayOverride(dateKey);
+      const getCap = lbl => (Object.prototype.hasOwnProperty.call(ov.roomCaps, lbl) ? Number(ov.roomCaps[lbl]) : 1);
+
+      // Snapshot current occupants of target room before edit (for clear log & pair mode)
+      const tgtRoomObj = (curData.rooms || []).find(r => r.label === tgtZone) || null;
+      const curTgtOccs = tgtRoomObj ? (tgtRoomObj.occupants || []) : [];
+      const curTgtNorms = curTgtOccs.map(it => normalizeNameForMatch(it.nurse.name));
+      const curTgtNames = curTgtOccs.map(it => it.nurse.name);
+
+      // Snapshot source room before edit
+      const srcRoomObj = (curData.rooms || []).find(r => r.label === srcZone) || null;
+      const curSrcOccs = srcRoomObj ? (srcRoomObj.occupants || []) : [];
+
+      if (dropMode === 'pair' && curTgtNorms.includes(pNorm)) {
+        return false;
       }
 
-      if (srcZone !== 'FREE' && tgtZone !== 'FREE') {
-        const curS = getCap(srcZone);
-        const curT = getCap(tgtZone);
-        if (curT >= 3) {
-          showToast(`⚠️ ${tgtZone} 最多可配置 3 位人員`);
-          return false;
+      // Push undo snapshot before mutating
+      pushWhiteboardUndo(dateKey);
+
+      // Remove dragged person from any existing pinned room or pinnedFree
+      Object.keys(ov.pinnedRooms).forEach(lbl => {
+        ov.pinnedRooms[lbl] = (ov.pinnedRooms[lbl] || []).filter(nm => nm !== pNorm);
+        if (ov.pinnedRooms[lbl].length === 0) delete ov.pinnedRooms[lbl];
+      });
+      ov.pinnedFree = (ov.pinnedFree || []).filter(nm => nm !== pNorm);
+
+      // If source room previously had capacity >= 2 (e.g. a 2-person room), shrink its capacity by 1 when someone leaves it
+      if (srcZone !== 'FREE' && srcZone !== 'ERAS' && curSrcOccs.length >= 2) {
+        const nextSrcCap = Math.max(1, getCap(srcZone) - 1);
+        if (nextSrcCap === 1) delete ov.roomCaps[srcZone];
+        else ov.roomCaps[srcZone] = nextSrcCap;
+        const remainingSrc = curSrcOccs
+          .map(it => normalizeNameForMatch(it.nurse.name))
+          .filter(nm => nm !== pNorm);
+        if (remainingSrc.length > 0 && ov.pinnedRooms[srcZone]) {
+          ov.pinnedRooms[srcZone] = remainingSrc.slice(0, nextSrcCap);
         }
-        // If source room currently has 2+ staff, transfer the extra slot to target room;
-        // otherwise add a 2nd slot to target room and reflow all rooms in roster order!
-        if (curS >= 2) {
-          caps[srcZone] = curS - 1;
-        }
-        caps[tgtZone] = curT + 1;
-        saveWhiteboardDayRoomCaps(dateKey, caps);
-        showToast(`✅ ${tgtZone} 已調整為 ${caps[tgtZone]} 人，所有房間已自動依班表順序重排`);
-        return true;
       }
-      return false;
+
+      let logAction = '拖拉調房';
+      let logDetail = '';
+      let toastMsg = '';
+
+      if (tgtZone === 'ERAS') {
+        logAction = '返回ERAS';
+        logDetail = `${dispName} (${srcZone}) ➜ 返回 ERAS，房間依班表順序重排`;
+        toastMsg = `✅ ${dispName} 已返回 ERAS，房間自動依班表順序重排`;
+      } else if (tgtZone === 'FREE') {
+        ov.pinnedFree.push(pNorm);
+        logAction = '移至FREE';
+        logDetail = `${dispName} (${srcZone}) ➜ FREE（原位置由班表順序遞補）`;
+        toastMsg = `✅ ${dispName} 已移至 FREE，房間自動依班表順序遞補`;
+      } else if (WB_ROOM_LABELS.includes(tgtZone)) {
+        if (dropMode === 'pair' && curTgtOccs.length > 0) {
+          if (curTgtOccs.length >= 3) {
+            getWhiteboardUndoStack(dateKey).pop();
+            showToast(`⚠️ ${tgtZone} 最多配置 3 位人員`);
+            return false;
+          }
+          const nextPinned = [...curTgtNorms.filter(nm => nm !== pNorm), pNorm];
+          ov.pinnedRooms[tgtZone] = nextPinned;
+          ov.roomCaps[tgtZone] = Math.min(3, Math.max(2, nextPinned.length));
+          const pairedNames = [...curTgtNames.filter(nm => normalizeNameForMatch(nm) !== pNorm), dispName];
+          logAction = '雙人房併房';
+          logDetail = `${dispName} (${srcZone}) ➜ 加入 ${tgtZone}（同房：${pairedNames.join('、')}），其餘依班表順序重排`;
+          toastMsg = `✅ ${tgtZone} 已設為 ${pairedNames.length} 人（${pairedNames.join('、')}），其餘自動依班表順序重排`;
+        } else {
+          // Move into target room: pin dragged person in tgtZone, release original occupant(s) to reflow in roster order!
+          const displacedNames = curTgtNames.filter(nm => normalizeNameForMatch(nm) !== pNorm);
+          ov.pinnedRooms[tgtZone] = [pNorm];
+          delete ov.roomCaps[tgtZone];
+          logAction = '拖拉調房';
+          if (displacedNames.length > 0) {
+            logDetail = `${dispName} (${srcZone}) ➜ ${tgtZone}（原人員 ${displacedNames.join('、')} 依班表順序調整）`;
+            toastMsg = `✅ ${dispName} 已調至 ${tgtZone}，原人員（${displacedNames.join('、')}）已自動依班表順序調整`;
+          } else {
+            logDetail = `${dispName} (${srcZone}) ➜ ${tgtZone}`;
+            toastMsg = `✅ ${dispName} 已排入 ${tgtZone}，其餘依班表順序重排`;
+          }
+        }
+      } else {
+        getWhiteboardUndoStack(dateKey).pop();
+        return false;
+      }
+
+      appendWhiteboardLog(dateKey, logAction, logDetail);
+      setWhiteboardDayOverride(dateKey, ov, { syncCloud: true });
+      showToast(toastMsg);
+      return true;
+    }
+
+    function undoWhiteboardAdjustment(day) {
+      const dateKey = `${state.year}-${String(state.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const stack = getWhiteboardUndoStack(dateKey);
+      if (stack.length === 0) {
+        showToast('ℹ️ 目前沒有可還原的拖拉步驟');
+        return false;
+      }
+      const prevOv = stack.pop();
+      appendWhiteboardLog(dateKey, '還原上一步', `還原 ${state.month}/${day} 白板上一步拖拉調整`);
+      setWhiteboardDayOverride(dateKey, prevOv, { syncCloud: true });
+      showToast('↩️ 已還原白板上一步調整');
+      return true;
+    }
+
+    function resetWhiteboardDayArrangement(day) {
+      const dateKey = `${state.year}-${String(state.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const curOv = getWhiteboardDayOverride(dateKey);
+      const hadCustom = !isDayWhiteboardOverrideEmpty(curOv);
+      if (hadCustom) {
+        pushWhiteboardUndo(dateKey);
+        appendWhiteboardLog(dateKey, '重新排設', `已重置 ${state.month}/${day} 所有手動拖拉調整，恢復依班表順序自動排房`);
+      }
+      setWhiteboardDayOverride(dateKey, { pinnedRooms: {}, roomCaps: {}, pinnedFree: [] }, { syncCloud: hadCustom });
+      showToast(hadCustom ? '🔄 已重新排設為預設班表順序（已記入管理員 LOG）' : '🔄 已依最新正式班表順序重新排設');
+      return true;
     }
 
     function getWhereAmIEffectiveDayData(day) {
@@ -14728,7 +14967,6 @@
           if (isCtrl) {
             day8Ctrl.push(item);
           } else if (excludedNormSet.has(normalizeNameForMatch(nurse.name))) {
-            // Excluded from room manpower -> PASS directly and let next staff in roster substitute
             excludedDay8List.push(item);
           } else {
             day8Pool.push(item);
@@ -14790,13 +15028,9 @@
         hnLeaveDetail = '假日';
       }
 
-      // Always skip Room 4 (R1~R3, R5~R11, 10 rooms total)
-      const roomLabels = ['R1', 'R2', 'R3', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11'];
+      const roomLabels = WB_ROOM_LABELS;
 
-      // Special rule for 陳崴 when marked as excluded (不列入人力):
-      // - If R1~R11 has vacancy AND there is no regular FREE manpower (day8Pool.length < 10):
-      //   automatically insert 陳崴 into room rotation in schedule roster order.
-      // - Otherwise (rooms full / not counted as room manpower): place 陳崴 in FREE block.
+      // Special rule for 陳崴 when marked as excluded (不列入人力)
       const chenWeiNorm = normalizeNameForMatch('陳崴');
       const chenWeiExIdx = excludedDay8List.findIndex(it => normalizeNameForMatch(it.nurse.name) === chenWeiNorm);
       const chenWeiExItem = chenWeiExIdx !== -1 ? excludedDay8List[chenWeiExIdx] : null;
@@ -14806,12 +15040,10 @@
 
       if (chenWeiExItem) {
         if (workingPool.length < roomLabels.length) {
-          // Vacancy exists and no FREE manpower -> include 陳崴 in roster order to fill room
           workingPool.push(chenWeiExItem);
           workingPool.sort((a, b) => a.rosterIdx - b.rosterIdx);
           excludedDay8List.splice(chenWeiExIdx, 1);
         } else {
-          // Rooms are full -> place 陳崴 in FREE block
           chenWeiPlacedInFree = chenWeiExItem;
           excludedDay8List.splice(chenWeiExIdx, 1);
         }
@@ -14826,35 +15058,103 @@
         }
       }
 
+      // Build 石琬勤 draggable ERAS item so she can be dragged into any room on the whiteboard!
+      const shiNorm = normalizeNameForMatch(WB_SHI_NAME);
+      const shiExItem = excludedDay8List.find(it => normalizeNameForMatch(it.nurse.name) === shiNorm) || null;
+      const shiStaffObj = (state.staff || []).find(n => n && normalizeNameForMatch(n.name) === shiNorm) || null;
+      const shiItem = shiExItem
+        ? { ...shiExItem, isErasPerson: true }
+        : {
+            nurse: shiStaffObj || { id: 'eras_shi', name: WB_SHI_NAME },
+            shift: 'ERAS',
+            base: 'ERAS',
+            otLine: '',
+            isCtrl: false,
+            pHrs: 0,
+            rosterIdx: 9999,
+            isErasPerson: true
+          };
+
+      const itemByNorm = new Map();
+      orderedDay8.forEach(it => itemByNorm.set(normalizeNameForMatch(it.nurse.name), it));
+      if (chenWeiPlacedInFree) itemByNorm.set(normalizeNameForMatch(chenWeiPlacedInFree.nurse.name), chenWeiPlacedInFree);
+      if (!itemByNorm.has(shiNorm)) itemByNorm.set(shiNorm, shiItem);
+
       const dateKey = `${state.year}-${String(state.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-      const dayRoomCaps = getWhiteboardDayRoomCaps(dateKey);
+      const dayOv = getWhiteboardDayOverride(dateKey);
+      const placedNorms = new Set();
+      const validPinnedRooms = {};
+
+      roomLabels.forEach(lbl => {
+        const list = (dayOv.pinnedRooms && Array.isArray(dayOv.pinnedRooms[lbl])) ? dayOv.pinnedRooms[lbl] : [];
+        const picked = [];
+        list.forEach(nm => {
+          if (placedNorms.has(nm)) return;
+          const it = itemByNorm.get(nm);
+          if (it) {
+            placedNorms.add(nm);
+            picked.push(it);
+          }
+        });
+        if (picked.length > 0) validPinnedRooms[lbl] = picked;
+      });
+
+      const validPinnedFree = [];
+      (dayOv.pinnedFree || []).forEach(nm => {
+        if (placedNorms.has(nm)) return;
+        const it = itemByNorm.get(nm);
+        if (it) {
+          placedNorms.add(nm);
+          validPinnedFree.push(it);
+        }
+      });
+
+      // Unpinned Day-8 pool keeps exact schedule roster order from 8a -> all displaced staff reflow automatically!
+      const unpinnedOrdered = orderedDay8.filter(it => !placedNorms.has(normalizeNameForMatch(it.nurse.name)));
       let cursorIdx = 0;
+
       const rooms = roomLabels.map(lbl => {
-        const rawCap = dayRoomCaps && Object.prototype.hasOwnProperty.call(dayRoomCaps, lbl)
-          ? Number(dayRoomCaps[lbl])
+        const pinnedItems = validPinnedRooms[lbl] || [];
+        const rawCap = (dayOv.roomCaps && Object.prototype.hasOwnProperty.call(dayOv.roomCaps, lbl))
+          ? Number(dayOv.roomCaps[lbl])
           : 1;
-        const cap = Number.isFinite(rawCap) ? Math.max(0, Math.min(3, Math.floor(rawCap))) : 1;
-        const occupants = [];
-        for (let slot = 0; slot < cap && cursorIdx < orderedDay8.length; slot++) {
-          occupants.push(orderedDay8[cursorIdx++]);
+        const baseCap = Number.isFinite(rawCap) ? Math.max(0, Math.min(3, Math.floor(rawCap))) : 1;
+        const effectiveCap = Math.min(3, Math.max(baseCap, pinnedItems.length));
+        const occupants = [...pinnedItems];
+        while (occupants.length < effectiveCap && cursorIdx < unpinnedOrdered.length) {
+          occupants.push(unpinnedOrdered[cursorIdx++]);
         }
         return {
           label: lbl,
-          capacity: cap,
+          capacity: effectiveCap,
+          hasPinned: pinnedItems.length > 0,
           occupant: occupants[0] || null,
           occupants
         };
       });
-      const freeList = orderedDay8.slice(cursorIdx);
-      if (chenWeiPlacedInFree) {
+
+      const freeList = unpinnedOrdered.slice(cursorIdx);
+      if (chenWeiPlacedInFree && !placedNorms.has(normalizeNameForMatch(chenWeiPlacedInFree.nurse.name))) {
         freeList.push(chenWeiPlacedInFree);
         freeList.sort((a, b) => a.rosterIdx - b.rosterIdx);
       }
-      const hasCustomRoomCaps = !!(dayRoomCaps && Object.keys(dayRoomCaps).some(k => Number(dayRoomCaps[k]) !== 1));
+      validPinnedFree.forEach(it => freeList.push(it));
+
+      const shiPlacedInBoard = placedNorms.has(shiNorm);
+      const erasDisplayNames = (wbCfg.erasNames || ['石琬勤', '郭庭彣']).filter(nm => {
+        if (shiPlacedInBoard && normalizeNameForMatch(nm) === shiNorm) return false;
+        return true;
+      });
+
+      const hasCustomRoomCaps = !isDayWhiteboardOverrideEmpty(dayOv);
+      const undoCount = getWhiteboardUndoStack(dateKey).length;
 
       return {
         dateKey,
         hasCustomRoomCaps,
+        undoCount,
+        shiPlacedInBoard,
+        erasDisplayNames,
         sourceLabel,
         wbCfg,
         hnInfo: { name: hnName, isOff: hnIsOff, leaveDetail: hnLeaveDetail, pHrs: hnPHrs },
@@ -14899,7 +15199,6 @@
 
       const allCandidateNames = [];
       const seenNorm = new Set();
-      // Put default excluded & currently excluded first if not yet in staff list, else preserve staff order
       visibleStaff.forEach(n => {
         const norm = normalizeNameForMatch(n.name);
         if (!seenNorm.has(norm)) {
@@ -14914,6 +15213,10 @@
           allCandidateNames.unshift(nm);
         }
       });
+
+      const curDay = Math.max(1, Math.min(getDaysInMonth(state.year, state.month), Number(state.whereAmIUi?.day) || 1));
+      const curDateKey = `${state.year}-${String(state.month).padStart(2, '0')}-${String(curDay).padStart(2, '0')}`;
+      let logFilterMode = (state.whereAmIUi && state.whereAmIUi.logFilterMode === 'day') ? 'day' : 'all';
 
       const renderStaffChecklist = (filterKw = '') => {
         const kw = String(filterKw || '').trim().toLowerCase();
@@ -14940,12 +15243,52 @@
           : '目前無勾選不列入房間人力之人員（全員皆依班表順序排房）';
       };
 
-      showModal('⚙️ 白板設定（限管理員操作）', `
+      const renderWbLogsHtml = () => {
+        const allLogs = Array.isArray(state.whiteboardLogs) ? state.whiteboardLogs : [];
+        const rows = logFilterMode === 'day' ? allLogs.filter(lg => lg && lg.dateKey === curDateKey) : allLogs;
+        if (rows.length === 0) {
+          return `<div class="p-4 text-center text-slate-400 text-[11px]">${logFilterMode === 'day' ? `${state.month}/${curDay} 尚無白板拖拉調整紀錄` : '本月尚無白板拖拉調整紀錄'}</div>`;
+        }
+        const badgeCls = act => {
+          if (act === '雙人房併房') return 'bg-sky-100 text-sky-800 border-sky-300';
+          if (act === '拖拉調房') return 'bg-indigo-100 text-indigo-800 border-indigo-300';
+          if (act === '還原上一步') return 'bg-amber-100 text-amber-900 border-amber-300';
+          if (act === '重新排設') return 'bg-rose-100 text-rose-800 border-rose-300';
+          return 'bg-slate-100 text-slate-700 border-slate-300';
+        };
+        return `<table class="w-full text-[11px] border-collapse">
+          <thead class="bg-slate-100 text-slate-700 sticky top-0">
+            <tr>
+              <th class="p-1.5 border-b border-r text-center whitespace-nowrap">時間</th>
+              <th class="p-1.5 border-b border-r text-center whitespace-nowrap">白板日期</th>
+              <th class="p-1.5 border-b border-r text-center whitespace-nowrap">操作者</th>
+              <th class="p-1.5 border-b border-r text-center whitespace-nowrap">類型</th>
+              <th class="p-1.5 border-b text-left">調整內容明細</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            ${rows.map(lg => {
+              const tStr = lg.createdAt ? new Date(lg.createdAt).toLocaleString('zh-TW', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+              return `<tr class="hover:bg-slate-50">
+                <td class="p-1.5 border-r text-center font-mono text-[10px] text-slate-500 whitespace-nowrap">${escapeHtmlText(tStr)}</td>
+                <td class="p-1.5 border-r text-center font-bold text-slate-700 whitespace-nowrap">${escapeHtmlText(lg.dateKey || '')}</td>
+                <td class="p-1.5 border-r text-center font-bold text-teal-800 whitespace-nowrap">${escapeHtmlText(lg.actor || '操作者')}</td>
+                <td class="p-1.5 border-r text-center whitespace-nowrap"><span class="px-1.5 py-0.5 rounded border font-bold text-[10px] ${badgeCls(lg.action)}">${escapeHtmlText(lg.action || '')}</span></td>
+                <td class="p-1.5 text-slate-800 leading-snug">${escapeHtmlText(lg.detail || '')}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>`;
+      };
+
+      const totalLogsCnt = Array.isArray(state.whiteboardLogs) ? state.whiteboardLogs.length : 0;
+
+      showModal('⚙️ 白板設定與調整 LOG（限管理員操作）', `
         <div class="space-y-4 text-xs">
           <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 space-y-1">
             <div class="font-extrabold text-sm">🚫 不列入房間人力選項（班表順序 PASS 直接向下替補）</div>
             <p class="text-[11px] leading-relaxed text-amber-900">
-              勾選的人員在排定白班房間時將<strong>自動跳過（PASS）</strong>，由班表名單下一位白班同仁直接替補（其中<strong>陳崴</strong>不列入房間人力時將放置於 <strong>FREE</strong> 區；若當日 R1–R11 尚有空缺且無其他 FREE 人力，將自動依班表順序排入房間）。
+              勾選的人員在排定白班房間時將<strong>自動跳過（PASS）</strong>，由班表名單下一位白班同仁直接替補（其中<strong>石琬勤</strong>仍可由 ERAS 直接拖拉進房間；<strong>陳崴</strong>在滿房時置於 FREE，有空房且無 FREE 時依班表順序補位）。
             </p>
           </div>
 
@@ -14962,7 +15305,7 @@
             <div id="wbExclSummaryBox" class="px-2.5 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-[11px] text-slate-700">
               ${renderSelectedSummary()}
             </div>
-            <div id="wbExclGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-1.5 max-h-56 overflow-y-auto p-1">
+            <div id="wbExclGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-1.5 max-h-44 overflow-y-auto p-1">
               ${renderStaffChecklist('')}
             </div>
           </div>
@@ -14975,6 +15318,26 @@
             <div>
               <label class="block font-bold text-slate-700 mb-1">ERAS 固定名單（以頓號或逗號分隔）：</label>
               <input id="wbCfgErasNames" type="text" value="${escapeHtmlText(cfg.erasNames.join('、'))}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-xl font-bold" />
+            </div>
+          </div>
+
+          <!-- Admin-Only Whiteboard Drag Adjustment LOG -->
+          <div class="border-t-2 border-indigo-200 pt-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="font-extrabold text-sm text-indigo-950">📜 白板拖拉調整 LOG（管理員查核）</span>
+                <span id="wbLogCountBadge" class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-300 text-[10px] font-extrabold">本月共 ${totalLogsCnt} 筆</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <div class="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[11px]">
+                  <button type="button" id="btnWbLogFilterAll" class="px-2 py-0.5 rounded font-bold ${logFilterMode === 'all' ? 'bg-indigo-600 text-white' : 'text-slate-600'}">整月全部</button>
+                  <button type="button" id="btnWbLogFilterDay" class="px-2 py-0.5 rounded font-bold ${logFilterMode === 'day' ? 'bg-indigo-600 text-white' : 'text-slate-600'}">僅看 ${state.month}/${curDay}</button>
+                </div>
+                <button type="button" id="btnWbClearLogs" class="px-2 py-0.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-[11px] font-bold transition">🗑️ 清空 LOG</button>
+              </div>
+            </div>
+            <div id="wbLogsTableWrap" class="max-h-52 overflow-auto border border-slate-200 rounded-xl bg-white">
+              ${renderWbLogsHtml()}
             </div>
           </div>
         </div>
@@ -15026,6 +15389,33 @@
       const searchEl = document.getElementById('wbExclSearchInp');
       const customInp = document.getElementById('wbExclCustomAddInp');
       const customBtn = document.getElementById('btnWbExclCustomAdd');
+      const logsWrap = document.getElementById('wbLogsTableWrap');
+      const logCntBadge = document.getElementById('wbLogCountBadge');
+      const btnLogAll = document.getElementById('btnWbLogFilterAll');
+      const btnLogDay = document.getElementById('btnWbLogFilterDay');
+      const btnClearLogs = document.getElementById('btnWbClearLogs');
+
+      const syncLogsView = () => {
+        if (logsWrap) logsWrap.innerHTML = renderWbLogsHtml();
+        if (logCntBadge) logCntBadge.textContent = `本月共 ${(state.whiteboardLogs || []).length} 筆`;
+        if (btnLogAll) btnLogAll.className = `px-2 py-0.5 rounded font-bold ${logFilterMode === 'all' ? 'bg-indigo-600 text-white' : 'text-slate-600'}`;
+        if (btnLogDay) btnLogDay.className = `px-2 py-0.5 rounded font-bold ${logFilterMode === 'day' ? 'bg-indigo-600 text-white' : 'text-slate-600'}`;
+      };
+      if (btnLogAll) btnLogAll.onclick = () => { logFilterMode = 'all'; if (state.whereAmIUi) state.whereAmIUi.logFilterMode = 'all'; syncLogsView(); };
+      if (btnLogDay) btnLogDay.onclick = () => { logFilterMode = 'day'; if (state.whereAmIUi) state.whereAmIUi.logFilterMode = 'day'; syncLogsView(); };
+      if (btnClearLogs) {
+        btnClearLogs.onclick = () => {
+          if (!state.whiteboardLogs || state.whiteboardLogs.length === 0) {
+            showToast('目前無紀錄可清除');
+            return;
+          }
+          state.whiteboardLogs = [];
+          saveStateToStorage({ immediateCloud: true, forceMonthSync: true });
+          syncLogsView();
+          renderWhereAmITab();
+          showToast('🗑️ 已清空本月白板拖拉調整 LOG');
+        };
+      }
 
       const refreshChecklistUI = () => {
         if (gridEl) {
@@ -15079,7 +15469,12 @@
       if (!container) return;
 
       if (settingsBtn) {
-        settingsBtn.classList.toggle('hidden', !isWhereAmIAdmin());
+        const isAdm = isWhereAmIAdmin();
+        settingsBtn.classList.toggle('hidden', !isAdm);
+        if (isAdm) {
+          const lCnt = Array.isArray(state.whiteboardLogs) ? state.whiteboardLogs.length : 0;
+          settingsBtn.textContent = lCnt > 0 ? `⚙️ 白板設定 / LOG (${lCnt})` : '⚙️ 白板設定 / LOG';
+        }
       }
 
       if (!state.whereAmIUi) {
@@ -15141,7 +15536,7 @@
         const offCls = opts.isOffMagnet ? ' wb-magnet-off' : '';
         const dragCls = opts.dragZone ? ' wb-magnet-draggable' : '';
         const dragAttrs = opts.dragZone
-          ? ` data-wb-drag-zone="${escapeHtmlText(opts.dragZone)}" data-wb-drag-name="${escapeHtmlText(displayName)}"`
+          ? ` data-wb-drag-zone="${escapeHtmlText(opts.dragZone)}" data-wb-drag-norm="${escapeHtmlText(normalizeNameForMatch(name))}" data-wb-drag-name="${escapeHtmlText(displayName)}"`
           : '';
         return `<span class="inline-flex items-center gap-1">
           <span class="wb-magnet${offCls}${dragCls} ${isHit ? 'wb-magnet-highlight' : ''}"${dragAttrs} data-wb-pick-name="${escapeHtmlText(name)}" title="${escapeHtmlText(tip)}${opts.dragZone ? '（可拖曳至其他房間或 FREE 自動依班表順序重排）' : ''}" style="cursor:${opts.dragZone ? 'grab' : 'pointer'};">
@@ -15186,9 +15581,14 @@
           })
         : renderMagnet(hnInfo.name, 'HN 護理長', { fixedRole: '護理長', pHrs: hnInfo.pHrs });
 
-      const erasHtml = (data.wbCfg.erasNames || ['石琬勤', '郭庭彣'])
-        .map(nm => renderMagnet(nm, 'ERAS', { fixedRole: 'ERAS' }))
-        .join('');
+      const shiNormCheck = normalizeNameForMatch(WB_SHI_NAME);
+      const erasListNow = Array.isArray(data.erasDisplayNames) ? data.erasDisplayNames : (data.wbCfg.erasNames || ['石琬勤', '郭庭彣']);
+      const erasHtml = erasListNow.length > 0
+        ? erasListNow.map(nm => {
+            const isShi = normalizeNameForMatch(nm) === shiNormCheck;
+            return renderMagnet(nm, 'ERAS', { fixedRole: 'ERAS', dragZone: isShi ? 'ERAS' : '' });
+          }).join('')
+        : '<span class="wb-magnet-empty">已進房</span>';
 
       const roomsHtml = data.rooms.map(rm => {
         const occs = Array.isArray(rm.occupants) ? rm.occupants : (rm.occupant ? [rm.occupant] : []);
@@ -15198,11 +15598,14 @@
         const occHtml = occs.length > 0
           ? occs.map(it => renderMagnet(it, rm.label, { dragZone: rm.label })).join('')
           : '<span class="wb-magnet-empty">空</span>';
+        const pairPillHtml = (occs.length > 0 && occs.length < 3)
+          ? `<span class="wb-pair-drop-pill wb-print-hide" data-wb-drop-zone="${rm.label}" data-wb-drop-mode="pair">＋併房${occs.length + 1}人</span>`
+          : '';
         return `
-        <div class="wb-drop-zone flex items-center gap-1.5 min-h-[34px]" data-wb-drop-zone="${rm.label}">
+        <div class="wb-drop-zone flex items-center gap-1.5 min-h-[34px]" data-wb-drop-zone="${rm.label}" data-wb-drop-mode="move">
           <span class="wb-tag wb-tag-cream w-[46px]">${rm.label}</span>
           <div class="flex flex-wrap items-center gap-1.5 flex-1">
-            ${occHtml}${capBadge}
+            ${occHtml}${capBadge}${pairPillHtml}
           </div>
         </div>`;
       }).join('');
@@ -15235,7 +15638,7 @@
                 <span class="wb-tag wb-tag-cream w-[46px]">HN</span>
                 ${hnMagnetHtml}
               </div>
-              <div class="flex items-start gap-1.5 ml-auto">
+              <div class="wb-drop-zone flex items-start gap-1.5 ml-auto" data-wb-drop-zone="ERAS" data-wb-drop-mode="move">
                 <span class="wb-tag wb-tag-pink px-2">ERAS</span>
                 <div class="flex flex-col gap-1">
                   ${erasHtml}
@@ -15370,9 +15773,20 @@
             </div>
           </div>
         </div>
-        <div class="wb-print-hide mt-2 px-3 py-1.5 rounded-xl bg-indigo-50/80 border border-indigo-200 text-[11px] text-indigo-900 font-semibold flex flex-wrap items-center justify-between gap-2">
-          <span>✋ <strong>拖動人名規則：</strong>可將房間或 FREE 的人名磁鐵拖曳至目標房間（支援單房 2 人，放開後自動依班表順序重排；拖回 FREE 可減少該房人數）</span>
-          ${data.hasCustomRoomCaps ? `<button type="button" id="btnWbResetRoomCaps" class="px-2.5 py-0.5 bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-300 rounded-lg font-extrabold transition shrink-0">↺ 恢復每房1人</button>` : ''}
+        <div class="wb-print-hide mt-2 px-3 py-2 rounded-xl bg-indigo-50/85 border border-indigo-200 text-[11px] text-indigo-950 font-semibold space-y-2">
+          <div class="leading-relaxed">
+            ✋ <strong>拖動人名規則：</strong>可將房間、FREE 或 <strong>石琬勤 (ERAS)</strong> 拖曳至任意房間；直接放開將由該員進房並將原人員依班表順序調整，拖至右側 <strong>「＋併房2人」</strong> 則與原人員同房（所有拖拉皆自動記錄 LOG）。
+          </div>
+          <div class="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-indigo-200/70">
+            <button type="button" id="btnWbUndoStep" ${data.undoCount > 0 ? '' : 'disabled'}
+              class="px-3 py-1 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-xl font-extrabold transition disabled:opacity-40 disabled:cursor-not-allowed">
+              ↩️ 還原上一步${data.undoCount > 0 ? ` (${data.undoCount})` : ''}
+            </button>
+            <button type="button" id="btnWbResetArrange"
+              class="px-3 py-1 ${data.hasCustomRoomCaps ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs' : 'bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-300'} rounded-xl font-extrabold transition">
+              🔄 重新排設（恢復班表順序）
+            </button>
+          </div>
         </div>
         ${data.tempLeaveList.length > 0 ? `
           <div class="wb-print-hide mt-2.5 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-semibold flex flex-wrap items-center gap-1.5">
@@ -15383,30 +15797,37 @@
 
       container.innerHTML = boardHtml;
 
-      // Reset custom room capacities button
-      const resetCapBtn = document.getElementById('btnWbResetRoomCaps');
-      if (resetCapBtn) {
-        resetCapBtn.onclick = () => {
-          saveWhiteboardDayRoomCaps(data.dateKey, {});
-          renderWhereAmITab();
-          showToast('↺ 已恢復每房 1 人預設排列');
+      // Undo & Reset buttons
+      const undoBtn = document.getElementById('btnWbUndoStep');
+      if (undoBtn) {
+        undoBtn.onclick = () => {
+          if (undoWhiteboardAdjustment(day)) renderWhereAmITab();
+        };
+      }
+      const resetArrBtn = document.getElementById('btnWbResetArrange');
+      if (resetArrBtn) {
+        resetArrBtn.onclick = () => {
+          if (resetWhiteboardDayArrangement(day)) renderWhereAmITab();
         };
       }
 
-      // Pointer-Event Drag-and-Drop for Room / FREE magnets (supports mouse + touch; quick tap still highlights!)
+      // Pointer-Event Drag-and-Drop for Room / FREE / 石琬勤 (ERAS) magnets
       let wbJustDraggedAt = 0;
+      const surfaceEl = container.querySelector('.wb-surface');
       container.querySelectorAll('.wb-magnet-draggable').forEach(el => {
         el.addEventListener('pointerdown', e => {
           if (e.button !== 0 && e.pointerType === 'mouse') return;
           const srcZone = el.dataset.wbDragZone || '';
+          const personNorm = el.dataset.wbDragNorm || '';
           const dragName = el.dataset.wbDragName || el.textContent.trim();
-          if (!srcZone) return;
+          if (!srcZone || !personNorm) return;
 
           const startX = e.clientX;
           const startY = e.clientY;
           let dragging = false;
           let activeDropZoneEl = null;
           let activeDropZoneKey = '';
+          let activeDropMode = 'move';
           const ghost = document.getElementById('wbDragGhost');
 
           const clearHover = () => {
@@ -15415,6 +15836,7 @@
               activeDropZoneEl = null;
             }
             activeDropZoneKey = '';
+            activeDropMode = 'move';
           };
 
           const onMove = mv => {
@@ -15422,6 +15844,7 @@
             if (!dragging && dist >= 8) {
               dragging = true;
               el.classList.add('wb-magnet-dragging');
+              if (surfaceEl) surfaceEl.classList.add('wb-board-dragging');
               if (ghost) {
                 ghost.textContent = dragName;
                 ghost.classList.remove('hidden');
@@ -15435,11 +15858,13 @@
             const hit = document.elementFromPoint(mv.clientX, mv.clientY);
             const zoneEl = hit ? hit.closest('[data-wb-drop-zone]') : null;
             const zKey = zoneEl ? zoneEl.dataset.wbDropZone : '';
+            const zMode = zoneEl ? (zoneEl.dataset.wbDropMode || 'move') : 'move';
             if (zoneEl !== activeDropZoneEl) {
               clearHover();
-              if (zoneEl && zKey && zKey !== srcZone) {
+              if (zoneEl && zKey && (zKey !== srcZone || zMode === 'pair')) {
                 activeDropZoneEl = zoneEl;
                 activeDropZoneKey = zKey;
+                activeDropMode = zMode;
                 zoneEl.classList.add('wb-drop-zone-hover');
               }
             }
@@ -15450,13 +15875,21 @@
             window.removeEventListener('pointerup', onEnd);
             window.removeEventListener('pointercancel', onEnd);
             el.classList.remove('wb-magnet-dragging');
+            if (surfaceEl) surfaceEl.classList.remove('wb-board-dragging');
             if (ghost) ghost.classList.add('hidden');
             const targetKey = activeDropZoneKey;
+            const targetMode = activeDropMode;
             clearHover();
             if (dragging) {
               wbJustDraggedAt = Date.now();
-              if (targetKey && targetKey !== srcZone) {
-                if (applyWhiteboardMagnetDrop(data.dateKey, srcZone, targetKey)) {
+              if (targetKey && (targetKey !== srcZone || targetMode === 'pair')) {
+                if (applyWhiteboardMagnetDrop(day, {
+                  srcZone,
+                  personNorm,
+                  personName: dragName,
+                  tgtZone: targetKey,
+                  dropMode: targetMode
+                })) {
                   renderWhereAmITab();
                 }
               }
@@ -20720,17 +21153,17 @@ service cloud.firestore {
       }
     }
 
-    function scheduleCloudPush(immediate = false, forceSettingsOnly = false) {
+    function scheduleCloudPush(immediate = false, forceSettingsOnly = false, forceMonthSync = false) {
       if (!cloud.enabled || !cloud.db || !cloud.user) return;
       if (state._suppressCloudPush || cloud.isApplyingRemote) return;
       if (forceSettingsOnly && isGoogleSignedIn() && cloud.role === 'admin') {
         pushGlobalSettingsOnlyToCloud();
         return;
       }
-      if (state.portalMode === 'preview' || state.portalMode === 'whereami' || state.portalMode === 'home') return;
+      if (!forceMonthSync && (state.portalMode === 'preview' || state.portalMode === 'whereami' || state.portalMode === 'home')) return;
       if (!isAuthorizedForSwapAndPreview()) return;
       const isSchedRole = isGoogleSignedIn() && ['admin', 'scheduler'].includes(cloud.role);
-      const isOpenSwap = state.portalMode === 'swap' || state.portalMode === 'pleave';
+      const isOpenSwap = state.portalMode === 'swap' || state.portalMode === 'pleave' || forceMonthSync;
       if (!isSchedRole && !isOpenSwap) return;
       const mKey = monthDocId(state.year, state.month);
       if (!cloud.monthLoadedKeys.has(mKey)) return;
@@ -20739,17 +21172,17 @@ service cloud.firestore {
       const delay = (immediate || isOpenSwap) ? 40 : 450;
       cloud.pushTimer = setTimeout(async () => {
         cloud.pushTimer = null;
-        await pushCurrentMonthAndSettingsToCloud(false);
+        await pushCurrentMonthAndSettingsToCloud(false, forceMonthSync);
       }, delay);
     }
 
-    async function pushCurrentMonthAndSettingsToCloud(showMsg = false) {
+    async function pushCurrentMonthAndSettingsToCloud(showMsg = false, forceMonthSync = false) {
       if (!cloud.db || !cloud.user) return;
       if (state._suppressCloudPush || cloud.isApplyingRemote) return;
-      if (state.portalMode === 'preview' || state.portalMode === 'whereami' || state.portalMode === 'home') return;
+      if (!forceMonthSync && (state.portalMode === 'preview' || state.portalMode === 'whereami' || state.portalMode === 'home')) return;
       if (!isAuthorizedForSwapAndPreview()) return;
       const isSchedRole = isGoogleSignedIn() && ['admin', 'scheduler'].includes(cloud.role);
-      const isOpenSwap = state.portalMode === 'swap' || state.portalMode === 'pleave';
+      const isOpenSwap = state.portalMode === 'swap' || state.portalMode === 'pleave' || forceMonthSync;
       if (!isSchedRole && !isOpenSwap) return;
       const mKey = monthDocId(state.year, state.month);
       if (!cloud.monthLoadedKeys.has(mKey)) return;
@@ -21025,7 +21458,7 @@ service cloud.firestore {
         origSave.apply(this, arguments);
         if (cloud.enabled && isAuthorizedForSwapAndPreview() && !cloud.isApplyingRemote && !state._suppressCloudPush) {
           subscribeActiveMonth();
-          scheduleCloudPush(!!(opts && opts.immediateCloud), !!(opts && opts.forceSettingsOnly));
+          scheduleCloudPush(!!(opts && opts.immediateCloud), !!(opts && opts.forceSettingsOnly), !!(opts && opts.forceMonthSync));
         }
       };
     }
