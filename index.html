@@ -1288,6 +1288,35 @@
       animation: wbMatchPulse 1.15s ease-in-out infinite;
       z-index: 10;
     }
+    .wb-drop-zone {
+      border-radius: 6px;
+      padding: 2px 3px;
+      margin: -2px -3px;
+      transition: background-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .wb-drop-zone-hover {
+      background-color: rgba(79, 70, 229, 0.14) !important;
+      box-shadow: inset 0 0 0 2px #4f46e5 !important;
+    }
+    .wb-magnet-draggable {
+      touch-action: none;
+      cursor: grab !important;
+    }
+    .wb-magnet-draggable:active {
+      cursor: grabbing !important;
+    }
+    .wb-magnet-dragging {
+      opacity: 0.35 !important;
+      transform: scale(0.95);
+    }
+    #wbDragGhost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 85;
+      pointer-events: none;
+      will-change: transform;
+    }
     .wb-free-label {
       color: #b91c1c;
       font-family: 'Segoe Print', 'Comic Sans MS', cursive, sans-serif;
@@ -1444,15 +1473,31 @@
       display: inline-flex !important;
     }
     body.portal-preview #previewOnlyPLeaveWrap,
-    body.portal-preview #previewFontScaleWrap {
+    body.portal-preview #previewFontScaleWrap,
+    body.portal-preview #previewDisplayTogglesWrap {
       display: inline-flex !important;
     }
     body:not(.portal-preview) #previewPickFocusBar,
     body:not(.portal-preview) #previewFontScaleWrap,
+    body:not(.portal-preview) #previewDisplayTogglesWrap,
     body:not(.portal-preview) .preview-staff-pick-chk,
     body:not(.portal-preview) #floatingPreviewShowAllBtn,
     body:not(.portal-preview) #floatingPreviewFocusBtn,
-    body:not(.portal-preview) #floatingPreviewFontWrap {
+    body:not(.portal-preview) #floatingPreviewFontWrap,
+    body:not(.portal-preview) #mobilePreviewTopBar,
+    body:not(.portal-preview) #mobilePreviewToolsDrawer,
+    body:not(.portal-preview) #mobilePreviewPersonalView {
+      display: none !important;
+    }
+    /* Requirement 1: Preview-mode default hidden Legend/Notes & Day-8/Need Summary */
+    body.portal-preview.preview-hide-legend-notes #tab-schedule .print-legend-block,
+    body.portal-preview.preview-hide-legend-notes #tab-schedule .print-notes-block,
+    body.portal-preview.preview-hide-legend-notes #tab-official .print-legend-block,
+    body.portal-preview.preview-hide-legend-notes #tab-official .print-notes-block {
+      display: none !important;
+    }
+    body.portal-preview.preview-hide-day8-summary tr.day8-summary-row,
+    body.portal-preview.preview-hide-day8-summary tr.detail-stat-row {
       display: none !important;
     }
     body.portal-preview.edit-mode #floatingPreviewFontWrap {
@@ -1688,21 +1733,68 @@
       font-size: 0.78rem !important;
     }
 
-    /* Preview & P-Leave mobile optimizations */
+    /* Mobile Preview Dedicated Chrome & Personal Calendar Mode */
+    #mobilePreviewTopBar,
+    #mobilePreviewToolsDrawer,
+    #mobilePreviewPersonalView {
+      display: none;
+    }
+    body.is-mobile-ui.portal-preview > header {
+      display: none !important;
+    }
+    body.is-mobile-ui.portal-preview #mobilePreviewTopBar {
+      display: flex !important;
+    }
+    body.is-mobile-ui.portal-preview #mobilePreviewToolsDrawer.mobile-drawer-open {
+      display: flex !important;
+    }
+    body.is-mobile-ui.portal-preview.preview-personal-mode #mobilePreviewPersonalView {
+      display: flex !important;
+    }
+    body.is-mobile-ui.portal-preview.preview-personal-mode #tab-schedule,
+    body.is-mobile-ui.portal-preview.preview-personal-mode #tab-official {
+      display: none !important;
+    }
     body.is-mobile-ui.portal-preview main,
     body.is-mobile-ui.portal-pleave main {
       padding: 4px !important;
       gap: 6px !important;
     }
+    body.is-mobile-ui.portal-preview #printSheetRoot .edit-subbar,
+    body.is-mobile-ui.portal-preview #officialPrintSheetRoot > div:first-child {
+      padding: 4px 8px !important;
+      font-size: 11px !important;
+    }
     body.is-mobile-ui.portal-preview #scheduleTable th.sticky-col,
     body.is-mobile-ui.portal-preview #scheduleTable td.sticky-col,
     body.is-mobile-ui.portal-preview #officialScheduleTable th.sticky-col,
     body.is-mobile-ui.portal-preview #officialScheduleTable td.sticky-col {
-      min-width: calc(96px * var(--preview-scale)) !important;
+      min-width: calc(88px * var(--preview-scale)) !important;
+      max-width: calc(114px * var(--preview-scale)) !important;
+      padding-left: 5px !important;
+      padding-right: 4px !important;
+    }
+    body.is-mobile-ui.portal-preview #scheduleTable tbody td,
+    body.is-mobile-ui.portal-preview #officialScheduleTable tbody td {
+      height: calc(34px * var(--preview-scale)) !important;
+    }
+    body.is-mobile-ui.portal-preview #scheduleTable tbody td.schedule-cell,
+    body.is-mobile-ui.portal-preview #officialScheduleTable tbody td.official-grid-cell {
+      min-width: calc(36px * var(--preview-scale)) !important;
     }
     body.is-mobile-ui.portal-preview #scheduleScrollWrap,
     body.is-mobile-ui.portal-preview #officialScrollWrap {
-      max-height: calc(100dvh - 156px) !important;
+      max-height: calc(100dvh - 134px) !important;
+    }
+    body.is-mobile-ui.portal-preview .preview-staff-pick-chk {
+      display: none !important;
+    }
+    @media print {
+      #mobilePreviewTopBar,
+      #mobilePreviewToolsDrawer,
+      #mobilePreviewPersonalView {
+        display: none !important;
+      }
     }
     body.is-mobile-ui.portal-pleave #pLeaveScrollWrap {
       max-height: calc(100dvh - 210px) !important;
@@ -2147,6 +2239,16 @@
             </select>
             <button type="button" id="btnPreviewFontInc" class="px-1.5 py-0.5 rounded bg-white hover:bg-slate-200 border border-slate-300 text-[11px] font-black leading-none transition" title="放大字體">A+</button>
           </div>
+          <div id="previewDisplayTogglesWrap" class="hidden flex-wrap items-center gap-1.5 text-[11px]">
+            <label class="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold cursor-pointer select-none transition whitespace-nowrap" title="勾選顯示班表下方的代碼對照表與班表備註（預設不顯示）">
+              <input id="chkPreviewShowLegendNotes" type="checkbox" class="accent-indigo-600 rounded" />
+              <span>📌 班別說明/備註</span>
+            </label>
+            <label class="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold cursor-pointer select-none transition whitespace-nowrap" title="勾選顯示班表最下方的白班8人數與需要人列（預設不顯示）">
+              <input id="chkPreviewShowDay8Summary" type="checkbox" class="accent-teal-600 rounded" />
+              <span>👥 白班8/需要人</span>
+            </label>
+          </div>
           <label id="previewOnlyPLeaveWrap" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 text-rose-800 text-xs font-extrabold cursor-pointer select-none shadow-2xs transition whitespace-nowrap" title="勾選後班表僅顯示從 P休系統登入的 P休時數與請假別，並於右側顯示整月請假時數與請假次數">
             <input id="chkPreviewOnlyPLeave" type="checkbox" class="accent-rose-600 w-3.5 h-3.5 rounded" />
             <span>⏱️ 只顯示P休時數</span>
@@ -2202,6 +2304,77 @@
 
   <!-- MAIN WORKSPACE CONTAINER -->
   <main class="flex-1 max-w-[1920px] w-full mx-auto p-2.5 sm:p-3 flex flex-col gap-3">
+    <!-- MOBILE PREVIEW COMPACT TOP BAR (Shown only in mobile UI + preview mode) -->
+    <div id="mobilePreviewTopBar" class="no-print flex-col gap-1.5 bg-white rounded-2xl border-2 border-amber-400 shadow-sm p-2">
+      <!-- Row 1: Home | Month Switcher | Pick Staff | Print | Tools -->
+      <div class="flex items-center justify-between gap-1.5">
+        <button type="button" id="btnMobPrevHome" class="px-2.5 py-1.5 bg-slate-100 active:bg-slate-200 text-slate-800 border border-slate-300 rounded-xl text-xs font-extrabold shrink-0" title="返回首頁">🏠</button>
+        <div class="flex items-center gap-1 bg-amber-50 px-1.5 py-1 rounded-xl border border-amber-400 text-xs font-black text-slate-900 flex-1 justify-center min-w-0">
+          <button type="button" id="btnMobPrevPrevM" class="w-6 h-6 rounded-lg bg-white border border-amber-300 text-amber-900 font-black flex items-center justify-center shrink-0">‹</button>
+          <span id="mobPrevMonthLabel" class="truncate px-1 text-sm font-black text-slate-900">2027年1月</span>
+          <button type="button" id="btnMobPrevNextM" class="w-6 h-6 rounded-lg bg-white border border-amber-300 text-amber-900 font-black flex items-center justify-center shrink-0">›</button>
+        </div>
+        <button type="button" id="btnMobPrevPickStaff" class="px-2.5 py-1.5 bg-teal-600 active:bg-teal-700 text-white rounded-xl text-xs font-extrabold shadow-xs shrink-0 flex items-center gap-1">
+          <span>👥</span><span id="mobPrevPickBtnText">選人員</span>
+        </button>
+        <button type="button" id="btnMobPrevPrint" class="px-2.5 py-1.5 bg-slate-700 active:bg-slate-800 text-white rounded-xl text-xs font-bold shrink-0" title="列印或輸出 JPG">🖨️</button>
+        <button type="button" id="btnMobPrevToolsToggle" class="px-2.5 py-1.5 bg-slate-100 active:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold shrink-0" title="顯示設定選項">⚙️</button>
+      </div>
+      <!-- Row 2: View Switcher (傳統班表 vs 個人班表) + Sheet Switcher (正式 / 原始 / 白板) -->
+      <div class="flex items-center justify-between gap-1 overflow-x-auto pb-0.5">
+        <div class="inline-flex bg-indigo-50 p-0.5 rounded-xl border border-indigo-200 shrink-0 text-[11px]">
+          <button type="button" data-mob-prev-view="traditional" class="mob-prev-view-btn px-2.5 py-1 rounded-lg font-extrabold bg-indigo-600 text-white shadow-2xs">📋 傳統班表</button>
+          <button type="button" data-mob-prev-view="personal" class="mob-prev-view-btn px-2.5 py-1 rounded-lg font-bold text-slate-600">📅 個人班表</button>
+        </div>
+        <div class="inline-flex bg-slate-100 p-0.5 rounded-xl border border-slate-200 shrink-0 text-[11px]">
+          <button type="button" data-mob-prev-sheet="official" class="mob-prev-sheet-btn px-2 py-1 rounded-lg font-extrabold bg-emerald-600 text-white">✅ 正式</button>
+          <button type="button" data-mob-prev-sheet="schedule" class="mob-prev-sheet-btn px-2 py-1 rounded-lg font-bold text-slate-600">📋 原始</button>
+          <button type="button" data-mob-prev-sheet="whereami" class="mob-prev-sheet-btn px-2 py-1 rounded-lg font-bold text-indigo-700">📍 白板</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MOBILE PREVIEW COLLAPSIBLE TOOLS DRAWER -->
+    <div id="mobilePreviewToolsDrawer" class="no-print flex-col gap-2 bg-white rounded-2xl border border-slate-300 shadow-md p-3 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="font-bold text-slate-700">🔤 傳統班表字體大小</span>
+        <div class="inline-flex items-center gap-1.5 bg-slate-100 px-2 py-1 rounded-xl border border-slate-300">
+          <button type="button" id="btnMobPrevFontDec" class="px-3 py-1 rounded-lg bg-white border border-slate-300 text-sm font-black">A-</button>
+          <span id="mobPrevFontPctLabel" class="w-14 text-center text-sm font-extrabold text-slate-900">100%</span>
+          <button type="button" id="btnMobPrevFontInc" class="px-3 py-1 rounded-lg bg-white border border-slate-300 text-sm font-black">A+</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 gap-1.5">
+        <label class="flex items-center justify-between py-1.5 px-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-900 font-bold cursor-pointer">
+          <span>⏱️ 只顯示 P休時數與請假</span>
+          <input id="chkMobPrevOnlyPLeave" type="checkbox" class="accent-rose-600 w-4 h-4 rounded" />
+        </label>
+        <label class="flex items-center justify-between py-1.5 px-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-bold cursor-pointer">
+          <span>📌 顯示班別說明與班表備註</span>
+          <input id="chkMobPrevShowLegendNotes" type="checkbox" class="accent-indigo-600 w-4 h-4 rounded" />
+        </label>
+        <label class="flex items-center justify-between py-1.5 px-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-bold cursor-pointer">
+          <span>👥 顯示白班8人數與需要人</span>
+          <input id="chkMobPrevShowDay8Summary" type="checkbox" class="accent-teal-600 w-4 h-4 rounded" />
+        </label>
+      </div>
+      <div class="flex justify-end pt-1 border-t border-slate-200">
+        <button type="button" id="btnMobPrevSwitchDesktop" class="px-3 py-1.5 bg-slate-800 text-white rounded-xl font-bold">💻 切換電腦版</button>
+      </div>
+    </div>
+
+    <!-- MOBILE PERSONAL SCHEDULE CALENDAR VIEW (瀏覽個人班表 — 月曆卡片版) -->
+    <section id="mobilePreviewPersonalView" class="no-print flex-col gap-2.5 w-full max-w-2xl mx-auto">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-2.5 space-y-2">
+        <div class="flex items-center gap-2">
+          <input id="mobPersonalSearchInput" type="text" placeholder="🔍 輸入姓名快速切換個人班表..." autocomplete="off"
+            class="flex-1 px-3 py-1.5 border-2 border-amber-300 focus:border-indigo-500 focus:outline-none rounded-xl bg-amber-50/40 focus:bg-white text-sm font-bold text-slate-900" />
+          <button type="button" id="btnMobPersonalClearSearch" class="hidden px-2.5 py-1.5 bg-slate-100 text-slate-600 rounded-xl text-xs font-bold">✕</button>
+        </div>
+        <div id="mobPersonalStaffChips" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
+      </div>
+      <div id="mobPersonalCalendarHost" class="w-full"></div>
+    </section>
     <!-- PREVIEW MODE ARCHIVE GATE CARD (未封存顯示：排班中請稍後~) -->
     <div id="previewLockedPendingCard" class="hidden bg-white rounded-3xl border-2 border-amber-300 shadow-sm p-8 sm:p-12 text-center space-y-4 max-w-xl mx-auto my-8">
       <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-4xl shadow-inner">⏳</div>
@@ -3349,6 +3522,7 @@
   <!-- GPU-ACCELERATED CUSTOM DRAG GHOST FOR SILKY-SMOOTH SWAP DRAGGING -->
   <div id="brushDragGhost" class="hidden px-2.5 py-1 rounded-lg bg-teal-700 text-white border-2 border-white shadow-xl text-xs font-extrabold"></div>
   <div id="swapDragGhost" class="hidden fixed top-0 left-0 z-[70] px-3 py-1.5 rounded-xl bg-slate-900/95 text-white border-2 border-teal-400 shadow-2xl text-xs font-extrabold whitespace-nowrap"></div>
+  <div id="wbDragGhost" class="hidden wb-magnet shadow-2xl ring-2 ring-indigo-500"></div>
 
   <!-- FLOATING NURSE HISTORY TOOLTIP -->
   <div id="nurseTooltip" class="hidden fixed z-50 bg-slate-900/95 text-slate-100 border border-slate-700 rounded-xl shadow-2xl p-3 w-72 text-[11px]"></div>
@@ -3931,14 +4105,22 @@
       previewUi: {
         checkedStaffIds: [],
         focusCheckedStaff: false,
-        fontScale: 100
+        fontScale: 100,
+        showLegendAndNotes: false,
+        showDay8Summary: false,
+        mobileViewMode: 'traditional', // 'traditional' | 'personal'
+        mobileToolsOpen: false,
+        personalStaffId: '',
+        personalSearch: '',
+        personalSelectedDay: 0
       },
       scheduleRules: JSON.parse(JSON.stringify(DEFAULT_SCHEDULE_RULES)),
       whiteboardConfig: JSON.parse(JSON.stringify(DEFAULT_WHITEBOARD_CONFIG)),
       whereAmIUi: {
         day: new Date().getDate(),
         searchText: '',
-        skipRoom4: true
+        skipRoom4: true,
+        roomCapsByDate: {}
       },
       pLeaveRecords: {},        // `${staffId}_${day}` -> { hours: -0.5..-8 | 0, leaveType: '', note: '', updatedBy: '', updatedAt: 0 }
       pLeaveUi: {
@@ -6511,12 +6693,411 @@
       if (sel2) sel2.value = String(pct);
     }
 
+    const PREVIEW_PERSONAL_STAFF_KEY = 'anes_preview_personal_staff_v1';
+
     function setPreviewFontScale(pct) {
       if (!state.previewUi) state.previewUi = { checkedStaffIds: [], focusCheckedStaff: false, fontScale: 100 };
       const clamped = Math.max(100, Math.min(200, Number(pct) || 100));
       state.previewUi.fontScale = clamped;
       try { localStorage.setItem(PREVIEW_FONT_STORAGE_KEY, String(clamped)); } catch (_) {}
       applyPreviewFontScaleUI();
+      renderMobilePreviewChrome();
+    }
+
+    function applyPreviewDisplayOptionsUI() {
+      if (!state.previewUi) {
+        state.previewUi = {
+          checkedStaffIds: [],
+          focusCheckedStaff: false,
+          fontScale: 100,
+          showLegendAndNotes: false,
+          showDay8Summary: false,
+          mobileViewMode: 'traditional',
+          mobileToolsOpen: false,
+          personalStaffId: '',
+          personalSearch: '',
+          personalSelectedDay: 0
+        };
+      }
+      const inPreview = isPreviewMode();
+      const showLN = !!state.previewUi.showLegendAndNotes;
+      const showD8 = !!state.previewUi.showDay8Summary;
+
+      document.body.classList.toggle('preview-hide-legend-notes', inPreview && !showLN);
+      document.body.classList.toggle('preview-hide-day8-summary', inPreview && !showD8);
+
+      const chkLN1 = document.getElementById('chkPreviewShowLegendNotes');
+      const chkLN2 = document.getElementById('chkMobPrevShowLegendNotes');
+      const chkD81 = document.getElementById('chkPreviewShowDay8Summary');
+      const chkD82 = document.getElementById('chkMobPrevShowDay8Summary');
+      if (chkLN1) chkLN1.checked = showLN;
+      if (chkLN2) chkLN2.checked = showLN;
+      if (chkD81) chkD81.checked = showD8;
+      if (chkD82) chkD82.checked = showD8;
+
+      const isMobPrev = inPreview && isMobileUiActive();
+      const isWhereAmIOpen = !document.getElementById('tab-whereami')?.classList.contains('hidden');
+      const isPersonal = isMobPrev && state.isArchived && state.previewUi.mobileViewMode === 'personal' && !isWhereAmIOpen;
+      document.body.classList.toggle('preview-personal-mode', isPersonal);
+
+      if (isMobPrev) {
+        renderMobilePreviewChrome();
+        if (isPersonal) {
+          renderMobilePersonalScheduleView();
+        }
+      }
+    }
+
+    function getPreviewActiveSheetKey() {
+      if (!document.getElementById('tab-whereami')?.classList.contains('hidden')) return 'whereami';
+      if (!document.getElementById('tab-schedule')?.classList.contains('hidden')) return 'schedule';
+      return 'official';
+    }
+
+    function renderMobilePreviewChrome() {
+      const mLbl = document.getElementById('mobPrevMonthLabel');
+      if (mLbl) mLbl.textContent = `${state.year}年${state.month}月`;
+
+      const pUi = state.previewUi || {};
+      const vMode = pUi.mobileViewMode || 'traditional';
+      const activeSheet = getPreviewActiveSheetKey();
+
+      document.querySelectorAll('.mob-prev-view-btn').forEach(btn => {
+        const active = btn.dataset.mobPrevView === vMode && activeSheet !== 'whereami';
+        btn.className = active
+          ? 'mob-prev-view-btn px-2.5 py-1 rounded-lg font-extrabold bg-indigo-600 text-white shadow-2xs'
+          : 'mob-prev-view-btn px-2.5 py-1 rounded-lg font-bold text-slate-600';
+      });
+
+      document.querySelectorAll('.mob-prev-sheet-btn').forEach(btn => {
+        const key = btn.dataset.mobPrevSheet;
+        const active = key === activeSheet;
+        if (key === 'whereami') {
+          btn.className = active
+            ? 'mob-prev-sheet-btn px-2 py-1 rounded-lg font-extrabold bg-indigo-600 text-white shadow-2xs'
+            : 'mob-prev-sheet-btn px-2 py-1 rounded-lg font-bold text-indigo-700';
+        } else if (key === 'official') {
+          btn.className = active
+            ? 'mob-prev-sheet-btn px-2 py-1 rounded-lg font-extrabold bg-emerald-600 text-white shadow-2xs'
+            : 'mob-prev-sheet-btn px-2 py-1 rounded-lg font-bold text-slate-600';
+        } else {
+          btn.className = active
+            ? 'mob-prev-sheet-btn px-2 py-1 rounded-lg font-extrabold bg-teal-600 text-white shadow-2xs'
+            : 'mob-prev-sheet-btn px-2 py-1 rounded-lg font-bold text-slate-600';
+        }
+      });
+
+      const pickCnt = (pUi.checkedStaffIds || []).length;
+      const isFocused = !!pUi.focusCheckedStaff && pickCnt > 0;
+      const pickTxt = document.getElementById('mobPrevPickBtnText');
+      const pickBtn = document.getElementById('btnMobPrevPickStaff');
+      if (pickTxt && pickBtn) {
+        if (vMode === 'personal') {
+          const curN = getVisibleStaff().find(n => n.id === pUi.personalStaffId);
+          pickTxt.textContent = curN ? curN.name.slice(0, 4) : '選姓名';
+          pickBtn.className = 'px-2.5 py-1.5 bg-indigo-600 active:bg-indigo-700 text-white rounded-xl text-xs font-extrabold shadow-xs shrink-0 flex items-center gap-1';
+        } else {
+          pickTxt.textContent = isFocused ? `已選(${pickCnt})` : '選人員';
+          pickBtn.className = isFocused
+            ? 'px-2.5 py-1.5 bg-sky-600 active:bg-sky-700 text-white rounded-xl text-xs font-extrabold shadow-xs shrink-0 flex items-center gap-1 ring-2 ring-sky-300'
+            : 'px-2.5 py-1.5 bg-teal-600 active:bg-teal-700 text-white rounded-xl text-xs font-extrabold shadow-xs shrink-0 flex items-center gap-1';
+        }
+      }
+
+      const drawer = document.getElementById('mobilePreviewToolsDrawer');
+      if (drawer) drawer.classList.toggle('mobile-drawer-open', !!pUi.mobileToolsOpen);
+
+      const fontLbl = document.getElementById('mobPrevFontPctLabel');
+      if (fontLbl) fontLbl.textContent = `${pUi.fontScale || 100}%`;
+
+      const chkOnlyP = document.getElementById('chkMobPrevOnlyPLeave');
+      if (chkOnlyP) chkOnlyP.checked = !!(state.officialUi && state.officialUi.onlyPLeaveHours);
+      const chkLN = document.getElementById('chkMobPrevShowLegendNotes');
+      if (chkLN) chkLN.checked = !!pUi.showLegendAndNotes;
+      const chkD8 = document.getElementById('chkMobPrevShowDay8Summary');
+      if (chkD8) chkD8.checked = !!pUi.showDay8Summary;
+    }
+
+    function renderMobilePersonalScheduleView() {
+      const host = document.getElementById('mobPersonalCalendarHost');
+      const chipsWrap = document.getElementById('mobPersonalStaffChips');
+      const searchInp = document.getElementById('mobPersonalSearchInput');
+      const clrBtn = document.getElementById('btnMobPersonalClearSearch');
+      if (!host) return;
+
+      const visible = getVisibleStaff();
+      if (visible.length === 0) {
+        host.innerHTML = '<div class="p-6 text-center text-xs text-slate-400 bg-white rounded-2xl border border-slate-200">尚未載入人員名單</div>';
+        return;
+      }
+
+      if (!state.previewUi) state.previewUi = {};
+      if (!state.previewUi.personalStaffId) {
+        try {
+          const savedId = localStorage.getItem(PREVIEW_PERSONAL_STAFF_KEY) || '';
+          if (savedId && visible.some(n => n.id === savedId)) state.previewUi.personalStaffId = savedId;
+        } catch (_) {}
+      }
+      if (!state.previewUi.personalStaffId || !visible.some(n => n.id === state.previewUi.personalStaffId)) {
+        state.previewUi.personalStaffId = visible[0].id;
+      }
+
+      const kw = String(state.previewUi.personalSearch || '').trim();
+      if (searchInp && searchInp.value !== kw) searchInp.value = kw;
+      if (clrBtn) clrBtn.classList.toggle('hidden', !kw);
+
+      const kwLow = kw.toLowerCase();
+      const filteredStaff = kwLow ? visible.filter(n => String(n.name || '').toLowerCase().includes(kwLow)) : visible;
+      if (kwLow && filteredStaff.length > 0 && !filteredStaff.some(n => n.id === state.previewUi.personalStaffId)) {
+        state.previewUi.personalStaffId = filteredStaff[0].id;
+      }
+
+      if (chipsWrap) {
+        chipsWrap.innerHTML = filteredStaff.length === 0
+          ? '<span class="text-xs text-slate-400 py-1">查無符合姓名</span>'
+          : filteredStaff.map(n => {
+              const active = n.id === state.previewUi.personalStaffId;
+              return `<button type="button" data-mob-personal-sid="${n.id}"
+                class="px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 border transition ${
+                  active
+                    ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs'
+                    : 'bg-slate-50 active:bg-indigo-50 text-slate-700 border-slate-200'
+                }">${escapeHtmlText(n.name)}</button>`;
+            }).join('');
+        chipsWrap.querySelectorAll('[data-mob-personal-sid]').forEach(btn => {
+          btn.onclick = () => {
+            const sid = btn.dataset.mobPersonalSid;
+            state.previewUi.personalStaffId = sid;
+            try { localStorage.setItem(PREVIEW_PERSONAL_STAFF_KEY, sid); } catch (_) {}
+            renderMobilePreviewChrome();
+            renderMobilePersonalScheduleView();
+          };
+        });
+      }
+
+      const nurse = visible.find(n => n.id === state.previewUi.personalStaffId) || visible[0];
+      const activeSheet = getPreviewActiveSheetKey();
+      const isOrig = activeSheet === 'schedule';
+      const onlyPLeave = !!(state.officialUi && state.officialUi.onlyPLeaveHours) && !isOrig;
+
+      const eff = (!isOrig && state.swapBaseline)
+        ? computeEffectiveSwapData(state.swapBaseline, state.swapRecords)
+        : null;
+      const srcSched = isOrig
+        ? (state.schedule || {})
+        : (state.officialSchedule || (eff ? eff.schedule : state.schedule) || {});
+      const srcTags = isOrig
+        ? (state.cellTags || {})
+        : (state.officialCellTags || (eff ? eff.cellTags : state.cellTags) || {});
+      const pRecords = !isOrig ? (state.pLeaveRecords || {}) : {};
+      const ctrlId = getCtrlTagObj().id;
+
+      const days = getDaysInMonth(state.year, state.month);
+      const firstDow = getDayOfWeek(state.year, state.month, 1);
+      const todayNow = new Date();
+      const isThisMonth = todayNow.getFullYear() === state.year && (todayNow.getMonth() + 1) === state.month;
+      const todayDate = isThisMonth ? todayNow.getDate() : 0;
+      const selectedDay = Number(state.previewUi.personalSelectedDay) || todayDate || 0;
+
+      // Also compute whiteboard room for Day 8 days so personal calendar shows room just like screenshot!
+      const personNorm = normalizeNameForMatch(nurse.name);
+      const findDayRoomLabel = dIdx => {
+        try {
+          const wbData = getWhereAmIEffectiveDayData(dIdx);
+          if (wbData.day8Ctrl.some(it => it && it.nurse && normalizeNameForMatch(it.nurse.name) === personNorm)) return '控台';
+          for (const rm of (wbData.rooms || [])) {
+            const occs = Array.isArray(rm.occupants) ? rm.occupants : (rm.occupant ? [rm.occupant] : []);
+            if (occs.some(it => it && it.nurse && normalizeNameForMatch(it.nurse.name) === personNorm)) return rm.label;
+          }
+          if ((wbData.freeList || []).some(it => it && it.nurse && normalizeNameForMatch(it.nurse.name) === personNorm)) return 'FREE';
+        } catch (_) {}
+        return '';
+      };
+
+      let dayWorkCnt = 0, eveNightCnt = 0, otherWorkCnt = 0, offCnt = 0, otCnt = 0, pHrsTotal = 0;
+      const cellsHtml = [];
+      let selectedDetail = null;
+
+      for (let pad = 0; pad < firstDow; pad++) {
+        cellsHtml.push('<div class="rounded-2xl bg-slate-50/50 border border-dashed border-slate-200/80 min-h-[68px]"></div>');
+      }
+
+      const pillClassForShift = (shift, isCtrl, hasTempLeave) => {
+        if (hasTempLeave) return 'bg-rose-100 text-rose-700 border border-rose-300';
+        const s = String(shift || '').trim();
+        if (!s || LEAVE_SHIFTS.includes(s)) return 'bg-slate-100 text-slate-500';
+        const p = parseOvertimeShift(s);
+        const base = p.base || s;
+        if (isCtrl) return 'bg-yellow-300 text-slate-900 border border-amber-500';
+        if (base === '8') return 'bg-indigo-600 text-white';
+        if (['E', 'EF'].includes(base)) return 'bg-amber-100 text-amber-900 border border-amber-300';
+        if (base === 'N') return 'bg-violet-600 text-white';
+        if (['J1', 'J2', 'JR'].includes(base)) return 'bg-amber-400 text-slate-950';
+        if (['8R', '9R', '10R', '8F'].includes(base)) return 'bg-sky-600 text-white';
+        if (['10', '12'].includes(base)) return 'bg-emerald-600 text-white';
+        return 'bg-teal-600 text-white';
+      };
+
+      for (let d = 1; d <= days; d++) {
+        const k = cellKey(nurse.id, d);
+        const rawShift = String(srcSched[k] || '').trim();
+        const isCtrl = srcTags[k] === ctrlId;
+        const pRec = pRecords[k] || null;
+        const pHrs = (pRec && Number(pRec.hours) < 0) ? Number(pRec.hours) : 0;
+        const pLv = (pRec && pRec.leaveType) ? String(pRec.leaveType).trim() : '';
+        const parsed = parseOvertimeShift(rawShift);
+        const base = parsed.base || rawShift;
+        const otLine = parsed.line ? parsed.line.toUpperCase() : '';
+        const isHol = isWeekendOrHoliday(d);
+        const holName = (state.holidayNames && state.holidayNames[d]) ? state.holidayNames[d] : '';
+        const dayEv = (state.dayEvents && state.dayEvents[d] && state.dayEvents[d].note) ? state.dayEvents[d].note : '';
+
+        if (pHrs < 0) pHrsTotal = Math.round((pHrsTotal + pHrs) * 10) / 10;
+        if (otLine) otCnt++;
+
+        const isOff = !rawShift || LEAVE_SHIFTS.includes(rawShift) || !!pLv;
+        let roomLbl = '';
+        if (isOff) {
+          offCnt++;
+        } else if (base === '8') {
+          dayWorkCnt++;
+          roomLbl = findDayRoomLabel(d);
+        } else if (['E', 'EF', 'N'].includes(base)) {
+          eveNightCnt++;
+        } else {
+          otherWorkCnt++;
+        }
+
+        const isSel = d === selectedDay;
+        const otChip = (!onlyPLeave && otLine)
+          ? `<span class="px-1.5 py-0.2 rounded-md bg-amber-500 text-white text-[9.5px] font-black leading-tight">${otLine}</span>`
+          : '';
+        const ctrlChip = (!onlyPLeave && isCtrl)
+          ? `<span class="px-1 py-0.2 rounded-md bg-yellow-300 text-slate-900 border border-amber-500 text-[9px] font-black leading-tight">控</span>`
+          : '';
+        const pChip = pHrs < 0
+          ? `<span class="text-[9.5px] text-rose-600 font-black leading-tight">${formatPLeaveHoursVal(pHrs)}</span>`
+          : '';
+
+        let mainText = '';
+        let mainCls = '';
+        let subText = '';
+
+        if (onlyPLeave) {
+          if (pLv) {
+            mainText = pLv;
+            mainCls = 'bg-rose-100 text-rose-700 border border-rose-300';
+            subText = pHrs < 0 ? `${formatPLeaveHoursVal(pHrs)}h` : (rawShift ? `原${rawShift}` : '');
+          } else if (pHrs < 0) {
+            mainText = `${formatPLeaveHoursVal(pHrs)}h`;
+            mainCls = 'bg-rose-50 text-rose-600 border border-rose-200';
+            subText = rawShift || '';
+          } else {
+            mainText = '—';
+            mainCls = 'bg-slate-50 text-slate-300';
+          }
+        } else if (pLv) {
+          mainText = pLv;
+          mainCls = pillClassForShift(rawShift, false, true);
+          subText = rawShift ? `原${rawShift}` : '';
+        } else if (!rawShift || LEAVE_SHIFTS.includes(rawShift)) {
+          mainText = rawShift || 'OFF';
+          mainCls = isPreLeaveMarked(nurse.id, d)
+            ? 'bg-rose-50 text-rose-600 border border-rose-200'
+            : 'bg-slate-100 text-slate-500';
+          subText = holName || dayEv || '';
+        } else if (roomLbl && base === '8') {
+          mainText = roomLbl;
+          mainCls = roomLbl === 'FREE'
+            ? 'bg-rose-50 text-rose-700 border border-rose-300'
+            : (roomLbl === '控台' ? 'bg-yellow-300 text-slate-900 border border-amber-500' : 'bg-indigo-600 text-white');
+          subText = rawShift;
+        } else {
+          mainText = rawShift;
+          mainCls = pillClassForShift(rawShift, isCtrl, false);
+          subText = holName || dayEv || '';
+        }
+
+        if (isSel) {
+          selectedDetail = {
+            day: d,
+            dow: WEEKDAY_NAMES[getDayOfWeek(state.year, state.month, d)],
+            rawShift: rawShift || 'OFF',
+            isCtrl,
+            otLine,
+            roomLbl,
+            pHrs,
+            pLv,
+            holName,
+            dayEv
+          };
+        }
+
+        cellsHtml.push(`
+          <button type="button" data-mob-personal-day="${d}"
+            class="text-left p-1.5 rounded-2xl border transition flex flex-col justify-between gap-1 min-h-[68px] ${
+              isSel
+                ? 'bg-indigo-50/70 border-2 border-indigo-600 ring-2 ring-indigo-300 shadow-sm'
+                : (isHol ? 'bg-rose-50/50 border-rose-200' : 'bg-white border-slate-200')
+            }">
+            <div class="flex items-center justify-between gap-0.5 leading-none">
+              <span class="text-xs font-black ${isHol ? 'text-rose-600' : 'text-slate-700'}">${d}</span>
+              <div class="flex items-center gap-0.5">${otChip}${ctrlChip}${!onlyPLeave ? pChip : ''}</div>
+            </div>
+            <div class="flex items-center justify-center">
+              <span class="w-full text-center px-1 py-0.5 rounded-xl text-[11px] font-extrabold truncate ${mainCls}">${escapeHtmlText(mainText)}</span>
+            </div>
+            <div class="text-[9.5px] text-center text-slate-400 font-semibold leading-none truncate min-h-[10px]">${escapeHtmlText(subText)}</div>
+          </button>`);
+      }
+
+      const sheetTag = isOrig ? '原始班表' : (onlyPLeave ? 'P休請假' : '正式班表');
+      const detailBarHtml = selectedDetail ? `
+        <div class="mt-2 px-3 py-2 rounded-2xl bg-indigo-50/80 border border-indigo-200 text-xs text-slate-800 flex flex-wrap items-center justify-between gap-1.5">
+          <div class="font-extrabold text-indigo-950">
+            📅 ${state.month}/${selectedDetail.day} (週${selectedDetail.dow})：${escapeHtmlText(selectedDetail.rawShift)}
+            ${selectedDetail.isCtrl ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-yellow-300 text-slate-900 text-[10px]">控台</span>' : ''}
+            ${selectedDetail.otLine ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px]">加班線 ${selectedDetail.otLine}</span>` : ''}
+            ${selectedDetail.roomLbl ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[10px]">參考 ${escapeHtmlText(selectedDetail.roomLbl)}</span>` : ''}
+            ${selectedDetail.pLv ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px]">請假 ${escapeHtmlText(selectedDetail.pLv)}</span>` : ''}
+            ${selectedDetail.pHrs < 0 ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px]">P休 ${formatPLeaveHoursVal(selectedDetail.pHrs)}h</span>` : ''}
+          </div>
+          ${selectedDetail.holName || selectedDetail.dayEv ? `<span class="text-[11px] font-bold text-rose-700">📌 ${escapeHtmlText(selectedDetail.holName || selectedDetail.dayEv)}</span>` : ''}
+        </div>` : '';
+
+      host.innerHTML = `
+        <div class="w-full bg-white rounded-3xl border-2 border-amber-400 shadow-sm p-3 space-y-2.5">
+          <div class="space-y-2 border-b border-slate-200 pb-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-3 py-1 rounded-full bg-indigo-600 text-white text-sm font-black shadow-2xs">📍 ${escapeHtmlText(nurse.name)}</span>
+              <span class="text-sm font-extrabold text-slate-900">${state.year}年${state.month}月 個人班表</span>
+              <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold ml-auto">${sheetTag}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+              ${dayWorkCnt ? `<span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">白班 ${dayWorkCnt}天</span>` : ''}
+              ${eveNightCnt ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">夜班 ${eveNightCnt}天</span>` : ''}
+              ${otherWorkCnt ? `<span class="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200">其他班 ${otherWorkCnt}天</span>` : ''}
+              <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">休假 ${offCnt}天</span>
+              ${otCnt ? `<span class="px-2.5 py-0.5 rounded-full bg-orange-50 text-orange-800 border border-orange-200">加班線 ${otCnt}天</span>` : ''}
+              ${pHrsTotal < 0 ? `<span class="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">P休 ${pHrsTotal}h</span>` : ''}
+            </div>
+          </div>
+          <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-extrabold text-slate-500">
+            <div class="text-rose-500">日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div class="text-rose-500">六</div>
+          </div>
+          <div class="grid grid-cols-7 gap-1.5">${cellsHtml.join('')}</div>
+          ${detailBarHtml}
+          <div class="text-[10.5px] text-amber-800 bg-amber-50/70 border border-amber-200 rounded-xl px-2.5 py-1.5 font-semibold text-center">
+            ⚠️ 白班參考房號僅供參考，實際位置由當日控台調整
+          </div>
+        </div>`;
+
+      host.querySelectorAll('[data-mob-personal-day]').forEach(btn => {
+        btn.onclick = () => {
+          state.previewUi.personalSelectedDay = parseInt(btn.dataset.mobPersonalDay, 10);
+          renderMobilePersonalScheduleView();
+        };
+      });
     }
 
     function updatePreviewPickFocusUI() {
@@ -6897,7 +7478,7 @@
       });
 
       // Bottom Summary: 白班8人數 & 需要人
-      html += '<tr class="border-t-2 border-slate-500 bg-slate-100 font-bold">';
+      html += '<tr class="day8-summary-row border-t-2 border-slate-500 bg-slate-100 font-bold">';
       html += '<td class="sticky-col bg-slate-100 px-2 py-1 whitespace-nowrap">白班8人數</td>';
       for (let d = 1; d <= days; d++) {
         let actual = 0;
@@ -6910,7 +7491,7 @@
       }
       html += `<td colspan="${extraRightCount}" class="bg-slate-100"></td></tr>`;
 
-      html += '<tr class="bg-slate-50 font-semibold text-slate-700">';
+      html += '<tr class="day8-summary-row bg-slate-50 font-semibold text-slate-700">';
       html += '<td class="sticky-col bg-slate-100 px-2 py-1 whitespace-nowrap">需要人</td>';
       for (let d = 1; d <= days; d++) {
         const req8 = getDailyShiftDemand('8', d);
@@ -6989,20 +7570,9 @@
       const table = document.getElementById('scheduleTable');
       if (!table) return;
       if (isPreviewMode()) {
+        hideNurseTooltip();
         table.querySelectorAll('.preview-staff-pick-chk').forEach(chk => {
           chk.onchange = () => handlePreviewPickCheckboxChange(chk.dataset.previewPickStaff, chk.checked);
-        });
-        table.querySelectorAll('.nurse-name-cell').forEach(td => {
-          const sid = td.dataset.nurseHover;
-          td.addEventListener('mouseenter', e => {
-            const nurse = state.staff.find(n => n.id === sid);
-            if (nurse) showNurseTooltip(e, nurse);
-          });
-          td.addEventListener('mousemove', e => {
-            const tip = document.getElementById('nurseTooltip');
-            if (!tip.classList.contains('hidden')) positionNurseTooltip(e);
-          });
-          td.addEventListener('mouseleave', hideNurseTooltip);
         });
         // Crosshair ruler (尺規) in Preview Mode
         table.onmouseleave = () => {
@@ -8051,6 +8621,7 @@
     }
 
     function showNurseTooltip(e, nurse) {
+      if (isPreviewMode()) return;
       const tip = document.getElementById('nurseTooltip');
       if (!tip || !nurse) return;
 
@@ -8874,7 +9445,9 @@
             p.classList.add('hidden');
             p.classList.remove('flex');
           });
+          document.body.classList.remove('preview-personal-mode');
         }
+        applyPreviewDisplayOptionsUI();
       } else {
         if (prevCard) prevCard.classList.add('hidden');
         if (navBar) navBar.classList.remove('hidden');
@@ -8930,6 +9503,7 @@
       updateArchiveGateUI();
 
       if (tab === 'official') renderOfficialTab();
+      if (isPreviewMode()) applyPreviewDisplayOptionsUI();
       if (tab === 'swap') {
         if (wasSwapHidden) {
           state.swapUi.viewMode = 'diff';
@@ -9377,7 +9951,7 @@
         html += '</tbody>';
       } else {
         // Bottom Day 8 Summary (computed across all staff)
-        html += '<tr class="border-t-2 border-slate-500 bg-slate-100 font-bold"><td class="sticky-col bg-slate-100 px-2 py-1 whitespace-nowrap">白班8人數</td>';
+        html += '<tr class="day8-summary-row border-t-2 border-slate-500 bg-slate-100 font-bold"><td class="sticky-col bg-slate-100 px-2 py-1 whitespace-nowrap">白班8人數</td>';
         for (let d = 1; d <= days; d++) {
           let actual = 0;
           getVisibleStaff().forEach(n => {
@@ -9392,7 +9966,7 @@
         }
         html += `<td colspan="${extraRightCount}" class="bg-slate-100"></td></tr>`;
 
-        html += '<tr class="bg-slate-50 font-semibold text-slate-700"><td class="sticky-col bg-slate-100 px-2 py-1 whitespace-nowrap">需要人</td>';
+        html += '<tr class="day8-summary-row bg-slate-50 font-semibold text-slate-700"><td class="sticky-col bg-slate-100 px-2 py-1 whitespace-nowrap">需要人</td>';
         for (let d = 1; d <= days; d++) {
           const ovP = getDayDemandOverridePreset(d);
           const reqCls = ovP ? 'bg-violet-100 text-violet-900 font-extrabold' : '';
@@ -9412,18 +9986,22 @@
       tbl.querySelectorAll('.preview-staff-pick-chk').forEach(chk => {
         chk.onchange = () => handlePreviewPickCheckboxChange(chk.dataset.previewPickStaff, chk.checked);
       });
-      tbl.querySelectorAll('.nurse-name-cell').forEach(td => {
-        const sid = td.dataset.nurseHover;
-        td.addEventListener('mouseenter', e => {
-          const nurse = state.staff.find(n => n.id === sid);
-          if (nurse) showNurseTooltip(e, nurse);
+      if (!isPreviewMode()) {
+        tbl.querySelectorAll('.nurse-name-cell').forEach(td => {
+          const sid = td.dataset.nurseHover;
+          td.addEventListener('mouseenter', e => {
+            const nurse = state.staff.find(n => n.id === sid);
+            if (nurse) showNurseTooltip(e, nurse);
+          });
+          td.addEventListener('mousemove', e => {
+            const tip = document.getElementById('nurseTooltip');
+            if (!tip.classList.contains('hidden')) positionNurseTooltip(e);
+          });
+          td.addEventListener('mouseleave', hideNurseTooltip);
         });
-        td.addEventListener('mousemove', e => {
-          const tip = document.getElementById('nurseTooltip');
-          if (!tip.classList.contains('hidden')) positionNurseTooltip(e);
-        });
-        td.addEventListener('mouseleave', hideNurseTooltip);
-      });
+      } else {
+        hideNurseTooltip();
+      }
 
       // Sync Code Legend & Notes into Official Tab
       const legWrap = document.getElementById('officialCodeLegendWrap');
@@ -12350,6 +12928,9 @@
       } else if (mobile && state.portalMode === 'swap') {
         renderMobileSwapChrome();
       }
+      if (state.portalMode === 'preview') {
+        applyPreviewDisplayOptionsUI();
+      }
     }
 
     function setUiLayoutPref(pref) {
@@ -12512,6 +13093,7 @@
               state.previewUi.focusCheckedStaff = false;
               renderScheduleGrid();
               renderOfficialTab();
+              renderMobilePreviewChrome();
             }
             closeModal();
           }
@@ -12531,6 +13113,7 @@
               state.previewUi.focusCheckedStaff = arr.length > 0;
               renderScheduleGrid();
               renderOfficialTab();
+              renderMobilePreviewChrome();
             }
             closeModal();
             if (arr.length > 0) showToast(`🎯 已聚焦顯示 ${arr.length} 位同仁，方便滑動比對`);
@@ -13988,6 +14571,86 @@
       return { base: compact.toUpperCase(), otLine: '' };
     }
 
+    const WB_ROOM_CAPS_STORAGE_KEY = 'anes_wb_room_caps_v1';
+
+    function loadWhiteboardRoomCapsMap() {
+      if (!state.whereAmIUi) state.whereAmIUi = { day: new Date().getDate(), searchText: '', skipRoom4: true, roomCapsByDate: {} };
+      if (!state.whereAmIUi.roomCapsByDate || typeof state.whereAmIUi.roomCapsByDate !== 'object') {
+        let saved = {};
+        try {
+          const raw = localStorage.getItem(WB_ROOM_CAPS_STORAGE_KEY);
+          if (raw) saved = JSON.parse(raw) || {};
+        } catch (_) {}
+        state.whereAmIUi.roomCapsByDate = saved;
+      }
+      return state.whereAmIUi.roomCapsByDate;
+    }
+
+    function getWhiteboardDayRoomCaps(dateKey) {
+      const all = loadWhiteboardRoomCapsMap();
+      return (all && all[dateKey] && typeof all[dateKey] === 'object') ? all[dateKey] : {};
+    }
+
+    function saveWhiteboardDayRoomCaps(dateKey, capsObj) {
+      const all = loadWhiteboardRoomCapsMap();
+      const cleaned = {};
+      Object.keys(capsObj || {}).forEach(lbl => {
+        const v = Math.max(0, Math.min(3, parseInt(capsObj[lbl], 10)));
+        if (Number.isFinite(v) && v !== 1) cleaned[lbl] = v;
+      });
+      if (Object.keys(cleaned).length === 0) delete all[dateKey];
+      else all[dateKey] = cleaned;
+      try { localStorage.setItem(WB_ROOM_CAPS_STORAGE_KEY, JSON.stringify(all)); } catch (_) {}
+    }
+
+    function applyWhiteboardMagnetDrop(dateKey, srcZone, tgtZone) {
+      if (!srcZone || !tgtZone || srcZone === tgtZone) return false;
+      const caps = { ...getWhiteboardDayRoomCaps(dateKey) };
+      const getCap = lbl => (Object.prototype.hasOwnProperty.call(caps, lbl) ? Number(caps[lbl]) : 1);
+
+      if (srcZone === 'FREE' && tgtZone !== 'FREE') {
+        const curT = getCap(tgtZone);
+        if (curT >= 3) {
+          showToast(`⚠️ ${tgtZone} 最多可配置 3 位人員`);
+          return false;
+        }
+        caps[tgtZone] = curT + 1;
+        saveWhiteboardDayRoomCaps(dateKey, caps);
+        showToast(`✅ ${tgtZone} 已調整為 ${caps[tgtZone]} 人，並自動依班表順序重新排列`);
+        return true;
+      }
+
+      if (srcZone !== 'FREE' && tgtZone === 'FREE') {
+        const curS = getCap(srcZone);
+        if (curS <= 0) return false;
+        caps[srcZone] = Math.max(0, curS - 1);
+        saveWhiteboardDayRoomCaps(dateKey, caps);
+        showToast(caps[srcZone] === 0
+          ? `✅ ${srcZone} 已設為空房（0人），人員已自動依班表順序重排`
+          : `✅ ${srcZone} 已調回 ${caps[srcZone]} 人，並自動依班表順序重新排列`);
+        return true;
+      }
+
+      if (srcZone !== 'FREE' && tgtZone !== 'FREE') {
+        const curS = getCap(srcZone);
+        const curT = getCap(tgtZone);
+        if (curT >= 3) {
+          showToast(`⚠️ ${tgtZone} 最多可配置 3 位人員`);
+          return false;
+        }
+        // If source room currently has 2+ staff, transfer the extra slot to target room;
+        // otherwise add a 2nd slot to target room and reflow all rooms in roster order!
+        if (curS >= 2) {
+          caps[srcZone] = curS - 1;
+        }
+        caps[tgtZone] = curT + 1;
+        saveWhiteboardDayRoomCaps(dateKey, caps);
+        showToast(`✅ ${tgtZone} 已調整為 ${caps[tgtZone]} 人，所有房間已自動依班表順序重排`);
+        return true;
+      }
+      return false;
+    }
+
     function getWhereAmIEffectiveDayData(day) {
       const wbCfg = normalizeWhiteboardConfig(state.whiteboardConfig);
       state.whiteboardConfig = wbCfg;
@@ -14163,17 +14826,35 @@
         }
       }
 
-      const rooms = roomLabels.map((lbl, idx) => ({
-        label: lbl,
-        occupant: orderedDay8[idx] || null
-      }));
-      const freeList = orderedDay8.slice(roomLabels.length);
+      const dateKey = `${state.year}-${String(state.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const dayRoomCaps = getWhiteboardDayRoomCaps(dateKey);
+      let cursorIdx = 0;
+      const rooms = roomLabels.map(lbl => {
+        const rawCap = dayRoomCaps && Object.prototype.hasOwnProperty.call(dayRoomCaps, lbl)
+          ? Number(dayRoomCaps[lbl])
+          : 1;
+        const cap = Number.isFinite(rawCap) ? Math.max(0, Math.min(3, Math.floor(rawCap))) : 1;
+        const occupants = [];
+        for (let slot = 0; slot < cap && cursorIdx < orderedDay8.length; slot++) {
+          occupants.push(orderedDay8[cursorIdx++]);
+        }
+        return {
+          label: lbl,
+          capacity: cap,
+          occupant: occupants[0] || null,
+          occupants
+        };
+      });
+      const freeList = orderedDay8.slice(cursorIdx);
       if (chenWeiPlacedInFree) {
         freeList.push(chenWeiPlacedInFree);
         freeList.sort((a, b) => a.rosterIdx - b.rosterIdx);
       }
+      const hasCustomRoomCaps = !!(dayRoomCaps && Object.keys(dayRoomCaps).some(k => Number(dayRoomCaps[k]) !== 1));
 
       return {
+        dateKey,
+        hasCustomRoomCaps,
         sourceLabel,
         wbCfg,
         hnInfo: { name: hnName, isOff: hnIsOff, leaveDetail: hnLeaveDetail, pHrs: hnPHrs },
@@ -14458,8 +15139,12 @@
         const otHtml = otLine ? `<span class="wb-ot-chip" title="加班線 ${otLine}">${otLine}</span>` : '';
         const pHtml = pHrs < 0 ? `<span class="wb-pleave-pill" title="P休時數">${formatPLeaveHoursVal(pHrs)}</span>` : '';
         const offCls = opts.isOffMagnet ? ' wb-magnet-off' : '';
+        const dragCls = opts.dragZone ? ' wb-magnet-draggable' : '';
+        const dragAttrs = opts.dragZone
+          ? ` data-wb-drag-zone="${escapeHtmlText(opts.dragZone)}" data-wb-drag-name="${escapeHtmlText(displayName)}"`
+          : '';
         return `<span class="inline-flex items-center gap-1">
-          <span class="wb-magnet${offCls} ${isHit ? 'wb-magnet-highlight' : ''}" data-wb-pick-name="${escapeHtmlText(name)}" title="${escapeHtmlText(tip)}" style="cursor:pointer;">
+          <span class="wb-magnet${offCls}${dragCls} ${isHit ? 'wb-magnet-highlight' : ''}"${dragAttrs} data-wb-pick-name="${escapeHtmlText(name)}" title="${escapeHtmlText(tip)}${opts.dragZone ? '（可拖曳至其他房間或 FREE 自動依班表順序重排）' : ''}" style="cursor:${opts.dragZone ? 'grab' : 'pointer'};">
             ${hitPin}${escapeHtmlText(displayName)}
           </span>${otHtml}${pHtml}
         </span>`;
@@ -14505,12 +15190,22 @@
         .map(nm => renderMagnet(nm, 'ERAS', { fixedRole: 'ERAS' }))
         .join('');
 
-      const roomsHtml = data.rooms.map(rm => `
-        <div class="flex items-center gap-1.5 min-h-[32px]">
+      const roomsHtml = data.rooms.map(rm => {
+        const occs = Array.isArray(rm.occupants) ? rm.occupants : (rm.occupant ? [rm.occupant] : []);
+        const capBadge = rm.capacity >= 2
+          ? `<span class="wb-print-hide px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 border border-indigo-300 font-sans text-[10px] font-extrabold">${rm.capacity}人</span>`
+          : (rm.capacity === 0 ? '<span class="wb-print-hide px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 font-sans text-[10px] font-bold">關房</span>' : '');
+        const occHtml = occs.length > 0
+          ? occs.map(it => renderMagnet(it, rm.label, { dragZone: rm.label })).join('')
+          : '<span class="wb-magnet-empty">空</span>';
+        return `
+        <div class="wb-drop-zone flex items-center gap-1.5 min-h-[34px]" data-wb-drop-zone="${rm.label}">
           <span class="wb-tag wb-tag-cream w-[46px]">${rm.label}</span>
-          ${rm.occupant ? renderMagnet(rm.occupant, rm.label) : '<span class="wb-magnet-empty">空</span>'}
-        </div>
-      `).join('');
+          <div class="flex flex-wrap items-center gap-1.5 flex-1">
+            ${occHtml}${capBadge}
+          </div>
+        </div>`;
+      }).join('');
 
       const s12Html = `
         <div class="flex flex-col items-center gap-1 mt-1.5">
@@ -14596,13 +15291,13 @@
               </div>
             </div>
 
-            <!-- FREE Row (Extra Day-8 Manpower beyond 10 rooms) -->
-            <div class="px-3 py-2 flex items-center gap-2 border-t border-slate-200/80">
+            <!-- FREE Row (Extra Day-8 Manpower beyond rooms; also drag-drop zone) -->
+            <div class="wb-drop-zone px-3 py-2 flex items-center gap-2 border-t border-slate-200/80" data-wb-drop-zone="FREE">
               <div class="w-[46px] flex items-center justify-center shrink-0">
                 <span class="wb-free-label">FREE</span>
               </div>
               <div class="flex flex-wrap items-center gap-1.5 flex-1">
-                ${data.freeList.length ? data.freeList.map(it => renderMagnet(it, 'FREE（機動）')).join('') : '<span class="wb-magnet-empty">無多餘人力</span>'}
+                ${data.freeList.length ? data.freeList.map(it => renderMagnet(it, 'FREE（機動）', { dragZone: 'FREE' })).join('') : '<span class="wb-magnet-empty">無多餘人力</span>'}
               </div>
             </div>
 
@@ -14668,7 +15363,16 @@
                 </div>
               </div>
             </div>
+
+            <!-- Requirement 5: Permanent Disclaimer Banner on Whiteboard -->
+            <div class="px-3 py-1.5 bg-amber-50/95 border-t border-amber-300 text-center font-sans text-[11.5px] font-extrabold text-amber-900 tracking-wide">
+              ⚠️ 提示：房間僅供參考，實際由控台調整
+            </div>
           </div>
+        </div>
+        <div class="wb-print-hide mt-2 px-3 py-1.5 rounded-xl bg-indigo-50/80 border border-indigo-200 text-[11px] text-indigo-900 font-semibold flex flex-wrap items-center justify-between gap-2">
+          <span>✋ <strong>拖動人名規則：</strong>可將房間或 FREE 的人名磁鐵拖曳至目標房間（支援單房 2 人，放開後自動依班表順序重排；拖回 FREE 可減少該房人數）</span>
+          ${data.hasCustomRoomCaps ? `<button type="button" id="btnWbResetRoomCaps" class="px-2.5 py-0.5 bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-300 rounded-lg font-extrabold transition shrink-0">↺ 恢復每房1人</button>` : ''}
         </div>
         ${data.tempLeaveList.length > 0 ? `
           <div class="wb-print-hide mt-2.5 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-semibold flex flex-wrap items-center gap-1.5">
@@ -14679,9 +15383,96 @@
 
       container.innerHTML = boardHtml;
 
+      // Reset custom room capacities button
+      const resetCapBtn = document.getElementById('btnWbResetRoomCaps');
+      if (resetCapBtn) {
+        resetCapBtn.onclick = () => {
+          saveWhiteboardDayRoomCaps(data.dateKey, {});
+          renderWhereAmITab();
+          showToast('↺ 已恢復每房 1 人預設排列');
+        };
+      }
+
+      // Pointer-Event Drag-and-Drop for Room / FREE magnets (supports mouse + touch; quick tap still highlights!)
+      let wbJustDraggedAt = 0;
+      container.querySelectorAll('.wb-magnet-draggable').forEach(el => {
+        el.addEventListener('pointerdown', e => {
+          if (e.button !== 0 && e.pointerType === 'mouse') return;
+          const srcZone = el.dataset.wbDragZone || '';
+          const dragName = el.dataset.wbDragName || el.textContent.trim();
+          if (!srcZone) return;
+
+          const startX = e.clientX;
+          const startY = e.clientY;
+          let dragging = false;
+          let activeDropZoneEl = null;
+          let activeDropZoneKey = '';
+          const ghost = document.getElementById('wbDragGhost');
+
+          const clearHover = () => {
+            if (activeDropZoneEl) {
+              activeDropZoneEl.classList.remove('wb-drop-zone-hover');
+              activeDropZoneEl = null;
+            }
+            activeDropZoneKey = '';
+          };
+
+          const onMove = mv => {
+            const dist = Math.hypot(mv.clientX - startX, mv.clientY - startY);
+            if (!dragging && dist >= 8) {
+              dragging = true;
+              el.classList.add('wb-magnet-dragging');
+              if (ghost) {
+                ghost.textContent = dragName;
+                ghost.classList.remove('hidden');
+              }
+            }
+            if (!dragging) return;
+            mv.preventDefault();
+            if (ghost) {
+              ghost.style.transform = `translate3d(${mv.clientX + 12}px, ${mv.clientY - 16}px, 0)`;
+            }
+            const hit = document.elementFromPoint(mv.clientX, mv.clientY);
+            const zoneEl = hit ? hit.closest('[data-wb-drop-zone]') : null;
+            const zKey = zoneEl ? zoneEl.dataset.wbDropZone : '';
+            if (zoneEl !== activeDropZoneEl) {
+              clearHover();
+              if (zoneEl && zKey && zKey !== srcZone) {
+                activeDropZoneEl = zoneEl;
+                activeDropZoneKey = zKey;
+                zoneEl.classList.add('wb-drop-zone-hover');
+              }
+            }
+          };
+
+          const onEnd = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onEnd);
+            window.removeEventListener('pointercancel', onEnd);
+            el.classList.remove('wb-magnet-dragging');
+            if (ghost) ghost.classList.add('hidden');
+            const targetKey = activeDropZoneKey;
+            clearHover();
+            if (dragging) {
+              wbJustDraggedAt = Date.now();
+              if (targetKey && targetKey !== srcZone) {
+                if (applyWhiteboardMagnetDrop(data.dateKey, srcZone, targetKey)) {
+                  renderWhereAmITab();
+                }
+              }
+            }
+          };
+
+          window.addEventListener('pointermove', onMove, { passive: false });
+          window.addEventListener('pointerup', onEnd);
+          window.addEventListener('pointercancel', onEnd);
+        });
+      });
+
       // Tap any magnet on the whiteboard to highlight/locate that nurse!
       container.querySelectorAll('[data-wb-pick-name]').forEach(el => {
         el.onclick = () => {
+          if (Date.now() - wbJustDraggedAt < 250) return;
           const nm = el.dataset.wbPickName || '';
           state.whereAmIUi.searchText = (state.whereAmIUi.searchText === nm) ? '' : nm;
           renderWhereAmITab();
@@ -14745,9 +15536,12 @@
               };
               scanList(dayData.day8Ctrl, '8控台', 'ctrl');
               (dayData.rooms || []).forEach(rm => {
-                if (rm.occupant && rm.occupant.nurse && normalizeNameForMatch(rm.occupant.nurse.name) === targetNorm) {
-                  hit(rm.label, 'room', rm.occupant.shift || '', rm.occupant.otLine || '', rm.occupant.pHrs || 0);
-                }
+                const occs = Array.isArray(rm.occupants) ? rm.occupants : (rm.occupant ? [rm.occupant] : []);
+                occs.forEach(occ => {
+                  if (occ && occ.nurse && normalizeNameForMatch(occ.nurse.name) === targetNorm) {
+                    hit(rm.label, 'room', occ.shift || '', occ.otLine || '', occ.pHrs || 0);
+                  }
+                });
               });
               scanList(dayData.freeList, 'FREE', 'free');
               scanList(dayData.j1List, 'J1', 'endo');
@@ -18297,7 +19091,7 @@
       }
 
       state.portalMode = mode;
-      document.body.classList.remove('portal-home', 'portal-swap', 'portal-scheduler', 'portal-preview', 'portal-pleave', 'portal-whereami');
+      document.body.classList.remove('portal-home', 'portal-swap', 'portal-scheduler', 'portal-preview', 'portal-pleave', 'portal-whereami', 'preview-hide-legend-notes', 'preview-hide-day8-summary', 'preview-personal-mode');
       document.body.classList.add('portal-' + mode);
 
       const titleEl = document.getElementById('headerMainTitle');
@@ -18381,12 +19175,19 @@
             renderWhereAmITab();
           }
         } else if (mode === 'preview') {
+          if (!state.previewUi) state.previewUi = {};
+          state.previewUi.showLegendAndNotes = false;
+          state.previewUi.showDay8Summary = false;
+          state.previewUi.mobileViewMode = 'traditional';
+          state.previewUi.mobileToolsOpen = false;
+          hideNurseTooltip();
           applyPreviewFontScaleUI();
           updateOfficialTabVisibility();
           renderScheduleGrid();
           renderOfficialTab();
           switchActiveTab('official');
           updateArchiveGateUI();
+          applyPreviewDisplayOptionsUI();
         } else {
           // Full original scheduler system
           renderStaffTable();
@@ -18608,6 +19409,128 @@
         const b = document.getElementById(id);
         if (b) b.onclick = () => stepPreviewFont(-1);
       });
+
+      // Preview Mode Display Toggles (Legend/Notes & Day8/Need Summary — default OFF)
+      const setPreviewShowLegendNotes = checked => {
+        if (!state.previewUi) state.previewUi = {};
+        state.previewUi.showLegendAndNotes = !!checked;
+        applyPreviewDisplayOptionsUI();
+      };
+      const setPreviewShowDay8Summary = checked => {
+        if (!state.previewUi) state.previewUi = {};
+        state.previewUi.showDay8Summary = !!checked;
+        applyPreviewDisplayOptionsUI();
+      };
+      ['chkPreviewShowLegendNotes', 'chkMobPrevShowLegendNotes'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.onchange = e => setPreviewShowLegendNotes(e.target.checked);
+      });
+      ['chkPreviewShowDay8Summary', 'chkMobPrevShowDay8Summary'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.onchange = e => setPreviewShowDay8Summary(e.target.checked);
+      });
+
+      // Mobile Preview TopBar & Tools Drawer Controls
+      const btnMobPrevHome = document.getElementById('btnMobPrevHome');
+      if (btnMobPrevHome) btnMobPrevHome.onclick = () => enterPortalMode('home');
+      const btnMobPrevPrevM = document.getElementById('btnMobPrevPrevM');
+      const btnMobPrevNextM = document.getElementById('btnMobPrevNextM');
+      if (btnMobPrevPrevM) btnMobPrevPrevM.onclick = () => shiftCurrentMonthBy(-1).then(() => applyPreviewDisplayOptionsUI());
+      if (btnMobPrevNextM) btnMobPrevNextM.onclick = () => shiftCurrentMonthBy(1).then(() => applyPreviewDisplayOptionsUI());
+
+      const btnMobPrevPick = document.getElementById('btnMobPrevPickStaff');
+      if (btnMobPrevPick) {
+        btnMobPrevPick.onclick = () => {
+          if (state.previewUi && state.previewUi.mobileViewMode === 'personal') {
+            const inp = document.getElementById('mobPersonalSearchInput');
+            if (inp) { inp.focus(); inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+            return;
+          }
+          openMobileStaffPickerModal('preview');
+        };
+      }
+      const btnMobPrevPrint = document.getElementById('btnMobPrevPrint');
+      if (btnMobPrevPrint) {
+        btnMobPrevPrint.onclick = () => {
+          const curSheet = getPreviewActiveSheetKey();
+          if (curSheet === 'whereami') printWhereAmIBoard();
+          else openPrintScheduleModal(curSheet === 'schedule' ? 'original' : 'official');
+        };
+      }
+      const btnMobPrevTools = document.getElementById('btnMobPrevToolsToggle');
+      if (btnMobPrevTools) {
+        btnMobPrevTools.onclick = () => {
+          if (!state.previewUi) state.previewUi = {};
+          state.previewUi.mobileToolsOpen = !state.previewUi.mobileToolsOpen;
+          renderMobilePreviewChrome();
+        };
+      }
+      const btnMobPrevFontDec = document.getElementById('btnMobPrevFontDec');
+      const btnMobPrevFontInc = document.getElementById('btnMobPrevFontInc');
+      if (btnMobPrevFontDec) btnMobPrevFontDec.onclick = () => stepPreviewFont(-1);
+      if (btnMobPrevFontInc) btnMobPrevFontInc.onclick = () => stepPreviewFont(1);
+
+      const chkMobPrevOnlyP = document.getElementById('chkMobPrevOnlyPLeave');
+      if (chkMobPrevOnlyP) {
+        chkMobPrevOnlyP.onchange = e => {
+          const mainChk = document.getElementById('chkPreviewOnlyPLeave');
+          if (mainChk) {
+            mainChk.checked = e.target.checked;
+            mainChk.dispatchEvent(new Event('change'));
+          } else {
+            state.officialUi.onlyPLeaveHours = e.target.checked;
+            renderOfficialTab();
+          }
+          applyPreviewDisplayOptionsUI();
+        };
+      }
+      const btnMobPrevDesk = document.getElementById('btnMobPrevSwitchDesktop');
+      if (btnMobPrevDesk) {
+        btnMobPrevDesk.onclick = () => {
+          if (state.previewUi) state.previewUi.mobileToolsOpen = false;
+          setUiLayoutPref('desktop');
+        };
+      }
+
+      document.querySelectorAll('.mob-prev-view-btn').forEach(btn => {
+        btn.onclick = () => {
+          if (!state.previewUi) state.previewUi = {};
+          const v = btn.dataset.mobPrevView || 'traditional';
+          state.previewUi.mobileViewMode = v;
+          if (getPreviewActiveSheetKey() === 'whereami') {
+            switchActiveTab('official');
+          }
+          applyPreviewDisplayOptionsUI();
+        };
+      });
+      document.querySelectorAll('.mob-prev-sheet-btn').forEach(btn => {
+        btn.onclick = () => {
+          const sh = btn.dataset.mobPrevSheet;
+          if (!sh) return;
+          if (sh === 'whereami') {
+            switchActiveTab('whereami');
+          } else {
+            switchActiveTab(sh);
+          }
+          applyPreviewDisplayOptionsUI();
+        };
+      });
+
+      const mobPersSearch = document.getElementById('mobPersonalSearchInput');
+      const mobPersClr = document.getElementById('btnMobPersonalClearSearch');
+      if (mobPersSearch) {
+        mobPersSearch.oninput = e => {
+          if (!state.previewUi) state.previewUi = {};
+          state.previewUi.personalSearch = e.target.value || '';
+          renderMobilePersonalScheduleView();
+        };
+      }
+      if (mobPersClr) {
+        mobPersClr.onclick = () => {
+          if (state.previewUi) state.previewUi.personalSearch = '';
+          renderMobilePersonalScheduleView();
+        };
+      }
       ['btnPreviewFontInc', 'btnFloatPreviewFontInc'].forEach(id => {
         const b = document.getElementById(id);
         if (b) b.onclick = () => stepPreviewFont(1);
