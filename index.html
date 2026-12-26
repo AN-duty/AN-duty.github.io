@@ -2177,6 +2177,10 @@
     <button type="button" data-other-tab="settings" class="other-settings-item w-full px-3.5 py-2 text-left hover:bg-slate-100 text-slate-800 font-semibold flex items-center gap-2 transition">
       <span>⚙️ 人力需求與假日設定</span>
     </button>
+    <button type="button" data-other-tab="rules" class="other-settings-item w-full px-3.5 py-2 text-left hover:bg-violet-50 text-violet-800 font-semibold flex items-center justify-between gap-2 transition">
+      <span>📏 排班規則設定</span>
+      <span id="rulesAutoBadgeDot" class="hidden px-1.5 py-0.2 rounded-full bg-violet-100 text-violet-800 text-[10px] font-bold">自動ON</span>
+    </button>
     <button type="button" data-other-tab="colors" class="other-settings-item w-full px-3.5 py-2 text-left hover:bg-slate-100 text-slate-800 font-semibold flex items-center gap-2 transition">
       <span>🎨 配色排版設定</span>
     </button>
@@ -2228,6 +2232,9 @@
               <button type="button" id="modeEraseBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-rose-700 transition" title="按住左鍵拖曳快速清除儲存格">🧽 批次清除</button>
             </div>
             <button type="button" id="btnCustomizeBrush" class="px-2.5 py-1 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl text-xs font-semibold transition">⚙️ 自訂刷班</button>
+            <button type="button" id="btnOpenAutoScheduleModal" class="hidden px-2.5 py-1 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white rounded-xl text-xs font-extrabold shadow-xs transition inline-flex items-center gap-1" title="開啟自動化排班工具（隨機安排加班線／隨機安排控台）">
+              <span>🤖</span><span>自動化</span>
+            </button>
           </div>
           <div id="scheduleToolbarHint" class="text-[11px] text-slate-500">
             💡 <strong>長按班別鈕</strong>可拖曳排序 ｜ <strong>格子右鍵</strong> 清除/批次清除/控台/改色 ｜ <strong>日期右鍵</strong> 自訂人力配置
@@ -3071,6 +3078,124 @@
       </div>
     </section>
 
+    <!-- TAB 5.5: SCHEDULE RULES & AUTOMATION SETTINGS (排班規則設定) -->
+    <section id="tab-rules" class="tab-panel hidden flex-col gap-3">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <!-- Card 1: Core Rule Thresholds & Red-Box Alerts -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-800">📏 排班規則與紅框警示設定</h2>
+              <p class="text-xs text-slate-500">班表若超出以下任一規則上限，對應儲存格將自動顯示<strong>紅框警示</strong>（含跨月延續檢核）。</p>
+            </div>
+            <button type="button" id="btnResetScheduleRules" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl text-xs font-semibold transition">↺ 恢復預設</button>
+          </div>
+
+          <div class="space-y-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-amber-950">⚡ 每人一週加班線最多天數</div>
+                <div class="text-[11px] text-amber-800">單一週（週日～週六）內 8a/8b/8c/Ea/Eb 合計超出此數即紅框警示</div>
+              </div>
+              <div class="flex items-center gap-1.5 font-extrabold text-amber-950">
+                <span>最多</span>
+                <input id="ruleMaxOtPerWeek" type="number" min="1" max="7" value="2" class="w-16 text-center px-2 py-1 border-2 border-amber-300 rounded-xl bg-white text-sm font-black" />
+                <span>天</span>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-orange-50/70 border border-orange-200 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-orange-950">🔗 加班線最多可以連上天數</div>
+                <div class="text-[11px] text-orange-800">例：設 <strong>1</strong> 代表不可連續兩天排加班線；設 <strong>2</strong> 代表最多連兩天（填 0 為不限制）</div>
+              </div>
+              <div class="flex items-center gap-1.5 font-extrabold text-orange-950">
+                <span>最多連上</span>
+                <input id="ruleMaxConsecOtDays" type="number" min="0" max="7" value="1" class="w-16 text-center px-2 py-1 border-2 border-orange-300 rounded-xl bg-white text-sm font-black" />
+                <span>天</span>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-rose-950">📅 一般上班可以連上最多天數</div>
+                <div class="text-[11px] text-rose-800">連續上班（含上月底跨月連上）超出此天數即紅框警示</div>
+              </div>
+              <div class="flex items-center gap-1.5 font-extrabold text-rose-950">
+                <span>最多連上</span>
+                <input id="ruleMaxConsecWorkDays" type="number" min="1" max="14" value="6" class="w-16 text-center px-2 py-1 border-2 border-rose-300 rounded-xl bg-white text-sm font-black" />
+                <span>天</span>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-yellow-50/80 border border-yellow-300 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-slate-900">🏷️ 連續控台天數上限（8 / E / N）</div>
+                <div class="text-[11px] text-slate-600">同一同仁連續擔任控台超過此天數即紅框警示，隨機控台亦自動遵守（填 0 為不限制）</div>
+              </div>
+              <div class="flex items-center gap-1.5 font-extrabold text-slate-900">
+                <span>不超過</span>
+                <input id="ruleMaxConsecCtrlDays" type="number" min="0" max="10" value="2" class="w-16 text-center px-2 py-1 border-2 border-yellow-400 rounded-xl bg-white text-sm font-black" />
+                <span>天</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Automation Switch & Default Constraints -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">🤖 自動化排班選項設定</h2>
+            <p class="text-xs text-slate-500">啟用後將於「📋 原始班表」工具列顯示「🤖 自動化」按鈕，支援一鍵平均分配加班線與分班別隨機安排控台。</p>
+          </div>
+
+          <label class="flex items-start gap-3 p-3.5 rounded-2xl border-2 border-violet-300 bg-violet-50/70 cursor-pointer select-none hover:bg-violet-50 transition">
+            <input id="ruleEnableAutomation" type="checkbox" class="mt-0.5 w-4 h-4 accent-violet-600 rounded shrink-0" />
+            <div class="space-y-0.5 text-xs">
+              <div class="font-extrabold text-violet-950 text-sm">✨ 啟用排班頁面「🤖 自動化」功能選項</div>
+              <div class="text-[11px] text-violet-800">打勾後，在「📋 原始班表」上方操作列會出現「🤖 自動化」按鈕，點入即可使用隨機加班線與隨機控台。</div>
+            </div>
+          </label>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+            <div class="font-bold text-slate-800">🌙 特殊班隔日是否安排加班線（未勾選＝隔日不排加班線）：</div>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex items-center gap-2 p-2 rounded-xl bg-white border border-slate-200 cursor-pointer hover:border-teal-400 transition">
+                <input id="ruleAllowOtAfter9R" type="checkbox" class="accent-teal-600 rounded" />
+                <span class="font-bold text-slate-700">9R 隔日可排加班線</span>
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded-xl bg-white border border-slate-200 cursor-pointer hover:border-teal-400 transition">
+                <input id="ruleAllowOtAfter10R" type="checkbox" class="accent-teal-600 rounded" />
+                <span class="font-bold text-slate-700">10R 隔日可排加班線</span>
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded-xl bg-white border border-slate-200 cursor-pointer hover:border-teal-400 transition">
+                <input id="ruleAllowOtAfter10" type="checkbox" class="accent-teal-600 rounded" />
+                <span class="font-bold text-slate-700">10 班隔日可排加班線</span>
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded-xl bg-white border border-slate-200 cursor-pointer hover:border-teal-400 transition">
+                <input id="ruleAllowOtAfter12" type="checkbox" class="accent-teal-600 rounded" />
+                <span class="font-bold text-slate-700">12 班隔日可排加班線</span>
+              </label>
+            </div>
+          </div>
+
+          <label class="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 cursor-pointer select-none text-xs">
+            <input id="ruleSkipHolidaysInAuto" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-emerald-600 rounded shrink-0" />
+            <div>
+              <div class="font-bold text-emerald-950">🗓️ 若有放假（六日／國定假日）則當日不自動排班</div>
+              <div class="text-[11px] text-emerald-800">勾選時，自動化隨機加班線與隨機控台皆自動略過週六、週日與國定假日；個人休假格（OFF / V / 事 / 病等）一律不排班。</div>
+            </div>
+          </label>
+
+          <div id="rulesGotoAutoWrap" class="hidden pt-1 flex justify-end">
+            <button type="button" id="btnRulesOpenAutoNow" class="px-4 py-2 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white rounded-xl text-xs font-extrabold shadow-sm transition">
+              🤖 立即前往原始班表開啟自動化工具 →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- TAB 6: WHERE AM I — VIRTUAL ROOM ASSIGNMENT WHITEBOARD (我在哪裡) -->
     <section id="tab-whereami" class="tab-panel hidden flex-col gap-3 items-center w-full">
       <!-- Top Control Toolbar -->
@@ -3473,6 +3598,44 @@
       '12':  [1, 0, 0, 0, 0, 1, 1, 1]
     };
 
+    const DEFAULT_SCHEDULE_RULES = {
+      maxOtPerWeek: 2,          // 每人一週加班線最多 ___ 天
+      maxConsecOtDays: 1,       // 加班線最多可以連上 ___ 天（1=不可連上兩天, 0=不限）
+      maxConsecWorkDays: 6,     // 一般上班可以連上最多 ___ 天
+      maxConsecCtrlDays: 2,     // 連續控台不超過 ___ 天（0=不限）
+      enableAutomation: false,  // 啟用排班頁面「🤖 自動化」選項
+      allowOtAfter9R: false,    // 9R 隔日是否可安排加班線
+      allowOtAfter10R: false,   // 10R 隔日是否可安排加班線
+      allowOtAfter10: false,    // 10 班隔日是否可安排加班線
+      allowOtAfter12: false,    // 12 班隔日是否可安排加班線
+      skipHolidaysInAuto: true  // 若有放假（六日／國定假日）則當日不排班
+    };
+
+    function normalizeScheduleRules(r) {
+      const src = (r && typeof r === 'object') ? r : {};
+      const clampInt = (val, def, min, max) => {
+        const n = parseInt(val, 10);
+        return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : def;
+      };
+      return {
+        maxOtPerWeek: clampInt(src.maxOtPerWeek, DEFAULT_SCHEDULE_RULES.maxOtPerWeek, 1, 7),
+        maxConsecOtDays: clampInt(src.maxConsecOtDays, DEFAULT_SCHEDULE_RULES.maxConsecOtDays, 0, 7),
+        maxConsecWorkDays: clampInt(src.maxConsecWorkDays, DEFAULT_SCHEDULE_RULES.maxConsecWorkDays, 1, 14),
+        maxConsecCtrlDays: clampInt(src.maxConsecCtrlDays, DEFAULT_SCHEDULE_RULES.maxConsecCtrlDays, 0, 10),
+        enableAutomation: !!src.enableAutomation,
+        allowOtAfter9R: !!src.allowOtAfter9R,
+        allowOtAfter10R: !!src.allowOtAfter10R,
+        allowOtAfter10: !!src.allowOtAfter10,
+        allowOtAfter12: !!src.allowOtAfter12,
+        skipHolidaysInAuto: src.skipHolidaysInAuto !== false
+      };
+    }
+
+    function getScheduleRules() {
+      state.scheduleRules = normalizeScheduleRules(state.scheduleRules);
+      return state.scheduleRules;
+    }
+
     const DEFAULT_WHITEBOARD_CONFIG = {
       excludedNames: ['吳郁祺', '陳崴', '石琬勤'], // 預設打勾不列入房間人力（班表順序直接 PASS 向下替補）
       hnName: '吳郁祺',
@@ -3721,6 +3884,7 @@
         focusCheckedStaff: false,
         fontScale: 100
       },
+      scheduleRules: JSON.parse(JSON.stringify(DEFAULT_SCHEDULE_RULES)),
       whiteboardConfig: JSON.parse(JSON.stringify(DEFAULT_WHITEBOARD_CONFIG)),
       whereAmIUi: {
         day: new Date().getDate(),
@@ -3843,6 +4007,7 @@
             if (dbStore.settings.demand) state.demand = normalizeDemandMatrix(dbStore.settings.demand);
             if (Array.isArray(dbStore.settings.customDemandPresets)) state.customDemandPresets = normalizeCustomDemandPresets(dbStore.settings.customDemandPresets);
             if (dbStore.settings.whiteboardConfig) state.whiteboardConfig = normalizeWhiteboardConfig(dbStore.settings.whiteboardConfig);
+            if (dbStore.settings.scheduleRules) state.scheduleRules = normalizeScheduleRules(dbStore.settings.scheduleRules);
             if (typeof dbStore.settings.enableExtra10 === 'boolean') state.enableExtra10 = dbStore.settings.enableExtra10;
             if (typeof dbStore.settings.showHolidayWorkStat === 'boolean') {
               state.showHolidayWorkStat = dbStore.settings.showHolidayWorkStat;
@@ -4007,6 +4172,7 @@
           staff: state.staff,
           demand: state.demand,
           customDemandPresets: state.customDemandPresets,
+          scheduleRules: normalizeScheduleRules(state.scheduleRules),
           whiteboardConfig: normalizeWhiteboardConfig(state.whiteboardConfig),
           enableExtra10: state.enableExtra10,
           showHolidayWorkStat: state.showHolidayWorkStat,
@@ -5555,12 +5721,16 @@
       if (!prevDoc) return null;
 
       let schedule = prevDoc.schedule || {};
+      let cellTags = prevDoc.cellTags || {};
       let sourceLabel = '原始班表';
       if (prevDoc.officialSchedule && Object.keys(prevDoc.officialSchedule).length > 0) {
         schedule = prevDoc.officialSchedule;
+        cellTags = prevDoc.officialCellTags || prevDoc.cellTags || {};
         sourceLabel = '正式班表';
       } else if (prevDoc.swapBaseline && Array.isArray(prevDoc.swapRecords) && prevDoc.swapRecords.length > 0) {
-        schedule = computeEffectiveSwapData(prevDoc.swapBaseline, prevDoc.swapRecords).schedule;
+        const effPrev = computeEffectiveSwapData(prevDoc.swapBaseline, prevDoc.swapRecords);
+        schedule = effPrev.schedule;
+        cellTags = effPrev.cellTags || {};
         sourceLabel = '換班後班表';
       }
       return {
@@ -5568,6 +5738,7 @@
         month: prevM,
         days: getDaysInMonth(prevY, prevM),
         schedule,
+        cellTags,
         preLeaveMarks: prevDoc.preLeaveMarks || {},
         sourceLabel
       };
@@ -5587,6 +5758,8 @@
       const map = {};
       if (!prev) return map;
 
+      const rules = getScheduleRules();
+      const ctrlId = getCtrlTagObj().id;
       state.staff.forEach(nurse => {
         let consecWork = 0;
         for (let d = prev.days; d >= 1; d--) {
@@ -5596,14 +5769,29 @@
           if (isWorkShiftForRules(s, preRed)) consecWork++;
           else break;
         }
+        let consecOt = 0;
+        for (let d = prev.days; d >= 1; d--) {
+          const s = prev.schedule[cellKey(nurse.id, d)] || '';
+          const parsed = parseOvertimeShift(s);
+          if (OVERTIME_SUB_LINES.includes(s) || !!parsed.line) consecOt++;
+          else break;
+        }
+        let consecCtrl = 0;
+        for (let d = prev.days; d >= 1; d--) {
+          const k = cellKey(nurse.id, d);
+          if ((prev.cellTags && prev.cellTags[k]) === ctrlId) consecCtrl++;
+          else break;
+        }
         const lastShift = prev.schedule[cellKey(nurse.id, prev.days)] || '';
         const lastPeriod = classifyShiftPeriod(lastShift);
         const isEndN = lastPeriod === 'N';
         const isEndE = lastPeriod === 'E';
-        const isStreak6 = consecWork >= 6;
+        const isStreak6 = consecWork >= rules.maxConsecWorkDays;
         const hasStreakHint = consecWork >= 2;
         map[nurse.id] = {
           consecWork,
+          consecOt,
+          consecCtrl,
           lastShift,
           isEndN,
           isEndE,
@@ -5649,15 +5837,16 @@
         }
       }
       if (carry.hasStreakHint && (!allowDismiss || !isCrossHintDismissed(nurseId, 'streak'))) {
+        const maxConsec = getScheduleRules().maxConsecWorkDays;
         const streakLabel = `月底連${carry.consecWork}`;
-        const remainDays = Math.max(0, 6 - carry.consecWork);
+        const remainDays = Math.max(0, maxConsec - carry.consecWork);
         const remainNote = remainDays === 0
-          ? '已達上限 6 天，月初須休假'
-          : `本月 1 日起最多再連上 ${remainDays} 天即達上限 6 天`;
+          ? `已達上限 ${maxConsec} 天，月初須休假`
+          : `本月 1 日起最多再連上 ${remainDays} 天即達上限 ${maxConsec} 天`;
         const title = `跨月連續上班提醒：上月底 (${srcInfo}) 已連續上班 ${carry.consecWork} 天（${remainNote}）${clickHint}`;
-        const colorCls = carry.consecWork >= 6
+        const colorCls = carry.consecWork >= maxConsec
           ? 'bg-rose-600 hover:bg-rose-700'
-          : (carry.consecWork >= 4 ? 'bg-orange-500 hover:bg-orange-600' : 'bg-sky-600 hover:bg-sky-700');
+          : (carry.consecWork >= Math.max(2, maxConsec - 2) ? 'bg-orange-500 hover:bg-orange-600' : 'bg-sky-600 hover:bg-sky-700');
         if (allowDismiss) {
           badges.push(`<button type="button" data-dismiss-cross-warn="${nurseId}:streak" data-dismiss-label="${streakLabel}" title="${title}" class="cross-warn-badge no-print px-1 py-0.2 rounded ${colorCls} text-white text-[9px] font-extrabold cursor-pointer transition whitespace-nowrap">${streakLabel} ×</button>`);
         } else {
@@ -5719,9 +5908,10 @@
       const carryover = analyzePrevMonthCarryover();
       const autoAppliedNames = [];
 
+      const maxConsec = getScheduleRules().maxConsecWorkDays;
       state.staff.forEach(nurse => {
         const info = carryover[nurse.id];
-        if (!info || info.consecWork < 6) return;
+        if (!info || info.consecWork < maxConsec) return;
         if (state.crossMonthAutoOffStaffIds.includes(nurse.id)) return;
 
         state.crossMonthAutoOffStaffIds.push(nurse.id);
@@ -5734,7 +5924,7 @@
       if (autoAppliedNames.length > 0) {
         saveStateToStorage();
         if (showFeedback) {
-          showToast(`📅 跨月檢核：上月底連上 6 天，已自動於 ${state.month}/1 給予黑字 OFF（${autoAppliedNames.join('、')}）`);
+          showToast(`📅 跨月檢核：上月底連上 ${maxConsec} 天，已自動於 ${state.month}/1 給予黑字 OFF（${autoAppliedNames.join('、')}）`);
         }
       }
     }
@@ -5887,10 +6077,14 @@
         if (!violations[k].includes(msg)) violations[k].push(msg);
       };
 
+      const rules = getScheduleRules();
+
       // 1. Per-staff rules (including cross-month streak & transition carryover)
       visibleStaff.forEach(nurse => {
         const carry = prevCarryover[nurse.id];
         let consecWork = carry ? carry.consecWork : 0;
+        let consecOt = carry ? (carry.consecOt || 0) : 0;
+        let consecCtrl = carry ? (carry.consecCtrl || 0) : 0;
         const weekOtDays = {}; // weekIndex -> [days]
 
         for (let d = 1; d <= days; d++) {
@@ -5899,20 +6093,20 @@
           const preRed = !schedOverride && isPreLeaveMarked(nurse.id, d);
           const isWork = isWorkShiftForRules(s, preRed);
 
-          // Rule 1: Consecutive work days > 6 (including cross-month carryover)
+          // Rule 1: Consecutive work days > rules.maxConsecWorkDays (including cross-month carryover)
           if (isWork) {
             consecWork++;
-            if (consecWork > 6) {
+            if (consecWork > rules.maxConsecWorkDays) {
               const crossNote = (carry && carry.consecWork > 0 && d < consecWork)
-                ? `跨月連續上班達 ${consecWork} 日（上月底連上 ${carry.consecWork} 日，超過上限 6 日）`
-                : `連續上班達 ${consecWork} 日（超過上限 6 日）`;
+                ? `跨月連續上班達 ${consecWork} 日（上月底連上 ${carry.consecWork} 日，超過上限 ${rules.maxConsecWorkDays} 日）`
+                : `連續上班達 ${consecWork} 日（超過上限 ${rules.maxConsecWorkDays} 日）`;
               addV(nurse.id, d, crossNote);
             }
           } else {
             consecWork = 0;
           }
 
-          // Rule 2 & 3: Shift transition & Recovery room non-consecutive (day 1 checks previous month last day)
+          // Rule 2 & 3: Shift transition (day 1 checks previous month last day)
           const prevS = d === 1
             ? (carry ? carry.lastShift : '')
             : (sched[cellKey(nurse.id, d - 1)] || '');
@@ -5925,10 +6119,9 @@
             } else if (prevP === 'N' && (curP === 'D' || curP === 'E')) {
               addV(nurse.id, d, `${prefix}花花班違規：前日大夜 (${prevS}) 不可接白班或小夜 (${s})`);
             }
-            // Recovery room consecutive rule removed per user request
           }
 
-          // Rule 4: Overtime line max 2 days per calendar week (consecutive overtime red box removed per user request)
+          // Rule 4: Overtime line weekly cap & consecutive cap (red box alert when exceeded)
           const parsed = parseOvertimeShift(s);
           const isOtLine = OVERTIME_SUB_LINES.includes(s) || !!parsed.line;
           if (isOtLine) {
@@ -5936,12 +6129,29 @@
             const weekIdx = Math.floor((d - 1 + firstDow) / 7);
             if (!weekOtDays[weekIdx]) weekOtDays[weekIdx] = [];
             weekOtDays[weekIdx].push(d);
+
+            consecOt++;
+            if (rules.maxConsecOtDays > 0 && consecOt > rules.maxConsecOtDays) {
+              addV(nurse.id, d, `連續加班線達 ${consecOt} 日（上限 ${rules.maxConsecOtDays} 日）`);
+            }
+          } else {
+            consecOt = 0;
+          }
+
+          // Rule 5: Consecutive control desk days cap (red box alert when exceeded)
+          if (tags[k] === ctrlId && isWork) {
+            consecCtrl++;
+            if (rules.maxConsecCtrlDays > 0 && consecCtrl > rules.maxConsecCtrlDays) {
+              addV(nurse.id, d, `連續控台達 ${consecCtrl} 日（上限 ${rules.maxConsecCtrlDays} 日）`);
+            }
+          } else {
+            consecCtrl = 0;
           }
         }
 
         Object.values(weekOtDays).forEach(dList => {
-          if (dList.length > 2) {
-            dList.forEach(d => addV(nurse.id, d, `單週加班線達 ${dList.length} 日（上限 2 日）`));
+          if (dList.length > rules.maxOtPerWeek) {
+            dList.forEach(d => addV(nurse.id, d, `單週加班線達 ${dList.length} 日（上限 ${rules.maxOtPerWeek} 日）`));
           }
         });
       });
@@ -6703,6 +6913,7 @@
 
       attachGridEvents();
       renderCodeLegendTable();
+      syncAutomationButtonUI();
       updateBoxSelectionVisuals();
       updateTypeEditBar();
       updateSwapTabBadge();
@@ -7376,14 +7587,15 @@
       const vList = vMap[cellKey(staffId, day)] || [];
       const streakInfo = computeLiveConsecutiveInfo(staffId, day);
       const streakHints = [];
-      if (streakInfo.totalIfWork > 6) {
+      const maxConsecW = getScheduleRules().maxConsecWorkDays;
+      if (streakInfo.totalIfWork > maxConsecW) {
         const crossTxt = streakInfo.isCrossMonth ? `（含上月底連上 ${streakInfo.prevStreak} 天）` : '';
-        streakHints.push(`<div class="font-bold text-rose-700">🚨 連上提醒：若本日排上班，將累計連上 <strong>${streakInfo.totalIfWork} 天</strong>${crossTxt}，將超過上限 6 天！</div>`);
-      } else if (streakInfo.totalIfWork === 6) {
+        streakHints.push(`<div class="font-bold text-rose-700">🚨 連上提醒：若本日排上班，將累計連上 <strong>${streakInfo.totalIfWork} 天</strong>${crossTxt}，將超過上限 ${maxConsecW} 天！</div>`);
+      } else if (streakInfo.totalIfWork === maxConsecW) {
         const crossTxt = streakInfo.isCrossMonth ? `（含上月底連上 ${streakInfo.prevStreak} 天）` : '';
-        streakHints.push(`<div class="font-semibold text-amber-800">⚡ 連上提醒：若本日排上班，將累計連上 <strong>6 天</strong>${crossTxt}（達上限）。</div>`);
+        streakHints.push(`<div class="font-semibold text-amber-800">⚡ 連上提醒：若本日排上班，將累計連上 <strong>${maxConsecW} 天</strong>${crossTxt}（達上限）。</div>`);
       } else if (streakInfo.isCrossMonth && streakInfo.beforeTotal >= 2) {
-        streakHints.push(`<div class="font-semibold text-sky-800">📅 跨月連上提醒：上月底已連上 ${streakInfo.prevStreak} 天，若本日排上班將累計連上 <strong>${streakInfo.totalIfWork} 天</strong>（上限 6 天）。</div>`);
+        streakHints.push(`<div class="font-semibold text-sky-800">📅 跨月連上提醒：上月底已連上 ${streakInfo.prevStreak} 天，若本日排上班將累計連上 <strong>${streakInfo.totalIfWork} 天</strong>（上限 ${maxConsecW} 天）。</div>`);
       }
 
       const vBox = document.getElementById('popoverViolations');
@@ -8642,7 +8854,7 @@
       // Highlight「⚙️ 其他設定 ▾」when one of its sub-tabs (pleave / settings / colors) is active
       const otherBtn = document.getElementById('btnOtherSettingsNav');
       const otherLbl = document.getElementById('otherSettingsNavLabel');
-      const otherLabels = { pleave: '⚙️ 其他設定：P休登入', settings: '⚙️ 其他設定：人力與假日', colors: '⚙️ 其他設定：配色排版' };
+      const otherLabels = { pleave: '⚙️ 其他設定：P休登入', settings: '⚙️ 其他設定：人力與假日', rules: '⚙️ 其他設定：排班規則', colors: '⚙️ 其他設定：配色排版' };
       const isOtherActive = !!otherLabels[tab];
       if (otherBtn && otherLbl) {
         otherLbl.textContent = isOtherActive ? otherLabels[tab] : '⚙️ 其他設定';
@@ -8685,6 +8897,7 @@
       if (tab === 'stats') renderStatsTab();
       if (tab === 'staff') renderStaffTable();
       if (tab === 'settings') renderSettingsTab();
+      if (tab === 'rules') renderRulesTab();
       if (tab === 'colors') renderColorsTab();
     }
 
@@ -14656,6 +14869,851 @@
       }, 80);
     }
 
+    // =========================================================================
+    // SECTION 8.9: SCHEDULE RULES SETTINGS & AUTOMATION ENGINE (加班線／控台隨機排班)
+    // =========================================================================
+    function syncAutomationButtonUI() {
+      const rules = getScheduleRules();
+      const autoBtn = document.getElementById('btnOpenAutoScheduleModal');
+      if (autoBtn) {
+        const show = !!rules.enableAutomation && !isPreviewMode();
+        autoBtn.classList.toggle('hidden', !show);
+      }
+      const badgeDot = document.getElementById('rulesAutoBadgeDot');
+      if (badgeDot) {
+        badgeDot.classList.toggle('hidden', !rules.enableAutomation);
+      }
+      const gotoWrap = document.getElementById('rulesGotoAutoWrap');
+      if (gotoWrap) {
+        gotoWrap.classList.toggle('hidden', !rules.enableAutomation);
+      }
+    }
+
+    function renderRulesTab() {
+      const rules = getScheduleRules();
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = String(v); };
+      const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
+
+      setVal('ruleMaxOtPerWeek', rules.maxOtPerWeek);
+      setVal('ruleMaxConsecOtDays', rules.maxConsecOtDays);
+      setVal('ruleMaxConsecWorkDays', rules.maxConsecWorkDays);
+      setVal('ruleMaxConsecCtrlDays', rules.maxConsecCtrlDays);
+      setChk('ruleEnableAutomation', rules.enableAutomation);
+      setChk('ruleAllowOtAfter9R', rules.allowOtAfter9R);
+      setChk('ruleAllowOtAfter10R', rules.allowOtAfter10R);
+      setChk('ruleAllowOtAfter10', rules.allowOtAfter10);
+      setChk('ruleAllowOtAfter12', rules.allowOtAfter12);
+      setChk('ruleSkipHolidaysInAuto', rules.skipHolidaysInAuto);
+      syncAutomationButtonUI();
+    }
+
+    function bindRulesTabEvents() {
+      const updateRule = (patch, toastMsg = '') => {
+        state.scheduleRules = normalizeScheduleRules({ ...getScheduleRules(), ...patch });
+        renderRulesTab();
+        renderScheduleGrid();
+        saveStateToStorage();
+        if (toastMsg) showToast(toastMsg);
+      };
+
+      const bindNum = (id, key, label) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.onchange = () => {
+          const val = parseInt(el.value, 10);
+          updateRule({ [key]: val }, `✅ 已更新「${label}」規則`);
+        };
+      };
+      const bindChk = (id, key, onMsg, offMsg) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.onchange = () => {
+          updateRule({ [key]: el.checked }, el.checked ? onMsg : offMsg);
+        };
+      };
+
+      bindNum('ruleMaxOtPerWeek', 'maxOtPerWeek', '每人一週加班線上限');
+      bindNum('ruleMaxConsecOtDays', 'maxConsecOtDays', '加班線連上上限');
+      bindNum('ruleMaxConsecWorkDays', 'maxConsecWorkDays', '一般上班連上上限');
+      bindNum('ruleMaxConsecCtrlDays', 'maxConsecCtrlDays', '連續控台上限');
+
+      bindChk('ruleEnableAutomation', 'enableAutomation', '🤖 已啟用自動化排班（原始班表工具列已顯示「🤖 自動化」按鈕）', '已關閉自動化排班按鈕');
+      bindChk('ruleAllowOtAfter9R', 'allowOtAfter9R', '已允許 9R 隔日安排加班線', '已設定 9R 隔日不安排加班線');
+      bindChk('ruleAllowOtAfter10R', 'allowOtAfter10R', '已允許 10R 隔日安排加班線', '已設定 10R 隔日不安排加班線');
+      bindChk('ruleAllowOtAfter10', 'allowOtAfter10', '已允許 10 班隔日安排加班線', '已設定 10 班隔日不安排加班線');
+      bindChk('ruleAllowOtAfter12', 'allowOtAfter12', '已允許 12 班隔日安排加班線', '已設定 12 班隔日不安排加班線');
+      bindChk('ruleSkipHolidaysInAuto', 'skipHolidaysInAuto', '已設定放假日當日不自動排班', '已取消略過放假日限制');
+
+      const btnReset = document.getElementById('btnResetScheduleRules');
+      if (btnReset) {
+        btnReset.onclick = () => {
+          state.scheduleRules = JSON.parse(JSON.stringify(DEFAULT_SCHEDULE_RULES));
+          renderRulesTab();
+          renderScheduleGrid();
+          saveStateToStorage();
+          showToast('↺ 已恢復預設排班規則');
+        };
+      }
+      const btnGotoAuto = document.getElementById('btnRulesOpenAutoNow');
+      if (btnGotoAuto) {
+        btnGotoAuto.onclick = () => {
+          switchActiveTab('schedule');
+          openAutoScheduleModal();
+        };
+      }
+      const btnOpenAuto = document.getElementById('btnOpenAutoScheduleModal');
+      if (btnOpenAuto) {
+        btnOpenAuto.onclick = openAutoScheduleModal;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // RANDOM FAIR OVERTIME LINE SOLVER (8a/8b/8c & Ea/Eb)
+    // -------------------------------------------------------------------------
+    function runAutoOvertimeAssignment({ scope = '8', mode = 'overwrite', avoidCtrl = true } = {}) {
+      if (!ensureNotArchived()) return null;
+      const rules = getScheduleRules();
+      const visibleStaff = getVisibleStaff();
+      if (visibleStaff.length === 0) {
+        showToast('⚠️ 尚未載入人員名單');
+        return null;
+      }
+
+      const days = getDaysInMonth(state.year, state.month);
+      const firstDow = getDayOfWeek(state.year, state.month, 1);
+      const weekOf = d => Math.floor((d - 1 + firstDow) / 7);
+      const ctrlId = getCtrlTagObj().id;
+      const prevCarryover = analyzePrevMonthCarryover();
+
+      const scopes = scope === 'both' ? ['8', 'E'] : [scope];
+      const baseSched = JSON.parse(JSON.stringify(state.schedule || {}));
+      const tags = state.cellTags || {};
+
+      // Clear existing OT lines for selected scope(s) if overwrite mode
+      if (mode === 'overwrite') {
+        visibleStaff.forEach(n => {
+          for (let d = 1; d <= days; d++) {
+            const k = cellKey(n.id, d);
+            const s = baseSched[k] || '';
+            if (scopes.includes('8') && ['8a', '8b', '8c'].includes(s)) baseSched[k] = '8';
+            if (scopes.includes('E') && ['Ea', 'Eb'].includes(s)) baseSched[k] = 'E';
+          }
+        });
+      }
+
+      const isAnyOtShift = s => {
+        if (!s) return false;
+        const p = parseOvertimeShift(s);
+        return OVERTIME_SUB_LINES.includes(s) || !!p.line;
+      };
+
+      const isBlockedByPrevDay = (schedMap, sid, d) => {
+        let prevS = '';
+        if (d === 1) {
+          const c = prevCarryover[sid];
+          prevS = c ? (c.lastShift || '') : '';
+        } else {
+          prevS = schedMap[cellKey(sid, d - 1)] || '';
+        }
+        if (!prevS) return false;
+        const prevBase = (parseOvertimeShift(prevS).base || prevS).trim();
+        if (prevBase === '9R' && !rules.allowOtAfter9R) return true;
+        if (prevBase === '10R' && !rules.allowOtAfter10R) return true;
+        if (prevBase === '10' && !rules.allowOtAfter10) return true;
+        if (prevBase === '12' && !rules.allowOtAfter12) return true;
+        return false;
+      };
+
+      const consecOtIfAssigned = (schedMap, sid, d) => {
+        let before = 0;
+        let reachedStart = true;
+        for (let dd = d - 1; dd >= 1; dd--) {
+          if (isAnyOtShift(schedMap[cellKey(sid, dd)] || '')) before++;
+          else { reachedStart = false; break; }
+        }
+        if (reachedStart) {
+          const c = prevCarryover[sid];
+          if (c && c.consecOt) before += c.consecOt;
+        }
+        let after = 0;
+        for (let dd = d + 1; dd <= days; dd++) {
+          if (isAnyOtShift(schedMap[cellKey(sid, dd)] || '')) after++;
+          else break;
+        }
+        return before + 1 + after;
+      };
+
+      const countWeekOt = (schedMap, sid, wIdx) => {
+        let cnt = 0;
+        for (let dd = 1; dd <= days; dd++) {
+          if (weekOf(dd) === wIdx && isAnyOtShift(schedMap[cellKey(sid, dd)] || '')) cnt++;
+        }
+        return cnt;
+      };
+
+      // Solve each requested scope sequentially on workingSched (multi-start randomized fairness optimization)
+      let workingSched = JSON.parse(JSON.stringify(baseSched));
+      const scopeReports = [];
+
+      scopes.forEach(curScope => {
+        const lineSuffixes = curScope === '8' ? ['a', 'b', 'c'] : ['a', 'b'];
+        const scopeShifts = lineSuffixes.map(l => curScope + l);
+
+        // Identify active workdays (respecting Item 4: 若有放假則當日不排班)
+        const activeDays = [];
+        const skippedHolidayDays = [];
+        for (let d = 1; d <= days; d++) {
+          if (rules.skipHolidaysInAuto && isWeekendOrHoliday(d)) {
+            skippedHolidayDays.push(d);
+            continue;
+          }
+          // Check if anyone actually works curScope on day d
+          const hasAnyBase = visibleStaff.some(n => {
+            const k = cellKey(n.id, d);
+            const s = workingSched[k] || '';
+            if (!s || LEAVE_SHIFTS.includes(s)) return false;
+            return s === curScope || scopeShifts.includes(s);
+          });
+          if (hasAnyBase) activeDays.push(d);
+        }
+
+        // Determine staff pool who have >= 1 eligible workday on this shift in the month
+        const eligibleStaffIds = visibleStaff
+          .filter(n => activeDays.some(d => {
+            const k = cellKey(n.id, d);
+            const s = workingSched[k] || '';
+            if (s !== curScope && !scopeShifts.includes(s)) return false;
+            if (avoidCtrl && tags[k] === ctrlId) return false;
+            return true;
+          }))
+          .map(n => n.id);
+
+        const TRIALS = 64;
+        let bestTrial = null;
+
+        for (let t = 0; t < TRIALS; t++) {
+          const trialSched = JSON.parse(JSON.stringify(workingSched));
+
+          // Track per-staff counts for this scope & global OT
+          const totScope = {};
+          const totAll = {};
+          const lineCnt = {};
+          visibleStaff.forEach(n => {
+            totScope[n.id] = 0;
+            totAll[n.id] = 0;
+            lineCnt[n.id] = {};
+            lineSuffixes.forEach(l => { lineCnt[n.id][l] = 0; });
+            for (let dd = 1; dd <= days; dd++) {
+              const s = trialSched[cellKey(n.id, dd)] || '';
+              if (isAnyOtShift(s)) {
+                totAll[n.id]++;
+                if (scopeShifts.includes(s)) {
+                  totScope[n.id]++;
+                  const suf = s.slice(curScope.length);
+                  if (lineCnt[n.id][suf] !== undefined) lineCnt[n.id][suf]++;
+                }
+              }
+            }
+          });
+
+          // MRV day ordering (fewest candidates first) with small random jitter
+          const dayOrder = activeDays.map(d => {
+            let candCnt = 0;
+            visibleStaff.forEach(n => {
+              const k = cellKey(n.id, d);
+              if (trialSched[k] === curScope && (!avoidCtrl || tags[k] !== ctrlId)) candCnt++;
+            });
+            return { d, key: candCnt + Math.random() * 1.6 };
+          }).sort((a, b) => a.key - b.key).map(x => x.d);
+
+          const unfilledSlots = [];
+
+          dayOrder.forEach(d => {
+            const wIdx = weekOf(d);
+            // Randomize line assignment order for the day
+            const shuffledLines = [...lineSuffixes].sort(() => Math.random() - 0.5);
+
+            shuffledLines.forEach(suf => {
+              const targetCode = curScope + suf;
+              // Skip if this line is already filled on day d (in 'fill' mode)
+              const alreadyFilled = visibleStaff.some(n => trialSched[cellKey(n.id, d)] === targetCode);
+              if (alreadyFilled) return;
+
+              // Find all legally eligible candidates on day d
+              const candidates = [];
+              visibleStaff.forEach(n => {
+                const k = cellKey(n.id, d);
+                const s = trialSched[k] || '';
+                if (s !== curScope) return; // Must be plain '8' or 'E' (leave/other shifts/already-OT excluded)
+                if (avoidCtrl && tags[k] === ctrlId) return;
+                if (isBlockedByPrevDay(trialSched, n.id, d)) return;
+                if (countWeekOt(trialSched, n.id, wIdx) >= rules.maxOtPerWeek) return;
+                if (rules.maxConsecOtDays > 0 && consecOtIfAssigned(trialSched, n.id, d) > rules.maxConsecOtDays) return;
+                candidates.push(n.id);
+              });
+
+              if (candidates.length === 0) {
+                unfilledSlots.push({ day: d, code: targetCode });
+                return;
+              }
+
+              // Score candidates: strongly prioritize equal total OT, then per-line balance, then weekly spread, + random tie-break
+              let pickedId = candidates[0];
+              let bestScore = Infinity;
+              candidates.forEach(sid => {
+                const wCnt = countWeekOt(trialSched, sid, wIdx);
+                const isCtrlCell = tags[cellKey(sid, d)] === ctrlId ? 1 : 0;
+                const sc =
+                  totScope[sid] * 120 +
+                  totAll[sid] * 25 +
+                  (lineCnt[sid][suf] || 0) * 32 +
+                  wCnt * 14 +
+                  isCtrlCell * 80 +
+                  Math.random() * 18;
+                if (sc < bestScore) {
+                  bestScore = sc;
+                  pickedId = sid;
+                }
+              });
+
+              trialSched[cellKey(pickedId, d)] = targetCode;
+              totScope[pickedId]++;
+              totAll[pickedId]++;
+              lineCnt[pickedId][suf] = (lineCnt[pickedId][suf] || 0) + 1;
+            });
+          });
+
+          // Local polish pass 1: transfer OT from high-count nurse to low-count nurse on same day if valid
+          for (let pass = 0; pass < 25; pass++) {
+            let improved = false;
+            for (const d of activeDays) {
+              const wIdx = weekOf(d);
+              for (const suf of lineSuffixes) {
+                const code = curScope + suf;
+                const holder = visibleStaff.find(n => trialSched[cellKey(n.id, d)] === code);
+                if (!holder) continue;
+                const hId = holder.id;
+                let bestAlt = null;
+                visibleStaff.forEach(n => {
+                  const aId = n.id;
+                  if (aId === hId) return;
+                  if (totScope[aId] > totScope[hId] - 2) return;
+                  const k = cellKey(aId, d);
+                  if (trialSched[k] !== curScope) return;
+                  if (avoidCtrl && tags[k] === ctrlId) return;
+                  if (isBlockedByPrevDay(trialSched, aId, d)) return;
+                  if (countWeekOt(trialSched, aId, wIdx) >= rules.maxOtPerWeek) return;
+                  if (rules.maxConsecOtDays > 0 && consecOtIfAssigned(trialSched, aId, d) > rules.maxConsecOtDays) return;
+                  if (!bestAlt || totScope[aId] < totScope[bestAlt]) bestAlt = aId;
+                });
+                if (bestAlt) {
+                  trialSched[cellKey(hId, d)] = curScope;
+                  trialSched[cellKey(bestAlt, d)] = code;
+                  totScope[hId]--; totAll[hId]--; lineCnt[hId][suf]--;
+                  totScope[bestAlt]++; totAll[bestAlt]++; lineCnt[bestAlt][suf]++;
+                  improved = true;
+                }
+              }
+            }
+            if (!improved) break;
+          }
+
+          // Local polish pass 2: swap line types (e.g. a <-> b) between two OT holders on the same day to balance a/b/c
+          for (let pass = 0; pass < 20; pass++) {
+            let swapped = false;
+            for (const d of activeDays) {
+              for (let i = 0; i < lineSuffixes.length; i++) {
+                for (let j = i + 1; j < lineSuffixes.length; j++) {
+                  const l1 = lineSuffixes[i], l2 = lineSuffixes[j];
+                  const n1 = visibleStaff.find(n => trialSched[cellKey(n.id, d)] === curScope + l1);
+                  const n2 = visibleStaff.find(n => trialSched[cellKey(n.id, d)] === curScope + l2);
+                  if (!n1 || !n2) continue;
+                  const id1 = n1.id, id2 = n2.id;
+                  const curCost =
+                    Math.pow(lineCnt[id1][l1], 2) + Math.pow(lineCnt[id1][l2], 2) +
+                    Math.pow(lineCnt[id2][l1], 2) + Math.pow(lineCnt[id2][l2], 2);
+                  const nextCost =
+                    Math.pow(lineCnt[id1][l1] - 1, 2) + Math.pow(lineCnt[id1][l2] + 1, 2) +
+                    Math.pow(lineCnt[id2][l1] + 1, 2) + Math.pow(lineCnt[id2][l2] - 1, 2);
+                  if (nextCost < curCost) {
+                    trialSched[cellKey(id1, d)] = curScope + l2;
+                    trialSched[cellKey(id2, d)] = curScope + l1;
+                    lineCnt[id1][l1]--; lineCnt[id1][l2]++;
+                    lineCnt[id2][l2]--; lineCnt[id2][l1]++;
+                    swapped = true;
+                  }
+                }
+              }
+            }
+            if (!swapped) break;
+          }
+
+          // Compute overall fairness score for this trial
+          const vals = eligibleStaffIds.map(id => totScope[id] || 0);
+          const mean = vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
+          const maxV = vals.length ? Math.max(...vals) : 0;
+          const minV = vals.length ? Math.min(...vals) : 0;
+          const variance = vals.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0);
+          let lineImbalance = 0;
+          eligibleStaffIds.forEach(id => {
+            const avgL = (totScope[id] || 0) / lineSuffixes.length;
+            lineSuffixes.forEach(l => {
+              lineImbalance += Math.pow((lineCnt[id][l] || 0) - avgL, 2);
+            });
+          });
+
+          const totalScore =
+            unfilledSlots.length * 1000000 +
+            (maxV - minV) * 50000 +
+            variance * 2000 +
+            lineImbalance * 120 +
+            Math.random() * 8;
+
+          if (!bestTrial || totalScore < bestTrial.score) {
+            bestTrial = {
+              score: totalScore,
+              sched: trialSched,
+              totScope,
+              lineCnt,
+              unfilledSlots,
+              activeDaysCount: activeDays.length,
+              skippedHolidayCount: skippedHolidayDays.length,
+              lineSuffixes,
+              eligibleStaffIds
+            };
+          }
+        }
+
+        if (bestTrial) {
+          workingSched = bestTrial.sched;
+          scopeReports.push({ scope: curScope, ...bestTrial });
+        }
+      });
+
+      // Commit with undo support
+      pushUndo();
+      state.schedule = workingSched;
+      renderScheduleGrid();
+      saveStateToStorage();
+      return { scope, mode, reports: scopeReports };
+    }
+
+    // -------------------------------------------------------------------------
+    // RANDOM FAIR CONTROL DESK SOLVER (8 / E / N SEPARATELY)
+    // -------------------------------------------------------------------------
+    function runAutoControlDeskAssignment({ targetShift = '8', mode = 'overwrite', preferNonOt = true } = {}) {
+      if (!ensureNotArchived()) return null;
+      const rules = getScheduleRules();
+      const visibleStaff = getVisibleStaff();
+      if (visibleStaff.length === 0) {
+        showToast('⚠️ 尚未載入人員名單');
+        return null;
+      }
+
+      const days = getDaysInMonth(state.year, state.month);
+      const ctrlId = getCtrlTagObj().id;
+      const prevCarryover = analyzePrevMonthCarryover();
+      const sched = state.schedule || {};
+      const baseTags = JSON.parse(JSON.stringify(state.cellTags || {}));
+
+      const matchesShift = s => {
+        if (!s || LEAVE_SHIFTS.includes(s)) return false;
+        const p = parseOvertimeShift(s);
+        const base = p.base || s;
+        if (targetShift === '8') return base === '8';
+        if (targetShift === 'E') return base === 'E';
+        if (targetShift === 'N') return base === 'N';
+        return false;
+      };
+
+      const hasOtLine = s => {
+        const p = parseOvertimeShift(s);
+        return OVERTIME_SUB_LINES.includes(s) || !!p.line;
+      };
+
+      // Clear existing ctrl tags ONLY for targetShift (never touches the other 2 shifts!)
+      if (mode === 'overwrite') {
+        visibleStaff.forEach(n => {
+          for (let d = 1; d <= days; d++) {
+            const k = cellKey(n.id, d);
+            if (baseTags[k] === ctrlId && matchesShift(sched[k] || '')) {
+              delete baseTags[k];
+            }
+          }
+        });
+      }
+
+      const activeDays = [];
+      const skippedHolidayDays = [];
+      for (let d = 1; d <= days; d++) {
+        if (rules.skipHolidaysInAuto && isWeekendOrHoliday(d)) {
+          skippedHolidayDays.push(d);
+          continue;
+        }
+        const hasAny = visibleStaff.some(n => matchesShift(sched[cellKey(n.id, d)] || ''));
+        if (hasAny) activeDays.push(d);
+      }
+
+      const consecCtrlIfAssigned = (tagMap, sid, d) => {
+        let before = 0;
+        let reachedStart = true;
+        for (let dd = d - 1; dd >= 1; dd--) {
+          if (tagMap[cellKey(sid, dd)] === ctrlId) before++;
+          else { reachedStart = false; break; }
+        }
+        if (reachedStart) {
+          const c = prevCarryover[sid];
+          if (c && c.consecCtrl) before += c.consecCtrl;
+        }
+        let after = 0;
+        for (let dd = d + 1; dd <= days; dd++) {
+          if (tagMap[cellKey(sid, dd)] === ctrlId) after++;
+          else break;
+        }
+        return before + 1 + after;
+      };
+
+      const eligibleStaffIds = visibleStaff
+        .filter(n => activeDays.some(d => matchesShift(sched[cellKey(n.id, d)] || '')))
+        .map(n => n.id);
+
+      const TRIALS = 64;
+      let bestTrial = null;
+
+      for (let t = 0; t < TRIALS; t++) {
+        const trialTags = JSON.parse(JSON.stringify(baseTags));
+        const ctrlCnt = {};
+        visibleStaff.forEach(n => {
+          ctrlCnt[n.id] = 0;
+          for (let dd = 1; dd <= days; dd++) {
+            const k = cellKey(n.id, dd);
+            if (trialTags[k] === ctrlId && matchesShift(sched[k] || '')) {
+              ctrlCnt[n.id]++;
+            }
+          }
+        });
+
+        const unfilledDays = [];
+        // Alternate chronological and slight MRV ordering across trials
+        const dayOrder = (t % 2 === 0)
+          ? [...activeDays]
+          : activeDays.map(d => {
+              const cCnt = visibleStaff.filter(n => matchesShift(sched[cellKey(n.id, d)] || '')).length;
+              return { d, key: cCnt + Math.random() * 1.5 };
+            }).sort((a, b) => a.key - b.key).map(x => x.d);
+
+        dayOrder.forEach(d => {
+          // If fill mode and day already has a ctrl for targetShift, skip
+          const alreadyHas = visibleStaff.some(n => {
+            const k = cellKey(n.id, d);
+            return trialTags[k] === ctrlId && matchesShift(sched[k] || '');
+          });
+          if (alreadyHas) return;
+
+          const candidates = [];
+          visibleStaff.forEach(n => {
+            const k = cellKey(n.id, d);
+            const s = sched[k] || '';
+            if (!matchesShift(s)) return;
+            if (rules.maxConsecCtrlDays > 0 && consecCtrlIfAssigned(trialTags, n.id, d) > rules.maxConsecCtrlDays) return;
+            candidates.push({ id: n.id, hasOt: hasOtLine(s) });
+          });
+
+          if (candidates.length === 0) {
+            unfilledDays.push(d);
+            return;
+          }
+
+          let picked = candidates[0];
+          let bestSc = Infinity;
+          candidates.forEach(c => {
+            const prevSame = (d > 1 && trialTags[cellKey(c.id, d - 1)] === ctrlId) ? 1 : 0;
+            const nextSame = (d < days && trialTags[cellKey(c.id, d + 1)] === ctrlId) ? 1 : 0;
+            const sc =
+              ctrlCnt[c.id] * 100 +
+              (preferNonOt && c.hasOt ? 55 : 0) +
+              (prevSame + nextSame) * 18 +
+              Math.random() * 16;
+            if (sc < bestSc) {
+              bestSc = sc;
+              picked = c;
+            }
+          });
+
+          const pk = cellKey(picked.id, d);
+          trialTags[pk] = ctrlId;
+          ctrlCnt[picked.id]++;
+        });
+
+        const vals = eligibleStaffIds.map(id => ctrlCnt[id] || 0);
+        const mean = vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
+        const maxV = vals.length ? Math.max(...vals) : 0;
+        const minV = vals.length ? Math.min(...vals) : 0;
+        const variance = vals.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0);
+
+        let otOverlap = 0;
+        activeDays.forEach(d => {
+          visibleStaff.forEach(n => {
+            const k = cellKey(n.id, d);
+            if (trialTags[k] === ctrlId && matchesShift(sched[k] || '') && hasOtLine(sched[k] || '')) otOverlap++;
+          });
+        });
+
+        const score =
+          unfilledDays.length * 1000000 +
+          (maxV - minV) * 40000 +
+          variance * 2000 +
+          (preferNonOt ? otOverlap * 60 : 0) +
+          Math.random() * 8;
+
+        if (!bestTrial || score < bestTrial.score) {
+          bestTrial = {
+            score,
+            tags: trialTags,
+            ctrlCnt,
+            unfilledDays,
+            activeDaysCount: activeDays.length,
+            skippedHolidayCount: skippedHolidayDays.length,
+            eligibleStaffIds
+          };
+        }
+      }
+
+      if (!bestTrial) return null;
+      pushUndo();
+      // Clear custom cellColors on newly tagged control desk cells so yellow highlight renders cleanly
+      Object.keys(bestTrial.tags).forEach(k => {
+        if (bestTrial.tags[k] === ctrlId && state.cellTags[k] !== ctrlId) {
+          delete state.cellColors[k];
+        }
+      });
+      state.cellTags = bestTrial.tags;
+      renderScheduleGrid();
+      saveStateToStorage();
+      return { targetShift, mode, ...bestTrial };
+    }
+
+    // -------------------------------------------------------------------------
+    // AUTOMATION MODAL UI (點入「🤖 自動化」後開啟)
+    // -------------------------------------------------------------------------
+    function openAutoScheduleModal() {
+      if (!ensureNotArchived()) return;
+      const rules = getScheduleRules();
+      const nameOf = id => {
+        const n = state.staff.find(x => x.id === id);
+        return n ? n.name : id;
+      };
+
+      const renderModal = (resultHtml = '') => {
+        const r = getScheduleRules();
+        const bodyHtml = `
+          <div class="space-y-4 text-xs">
+            <!-- Section 1: Random Overtime Line Assignment -->
+            <div class="p-3.5 rounded-2xl bg-emerald-50/60 border-2 border-emerald-200 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="font-extrabold text-sm text-emerald-950">1️⃣ 隨機安排加班線（白班 8a/8b/8c・小夜 Ea/Eb）</div>
+                <span class="px-2 py-0.5 rounded-full bg-white border border-emerald-300 text-[10.5px] font-bold text-emerald-800">自動平均每人總量與各線別</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-xl border border-emerald-200">
+                  <span class="font-bold text-slate-700">每人每週最多：</span>
+                  <div class="flex items-center gap-1">
+                    <input id="autoMaxOtWeek" type="number" min="1" max="7" value="${r.maxOtPerWeek}" class="w-14 text-center px-1.5 py-0.5 border border-slate-300 rounded-lg font-black text-slate-900" />
+                    <span class="font-bold">天</span>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-xl border border-emerald-200">
+                  <span class="font-bold text-slate-700">加班線最多連上：</span>
+                  <div class="flex items-center gap-1">
+                    <input id="autoMaxConsecOt" type="number" min="0" max="7" value="${r.maxConsecOtDays}" class="w-14 text-center px-1.5 py-0.5 border border-slate-300 rounded-lg font-black text-slate-900" />
+                    <span class="font-bold">天</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-white p-2.5 rounded-xl border border-emerald-200 space-y-1.5">
+                <div class="font-bold text-slate-700">隔日是否安排加班線（勾選＝隔日可排；未勾選＝隔日不排）：</div>
+                <div class="flex flex-wrap items-center gap-3">
+                  <label class="inline-flex items-center gap-1 cursor-pointer font-semibold"><input id="autoOtAfter9R" type="checkbox" ${r.allowOtAfter9R ? 'checked' : ''} class="accent-emerald-600 rounded" /><span>9R 隔日</span></label>
+                  <label class="inline-flex items-center gap-1 cursor-pointer font-semibold"><input id="autoOtAfter10R" type="checkbox" ${r.allowOtAfter10R ? 'checked' : ''} class="accent-emerald-600 rounded" /><span>10R 隔日</span></label>
+                  <label class="inline-flex items-center gap-1 cursor-pointer font-semibold"><input id="autoOtAfter10" type="checkbox" ${r.allowOtAfter10 ? 'checked' : ''} class="accent-emerald-600 rounded" /><span>10 班隔日</span></label>
+                  <label class="inline-flex items-center gap-1 cursor-pointer font-semibold"><input id="autoOtAfter12" type="checkbox" ${r.allowOtAfter12 ? 'checked' : ''} class="accent-emerald-600 rounded" /><span>12 班隔日</span></label>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-xl border border-emerald-200">
+                <div class="flex flex-wrap items-center gap-3">
+                  <label class="inline-flex items-center gap-1 cursor-pointer font-bold text-emerald-900">
+                    <input type="radio" name="autoOtMode" value="overwrite" checked class="accent-emerald-600" />
+                    <span>🔄 全部重排</span>
+                  </label>
+                  <label class="inline-flex items-center gap-1 cursor-pointer font-semibold text-slate-700">
+                    <input type="radio" name="autoOtMode" value="fill" class="accent-emerald-600" />
+                    <span>➕ 僅補空缺日</span>
+                  </label>
+                </div>
+                <label class="inline-flex items-center gap-1 cursor-pointer font-semibold text-slate-700">
+                  <input id="autoOtAvoidCtrl" type="checkbox" checked class="accent-emerald-600 rounded" />
+                  <span>避開已標記控台人員</span>
+                </label>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <button type="button" id="btnAutoRunOt8" class="py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-extrabold shadow-xs transition">☀️ 隨機排 8 加班線</button>
+                <button type="button" id="btnAutoRunOtE" class="py-2 px-3 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-extrabold shadow-xs transition">🌙 隨機排 E 加班線</button>
+                <button type="button" id="btnAutoRunOtBoth" class="py-2 px-3 bg-teal-700 hover:bg-teal-800 text-white rounded-xl font-extrabold shadow-xs transition">✨ 全部排 (8＋E)</button>
+              </div>
+            </div>
+
+            <!-- Section 2: Random Control Desk Assignment (8 / E / N Separate) -->
+            <div class="p-3.5 rounded-2xl bg-indigo-50/60 border-2 border-indigo-200 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="font-extrabold text-sm text-indigo-950">2️⃣ 隨機安排控台（8 / E / N 分開操作）</div>
+                <span class="px-2 py-0.5 rounded-full bg-white border border-indigo-300 text-[10.5px] font-bold text-indigo-800">互不干擾・平均輪替</span>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-2.5 py-2 rounded-xl border border-indigo-200">
+                <div class="flex items-center gap-1.5 font-bold text-indigo-950">
+                  <span>🏷️ 連續控台不超過：</span>
+                  <input id="autoMaxConsecCtrl" type="number" min="0" max="10" value="${r.maxConsecCtrlDays}" class="w-14 text-center px-1.5 py-0.5 border border-indigo-300 rounded-lg font-black text-slate-900" />
+                  <span>天</span>
+                  <span class="text-[10.5px] font-normal text-slate-500">(0＝不限)</span>
+                </div>
+                <label class="inline-flex items-center gap-1 cursor-pointer font-semibold text-slate-700">
+                  <input id="autoCtrlPreferNonOt" type="checkbox" checked class="accent-indigo-600 rounded" />
+                  <span>優先避開當日加班線</span>
+                </label>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 bg-white px-2.5 py-1.5 rounded-xl border border-indigo-200">
+                <label class="inline-flex items-center gap-1 cursor-pointer font-bold text-indigo-900">
+                  <input type="radio" name="autoCtrlMode" value="overwrite" checked class="accent-indigo-600" />
+                  <span>🔄 重排該班控台</span>
+                </label>
+                <label class="inline-flex items-center gap-1 cursor-pointer font-semibold text-slate-700">
+                  <input type="radio" name="autoCtrlMode" value="fill" class="accent-indigo-600" />
+                  <span>➕ 僅補缺控台日期</span>
+                </label>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" id="btnAutoRunCtrl8" class="py-2 px-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-extrabold shadow-xs transition">☀️ 隨機 8 控台</button>
+                <button type="button" id="btnAutoRunCtrlE" class="py-2 px-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-extrabold shadow-xs transition">🌙 隨機 E 控台</button>
+                <button type="button" id="btnAutoRunCtrlN" class="py-2 px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-extrabold shadow-xs transition">🌃 隨機 N 控台</button>
+              </div>
+            </div>
+
+            <!-- Shared Holiday Skip Guard -->
+            <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 border border-slate-300 font-bold text-slate-800 cursor-pointer select-none">
+              <input id="autoSkipHolidays" type="checkbox" ${r.skipHolidaysInAuto ? 'checked' : ''} class="accent-teal-600 w-4 h-4 rounded" />
+              <span>🗓️ 若有放假（六日／國定假日）則當日不排班（個人放假格一律略過）</span>
+            </label>
+
+            ${resultHtml ? `<div id="autoResultPreviewBox" class="p-3 rounded-2xl bg-slate-50 border-2 border-teal-300 space-y-2">${resultHtml}</div>` : ''}
+          </div>
+        `;
+
+        showModal(`🤖 自動化排班工具（${state.year}年${state.month}月）`, bodyHtml, [
+          {
+            text: '↩️ 復原上一步',
+            className: 'px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-xl text-xs font-bold transition',
+            onClick: () => {
+              performUndo();
+              renderModal('<div class="font-bold text-amber-800">↩️ 已復原至執行自動化前的班表狀態。</div>');
+            }
+          },
+          {
+            text: '📏 前往規則設定頁',
+            className: 'px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition',
+            onClick: () => { closeModal(); switchActiveTab('rules'); }
+          },
+          { text: '完成關閉', className: 'px-4 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold', onClick: closeModal }
+        ]);
+
+        const syncInputsToRules = () => {
+          state.scheduleRules = normalizeScheduleRules({
+            ...getScheduleRules(),
+            maxOtPerWeek: parseInt(document.getElementById('autoMaxOtWeek')?.value, 10),
+            maxConsecOtDays: parseInt(document.getElementById('autoMaxConsecOt')?.value, 10),
+            maxConsecCtrlDays: parseInt(document.getElementById('autoMaxConsecCtrl')?.value, 10),
+            allowOtAfter9R: !!document.getElementById('autoOtAfter9R')?.checked,
+            allowOtAfter10R: !!document.getElementById('autoOtAfter10R')?.checked,
+            allowOtAfter10: !!document.getElementById('autoOtAfter10')?.checked,
+            allowOtAfter12: !!document.getElementById('autoOtAfter12')?.checked,
+            skipHolidaysInAuto: !!document.getElementById('autoSkipHolidays')?.checked
+          });
+          saveStateToStorage();
+        };
+
+        ['autoMaxOtWeek', 'autoMaxConsecOt', 'autoMaxConsecCtrl', 'autoOtAfter9R', 'autoOtAfter10R', 'autoOtAfter10', 'autoOtAfter12', 'autoSkipHolidays'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.onchange = syncInputsToRules;
+        });
+
+        const triggerOt = scope => {
+          syncInputsToRules();
+          const mode = document.querySelector('input[name="autoOtMode"]:checked')?.value || 'overwrite';
+          const avoidCtrl = !!document.getElementById('autoOtAvoidCtrl')?.checked;
+          const res = runAutoOvertimeAssignment({ scope, mode, avoidCtrl });
+          if (!res) return;
+
+          const sections = res.reports.map(rep => {
+            const title = rep.scope === '8' ? '☀️ 白班 8 加班線 (8a/8b/8c)' : '🌙 小夜 E 加班線 (Ea/Eb)';
+            const sortedStaff = [...rep.eligibleStaffIds].sort((a, b) => (rep.totScope[b] || 0) - (rep.totScope[a] || 0));
+            const chips = sortedStaff.map(sid => {
+              const detail = rep.lineSuffixes.map(l => `${rep.scope}${l}:${rep.lineCnt[sid][l] || 0}`).join(' ');
+              return `<span class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[11px]"><strong>${escapeHtmlText(nameOf(sid))}</strong>：<span class="text-teal-700 font-extrabold">${rep.totScope[sid] || 0}天</span> <span class="text-slate-400">(${detail})</span></span>`;
+            }).join('');
+            const unfilledHtml = rep.unfilledSlots.length > 0
+              ? `<div class="text-[11px] text-rose-700 font-bold">⚠️ 部分日期受規則或當日人數限制無法填滿：${rep.unfilledSlots.map(u => `${state.month}/${u.day}(${u.code})`).join('、')}</div>`
+              : `<div class="text-[11px] text-emerald-700 font-bold">✅ 全部 ${rep.activeDaysCount} 個上班日加班線需求已 100% 滿足！（略過 ${rep.skippedHolidayCount} 個放假日）</div>`;
+            return `<div class="space-y-1.5">
+              <div class="font-extrabold text-slate-800">${title}</div>
+              ${unfilledHtml}
+              <div class="flex flex-wrap gap-1 max-h-36 overflow-y-auto">${chips || '<span class="text-slate-400">本月尚無該班別排班資料</span>'}</div>
+            </div>`;
+          }).join('<hr class="border-slate-200 my-2" />');
+
+          showToast('✅ 已完成隨機加班線平均分配！');
+          renderModal(sections);
+        };
+
+        const triggerCtrl = targetShift => {
+          syncInputsToRules();
+          const mode = document.querySelector('input[name="autoCtrlMode"]:checked')?.value || 'overwrite';
+          const preferNonOt = !!document.getElementById('autoCtrlPreferNonOt')?.checked;
+          const res = runAutoControlDeskAssignment({ targetShift, mode, preferNonOt });
+          if (!res) return;
+
+          const labelMap = { '8': '☀️ 白班 8 控台', 'E': '🌙 小夜 E 控台', 'N': '🌃 大夜 N 控台' };
+          const sortedStaff = [...res.eligibleStaffIds].sort((a, b) => (res.ctrlCnt[b] || 0) - (res.ctrlCnt[a] || 0));
+          const chips = sortedStaff.map(sid =>
+            `<span class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[11px]"><strong>${escapeHtmlText(nameOf(sid))}</strong>：<span class="text-indigo-700 font-extrabold">${res.ctrlCnt[sid] || 0}天</span></span>`
+          ).join('');
+          const unfilledHtml = res.unfilledDays.length > 0
+            ? `<div class="text-[11px] text-rose-700 font-bold">⚠️ 部分日期因連續控台上限或人手不足未排入：${res.unfilledDays.map(d => `${state.month}/${d}`).join('、')}</div>`
+            : `<div class="text-[11px] text-emerald-700 font-bold">✅ 全部 ${res.activeDaysCount} 個上班日已完成 ${labelMap[targetShift]} 安排！（略過 ${res.skippedHolidayCount} 個放假日）</div>`;
+
+          showToast(`✅ 已完成「${labelMap[targetShift]}」隨機安排！`);
+          renderModal(`<div class="space-y-1.5">
+            <div class="font-extrabold text-slate-800">🏷️ ${labelMap[targetShift]} 分配結果</div>
+            ${unfilledHtml}
+            <div class="flex flex-wrap gap-1 max-h-36 overflow-y-auto">${chips || '<span class="text-slate-400">本月尚無該班別排班資料</span>'}</div>
+          </div>`);
+        };
+
+        document.getElementById('btnAutoRunOt8').onclick = () => triggerOt('8');
+        document.getElementById('btnAutoRunOtE').onclick = () => triggerOt('E');
+        document.getElementById('btnAutoRunOtBoth').onclick = () => triggerOt('both');
+        document.getElementById('btnAutoRunCtrl8').onclick = () => triggerCtrl('8');
+        document.getElementById('btnAutoRunCtrlE').onclick = () => triggerCtrl('E');
+        document.getElementById('btnAutoRunCtrlN').onclick = () => triggerCtrl('N');
+      };
+
+      renderModal('');
+    }
+
     function renderCustomDemandPresetsEditor() {
       const container = document.getElementById('customDemandPresetsContainer');
       if (!container) return;
@@ -16757,6 +17815,8 @@
         loadDatabaseFromStorage();
         initSelectors();
         bindEvents();
+      bindRulesTabEvents();
+      syncAutomationButtonUI();
         bindPortalEvents();
         if (!dbStore.schedules[monthDocId(state.year, state.month)]) {
           await applyGovHolidaysForCurrentMonth(false);
@@ -17189,6 +18249,7 @@ service cloud.firestore {
         }
         if (typeof renderStaffTable === 'function') renderStaffTable();
         if (typeof renderSettingsTab === 'function') renderSettingsTab();
+        if (typeof renderRulesTab === 'function') renderRulesTab();
         if (typeof renderColorsTab === 'function') renderColorsTab();
         if (typeof renderBrushBar === 'function') renderBrushBar();
         if (typeof renderScheduleGrid === 'function') renderScheduleGrid();
@@ -17246,6 +18307,7 @@ service cloud.firestore {
           if (s.demand) state.demand = normalizeDemandMatrix(s.demand);
           if (Array.isArray(s.customDemandPresets)) state.customDemandPresets = normalizeCustomDemandPresets(s.customDemandPresets);
           if (s.whiteboardConfig) state.whiteboardConfig = normalizeWhiteboardConfig(s.whiteboardConfig);
+          if (s.scheduleRules) state.scheduleRules = normalizeScheduleRules(s.scheduleRules);
           if (typeof s.enableExtra10 === 'boolean') state.enableExtra10 = s.enableExtra10;
           if (typeof s.showHolidayWorkStat === 'boolean') state.showHolidayWorkStat = s.showHolidayWorkStat;
           if (typeof s.showOvertimeStats === 'boolean') state.showOvertimeStats = s.showOvertimeStats;
