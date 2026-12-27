@@ -2328,6 +2328,10 @@
       <span>🏷️ 控台與標記底色設定</span>
     </button>
     <div class="my-1 border-t border-slate-200"></div>
+    <button type="button" id="btnOpenLineNotifyModal" class="w-full px-3.5 py-2 text-left hover:bg-emerald-50 text-emerald-800 font-bold flex items-center justify-between gap-2 transition">
+      <span>💬 LINE 群組推播設定</span>
+      <span id="lineNotifyMenuBadge" class="hidden px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">ON</span>
+    </button>
     <button type="button" id="btnOpenDbModal" class="w-full px-3.5 py-2 text-left hover:bg-indigo-50 text-indigo-800 font-semibold flex items-center gap-2 transition">
       <span>🗂️ 資料庫與版本回朔</span>
     </button>
@@ -2910,8 +2914,10 @@
               <h3 class="text-sm font-bold text-slate-800">📜 換班 Log（異動明細）</h3>
               <p class="text-[11px] text-slate-500">換班移動後會自動儲存為正式班表；若有操作錯誤，可點擊「👁️ 定位」檢視或「↩️ 還原」將該筆換班還原並同步更新正式班表。</p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <span id="swapLedgerCountBadge" class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">共 0 筆紀錄</span>
+              <button type="button" id="btnSwapCopyLineSummary" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl text-xs font-bold transition" title="一鍵複製格式化換班 Log 文字，可直接貼至 LINE 群組（0 額度）">📋 複製 LINE 換班文字</button>
+              <button type="button" id="btnSwapOpenLineConfig" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-2xs transition" title="設定 LINE 群組收單前 5 日 09:00 自動推播換班 Log">💬 LINE 每日推播設定</button>
               <button type="button" id="btnHideSwapLog" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-300 rounded-xl text-xs font-semibold transition">✕ 隱藏 Log</button>
             </div>
           </div>
@@ -4375,6 +4381,47 @@
       };
     }
 
+    const DEFAULT_LINE_NOTIFY_CONFIG = {
+      enabled: false,
+      gasUrl: '',
+      secret: 'anduty-line-2027',
+      groupSize: 40,
+      daysBefore: 5,
+      includeDeadlineDay: true,
+      pushTime: '09:00',
+      logScope: 'all',          // 'all' | 'recent24h'
+      skipIfEmpty: false,
+      siteUrl: '',
+      deadlinesByMonth: {}      // 'YYYY-MM' -> 'YYYY-MM-DD'
+    };
+
+    function normalizeLineNotifyConfig(cfg) {
+      const src = (cfg && typeof cfg === 'object') ? cfg : {};
+      const dlMap = {};
+      if (src.deadlinesByMonth && typeof src.deadlinesByMonth === 'object') {
+        Object.entries(src.deadlinesByMonth).forEach(([k, v]) => {
+          if (/^\d{4}-\d{2}$/.test(k) && /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''))) {
+            dlMap[k] = String(v);
+          }
+        });
+      }
+      const gSize = parseInt(src.groupSize, 10);
+      const dBefore = parseInt(src.daysBefore, 10);
+      return {
+        enabled: !!src.enabled,
+        gasUrl: String(src.gasUrl || '').trim(),
+        secret: String(src.secret || DEFAULT_LINE_NOTIFY_CONFIG.secret).trim() || DEFAULT_LINE_NOTIFY_CONFIG.secret,
+        groupSize: Number.isFinite(gSize) ? Math.max(1, Math.min(500, gSize)) : 40,
+        daysBefore: Number.isFinite(dBefore) ? Math.max(1, Math.min(10, dBefore)) : 5,
+        includeDeadlineDay: src.includeDeadlineDay !== false,
+        pushTime: '09:00',
+        logScope: src.logScope === 'recent24h' ? 'recent24h' : 'all',
+        skipIfEmpty: !!src.skipIfEmpty,
+        siteUrl: String(src.siteUrl || '').trim(),
+        deadlinesByMonth: dlMap
+      };
+    }
+
     const DEFAULT_WHITEBOARD_CONFIG = {
       excludedNames: ['吳郁祺', '陳崴', '石琬勤'], // 預設打勾不列入房間人力（班表順序直接 PASS 向下替補）
       hnName: '吳郁祺',
@@ -4700,6 +4747,7 @@
       rulerConfig: JSON.parse(JSON.stringify(DEFAULT_RULER_CONFIG)),
       dividerConfig: JSON.parse(JSON.stringify(DEFAULT_DIVIDER_CONFIG)),
       nurseTooltipConfig: JSON.parse(JSON.stringify(DEFAULT_NURSE_TOOLTIP_CONFIG)),
+      lineNotifyConfig: JSON.parse(JSON.stringify(DEFAULT_LINE_NOTIFY_CONFIG)),
       statsQuery: {
         mode: 'single',
         singleKey: '',
@@ -4772,6 +4820,7 @@
             if (dbStore.settings.rulerConfig) state.rulerConfig = normalizeRulerConfig(dbStore.settings.rulerConfig);
             if (dbStore.settings.dividerConfig) state.dividerConfig = normalizeDividerConfig(dbStore.settings.dividerConfig);
             if (dbStore.settings.nurseTooltipConfig) state.nurseTooltipConfig = normalizeNurseTooltipConfig(dbStore.settings.nurseTooltipConfig);
+            if (dbStore.settings.lineNotifyConfig) state.lineNotifyConfig = normalizeLineNotifyConfig(dbStore.settings.lineNotifyConfig);
             if (typeof dbStore.settings.enableExtra10 === 'boolean') state.enableExtra10 = dbStore.settings.enableExtra10;
             if (typeof dbStore.settings.showHolidayWorkStat === 'boolean') {
               state.showHolidayWorkStat = dbStore.settings.showHolidayWorkStat;
@@ -4945,6 +4994,7 @@
           rulerConfig: normalizeRulerConfig(state.rulerConfig),
           dividerConfig: normalizeDividerConfig(state.dividerConfig),
           nurseTooltipConfig: normalizeNurseTooltipConfig(state.nurseTooltipConfig),
+          lineNotifyConfig: normalizeLineNotifyConfig(state.lineNotifyConfig),
           enableExtra10: state.enableExtra10,
           showHolidayWorkStat: state.showHolidayWorkStat,
           showOvertimeStats: state.showOvertimeStats,
@@ -11720,6 +11770,7 @@
       renderSwapGrid();
       renderSwapLedger();
       renderMobileSwapChrome();
+      scheduleAutoSyncSwapLogToLineBot();
       return newRec;
     }
 
@@ -12394,6 +12445,7 @@
             updateSwapTabBadge();
             updateOfficialTabVisibility();
             renderSwapTab();
+            scheduleAutoSyncSwapLogToLineBot();
             closeModal();
             showToast(`↩️ 已從 Log 還原 ${seqLabel}（已自動更新正式班表）`);
           }
@@ -12414,6 +12466,7 @@
       updateOfficialTabVisibility();
       renderSwapGrid();
       renderSwapLedger();
+      scheduleAutoSyncSwapLogToLineBot();
       showToast(`↩️ 已還原上一筆資料 #${String(last.seq).padStart(2, '0')}（${last.type}，已自動更新正式班表）`);
     }
 
@@ -13420,6 +13473,475 @@
         btn.className = show
           ? 'px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white border border-indigo-600 rounded-xl font-bold shadow-2xs transition flex items-center gap-1'
           : 'px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl font-semibold transition flex items-center gap-1';
+      }
+    }
+
+    // =========================================================================
+    // SECTION 8.75: LINE GROUP DAILY 09:00 SWAP LOG PUSH INTEGRATION (GAS)
+    // =========================================================================
+    const LINE_BOT_GAS_TEMPLATE = "/**\n * ============================================================================\n * \u9ebb\u8b77\u73ed\u8868\u7ba1\u7406\u7cfb\u7d71 (AN-duty) \u2014 LINE \u7fa4\u7d44\u6bcf\u65e5 09:00 \u63db\u73ed Log \u81ea\u52d5\u63a8\u64ad\u6a5f\u5668\u4eba\n * ============================================================================\n * \u3010\u984d\u5ea6\u8a66\u7b97\u3011\n *  - LINE \u5b98\u65b9\u5e33\u865f\u8f15\u7528\u91cf\uff08\u514d\u8cbb\uff09\uff1a\u6bcf\u6708 200 \u5247\u4e3b\u52d5\u63a8\u64ad\uff08Push API\uff09\u3002\n *  - 40 \u4eba\u7fa4\u7d44 \u00d7 \u6536\u6b63\u5f0f\u73ed\u8868\u524d 5 \u65e5 \u00d7 \u6bcf\u65e5 09:00 \u63a8\u9001 1 \u5247 \uff1d 200 \u5247\uff0f\u6708\uff08\u525b\u597d 0 \u5143\u514d\u8cbb\uff01\uff09\u3002\n *  - \u7fa4\u7d44\u5167\u4e3b\u52d5\u8f38\u5165\u300c\u63db\u73ed\u300d\u6216\u300c\u63db\u73edlog\u300d\u67e5\u8a62\uff0c\u8d70 Reply API \uff1d \u5b8c\u5168\u514d\u8cbb\u3001\u4e0d\u6263\u984d\u5ea6\uff01\n *\n * \u3010\u9996\u6b21\u90e8\u7f72\u6b65\u9a5f\uff08\u7d04 5 \u5206\u9418\uff09\u3011\n *  1. \u5230 https://script.google.com \u5efa\u7acb\u65b0\u5c08\u6848\uff0c\u5c07\u672c\u6a94\u6848\u5b8c\u6574\u8cbc\u4e0a\u4e26\u5132\u5b58\u3002\n *  2. \u586b\u5165\u4e0b\u65b9 CONFIG \u5167\u7684 CHANNEL_ACCESS_TOKEN\u3001GROUP_ID\uff08\u53ef\u5148\u7559\u7a7a\u7528 /\u7fa4\u7d44ID \u53d6\u5f97\uff09\u3001\n *     ADMIN_USER_ID\uff08\u6e2c\u8a66\u7528\uff0c\u9078\u586b\uff09\u8207 APP_SECRET\uff08\u8207\u7db2\u9801\u8a2d\u5b9a\u4e00\u81f4\uff09\u3002\n *  3. \u9ede\u9078\u4e0a\u65b9\u300c\u90e8\u7f72\u300d\u2192\u300c\u65b0\u589e\u90e8\u7f72\u4f5c\u696d\u300d\u2192 \u985e\u578b\u9078\u300c\u7db2\u9801\u61c9\u7528\u7a0b\u5f0f\u300d\uff1a\n *       - \u57f7\u884c\u8eab\u5206\uff1a\u6211\n *       - \u8ab0\u53ef\u4ee5\u5b58\u53d6\uff1a\u6240\u6709\u4eba\n *     \u8907\u88fd\u7522\u751f\u7684\u300c\u7db2\u9801\u61c9\u7528\u7a0b\u5f0f\u7db2\u5740 (/exec)\u300d\u3002\n *  4. \u8cbc\u5230 LINE Developers Messaging API \u7684 Webhook URL\uff08\u958b\u555f Use webhook\uff09\uff0c\n *     \u540c\u6642\u4e5f\u8cbc\u5230 AN-duty \u7db2\u9801\u7684\u300c\u2699\ufe0f \u5176\u4ed6\u8a2d\u5b9a \u2192 \ud83d\udcac LINE \u7fa4\u7d44\u63a8\u64ad\u8a2d\u5b9a\u300d\u3002\n *  5. \u9080\u8acb\u6a5f\u5668\u4eba\u9032\u5165 40 \u4eba\u7fa4\u7d44\uff0c\u5728\u7fa4\u7d44\u5167\u8f38\u5165\u300c/\u7fa4\u7d44ID\u300d\uff0c\u628a\u56de\u8986\u7684 Cxxxx... \u8cbc\u56de GROUP_ID \u4e26\u91cd\u65b0\u90e8\u7f72\n *     \uff08\u6216\u76f4\u63a5\u8f38\u5165\u300c/\u7d81\u5b9a\u7fa4\u7d44 anduty-line-2027\u300d\u81ea\u52d5\u7d81\u5b9a\u514d\u6539\u7a0b\u5f0f\u78bc\uff09\u3002\n *  6. \u5728 GAS \u7de8\u8f2f\u5668\u4e0a\u65b9\u9078\u64c7\u51fd\u5f0f\u300csetupDaily0900Trigger\u300d\u9ede\u300c\u57f7\u884c\u300d\u4e00\u6b21\uff0c\u5373\u5b8c\u6210\u6bcf\u65e5 09:00 \u81ea\u52d5\u6392\u7a0b\uff01\n * ============================================================================\n */\n\nconst CONFIG = {\n  // 1. LINE Developers -> Messaging API -> Channel access token (long-lived)\n  CHANNEL_ACCESS_TOKEN: '\u8acb\u8cbc\u4e0a\u60a8\u7684_LINE_CHANNEL_ACCESS_TOKEN',\n\n  // 2. 40 \u4eba\u76ee\u6a19\u7fa4\u7d44 ID\uff08\u683c\u5f0f Cxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\uff0c\u53ef\u9080\u6a5f\u5668\u4eba\u9032\u7fa4\u5f8c\u8f38\u5165 /\u7fa4\u7d44ID \u53d6\u5f97\uff09\n  GROUP_ID: '\u8acb\u8cbc\u4e0a\u60a8\u7684_LINE_GROUP_ID',\n\n  // 3. \u7ba1\u7406\u54e1\u500b\u4eba LINE User ID\uff08\u683c\u5f0f Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\uff0c\u7528\u65bc\u6e2c\u8a66\u63a8\u64ad\uff0c\u53ea\u6263 1 \u5247\u4e0d\u6d6a\u8cbb\u7fa4\u7d44\u984d\u5ea6\uff09\n  ADMIN_USER_ID: '',\n\n  // 4. \u8207\u7db2\u9801\u300cLINE \u7fa4\u7d44\u63a8\u64ad\u8a2d\u5b9a\u300d\u4e00\u81f4\u7684\u9a57\u8b49\u5bc6\u9470\uff08\u907f\u514d\u4ed6\u4eba\u4e82\u547c\u53eb\uff09\n  APP_SECRET: 'anduty-line-2027',\n\n  // 5. \u6642\u5340\u8a2d\u5b9a\uff08\u53f0\u7063\u6642\u9593\uff09\n  TIMEZONE: 'Asia/Taipei'\n};\n\n// ============================================================================\n// \u4e00\u9375\u5b89\u88dd\u6bcf\u65e5 09:00 \u6392\u7a0b\uff08\u8acb\u5728 GAS \u7de8\u8f2f\u5668\u624b\u52d5\u57f7\u884c\u4e00\u6b21\u6b64\u51fd\u5f0f\uff09\n// ============================================================================\nfunction setupDaily0900Trigger() {\n  const triggers = ScriptApp.getProjectTriggers();\n  triggers.forEach(t => {\n    if (t.getHandlerFunction() === 'dailyLineSwapPush') {\n      ScriptApp.deleteTrigger(t);\n    }\n  });\n  ScriptApp.newTrigger('dailyLineSwapPush')\n    .timeBased()\n    .atHour(9)\n    .nearMinute(0)\n    .everyDays(1)\n    .inTimezone(CONFIG.TIMEZONE)\n    .create();\n  Logger.log('\u2705 \u5df2\u6210\u529f\u5efa\u7acb\u300c\u6bcf\u65e5 09:00 (Asia/Taipei) \u81ea\u52d5\u6aa2\u67e5\u4e26\u63a8\u64ad\u63db\u73ed Log\u300d\u6392\u7a0b\uff01');\n}\n\n// ============================================================================\n// \u6bcf\u65e5 09:00 \u81ea\u52d5\u63a8\u64ad\u4e3b\u7a0b\u5f0f\uff08\u6536\u6b63\u5f0f\u73ed\u8868\u524d 5 \u65e5\uff0c\u6bcf\u65e5 1 \u5247\uff0c\u9632\u91cd\u8907\u767c\u9001\uff09\n// ============================================================================\nfunction dailyLineSwapPush() {\n  const props = PropertiesService.getScriptProperties();\n  const todayStr = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd');\n  const activeMonths = getActiveMonthKeys_(props);\n\n  if (activeMonths.length === 0) {\n    Logger.log('\u2139\ufe0f \u5c1a\u672a\u6536\u5230\u4efb\u4f55\u4f86\u81ea AN-duty \u7db2\u9801\u540c\u6b65\u7684\u73ed\u8868\u8cc7\u6599\u3002');\n    return;\n  }\n\n  activeMonths.forEach(mKey => {\n    const raw = props.getProperty('MONTH_' + mKey);\n    if (!raw) return;\n    let snap;\n    try { snap = JSON.parse(raw); } catch (err) { return; }\n    if (!snap || !snap.enabled || !snap.deadlineDate) return;\n\n    const pushDates = computePushWindowDates_(snap.deadlineDate, snap.daysBefore || 5, snap.includeDeadlineDay !== false);\n    if (pushDates.indexOf(todayStr) === -1) {\n      Logger.log(`[${mKey}] \u4eca\u65e5 ${todayStr} \u4e0d\u5728\u63a8\u64ad\u5340\u9593 (${pushDates.join(', ')})\uff0c\u7565\u904e\u3002`);\n      return;\n    }\n\n    // \u9632\u6b62\u540c\u65e5\u91cd\u8907\u767c\u9001\uff08\u4fdd\u8b77 200 \u5247\u514d\u8cbb\u984d\u5ea6\uff09\n    const lastDateKey = 'LAST_PUSH_DATE_' + mKey;\n    if (props.getProperty(lastDateKey) === todayStr) {\n      Logger.log(`[${mKey}] \u4eca\u65e5 ${todayStr} \u5df2\u63a8\u64ad\u904e\uff0c\u81ea\u52d5\u7565\u904e\u907f\u514d\u91cd\u8907\u6263\u5247\u6578\u3002`);\n      return;\n    }\n\n    const recs = Array.isArray(snap.records) ? snap.records : [];\n    if (snap.skipIfEmpty && recs.length === 0) {\n      Logger.log(`[${mKey}] \u672c\u6708\u76ee\u524d 0 \u7b46\u63db\u73ed\u4e14\u5df2\u52fe\u9078\u300c\u7121\u63db\u73ed\u6642\u7565\u904e\u300d\uff0c\u7bc0\u7701 40 \u5247\u984d\u5ea6\u3002`);\n      props.setProperty(lastDateKey, todayStr);\n      return;\n    }\n\n    const lastSeqKey = 'LAST_PUSH_SEQ_' + mKey;\n    const lastSeq = parseInt(props.getProperty(lastSeqKey) || '0', 10) || 0;\n    const dayIdx = pushDates.indexOf(todayStr) + 1;\n    const msgText = formatSwapDigestMessage_(snap, todayStr, dayIdx, pushDates.length, lastSeq, false);\n\n    const targetGroupId = getEffectiveGroupId_(props);\n    if (!targetGroupId || targetGroupId.indexOf('\u8acb\u8cbc\u4e0a') !== -1) {\n      Logger.log('\u26a0\ufe0f \u5c1a\u672a\u8a2d\u5b9a GROUP_ID\uff0c\u7121\u6cd5\u63a8\u64ad\u3002');\n      return;\n    }\n\n    const res = pushLineText_(targetGroupId, msgText);\n    if (res.ok) {\n      props.setProperty(lastDateKey, todayStr);\n      const maxSeq = recs.reduce((mx, r) => Math.max(mx, Number(r.seq) || 0), lastSeq);\n      props.setProperty(lastSeqKey, String(maxSeq));\n      props.setProperty('LAST_PUSH_LOG', JSON.stringify({\n        at: new Date().toISOString(),\n        date: todayStr,\n        monthKey: mKey,\n        count: recs.length,\n        status: 'SUCCESS'\n      }));\n      Logger.log(`\u2705 [${mKey}] \u5df2\u65bc ${todayStr} 09:00 \u6210\u529f\u63a8\u9001\u81f3\u7fa4\u7d44\uff01`);\n    } else {\n      Logger.log(`\u274c [${mKey}] \u63a8\u64ad\u5931\u6557\uff1a${res.error}`);\n    }\n  });\n}\n\n// ============================================================================\n// HTTP GET\uff1a\u6aa2\u67e5\u9023\u7dda\u72c0\u614b\n// ============================================================================\nfunction doGet() {\n  return jsonOut_({\n    ok: true,\n    service: 'AN-duty LINE Swap Log Bot',\n    time: Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd HH:mm:ss')\n  });\n}\n\n// ============================================================================\n// HTTP POST\uff1a\u540c\u6642\u8655\u7406 (A) LINE Webhook \u514d\u8cbb\u56de\u8986\u67e5\u8a62 \u8207 (B) AN-duty \u7db2\u9801\u540c\u6b65/\u6e2c\u8a66\n// ============================================================================\nfunction doPost(e) {\n  let body = {};\n  try {\n    body = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : '{}');\n  } catch (err) {\n    return jsonOut_({ ok: false, error: 'Invalid JSON payload' });\n  }\n\n  // (A) \u4f86\u81ea LINE \u5b98\u65b9\u5e33\u865f\u7684 Webhook \u4e8b\u4ef6\uff08\u56de\u8986\u7686\u8d70 Reply API\uff0c\u5b8c\u5168\u514d\u8cbb\u4e0d\u6263\u984d\u5ea6\uff09\n  if (Array.isArray(body.events)) {\n    handleLineWebhookEvents_(body.events);\n    return jsonOut_({ ok: true });\n  }\n\n  // (B) \u4f86\u81ea AN-duty \u73ed\u8868\u7db2\u9801\u7684\u540c\u6b65\u8207\u7ba1\u7406\u8acb\u6c42\n  if (body.appSource === 'an_duty_web') {\n    if (CONFIG.APP_SECRET && body.secret !== CONFIG.APP_SECRET) {\n      return jsonOut_({ ok: false, error: '\u9a57\u8b49\u5bc6\u9470 (APP_SECRET) \u4e0d\u6b63\u78ba' });\n    }\n    const props = PropertiesService.getScriptProperties();\n    const action = String(body.action || '');\n\n    if (action === 'sync_swap_log') {\n      const mKey = String(body.monthKey || '').trim();\n      if (!mKey) return jsonOut_({ ok: false, error: '\u7f3a\u5c11 monthKey' });\n      const payloadToStore = {\n        monthKey: mKey,\n        year: Number(body.year) || 0,\n        month: Number(body.month) || 0,\n        enabled: !!body.enabled,\n        deadlineDate: String(body.deadlineDate || ''),\n        daysBefore: Math.max(1, Math.min(10, Number(body.daysBefore) || 5)),\n        includeDeadlineDay: body.includeDeadlineDay !== false,\n        logScope: body.logScope === 'recent24h' ? 'recent24h' : 'all',\n        skipIfEmpty: !!body.skipIfEmpty,\n        siteUrl: String(body.siteUrl || ''),\n        records: Array.isArray(body.records) ? body.records.slice(-120) : [],\n        syncedAt: new Date().toISOString()\n      };\n      props.setProperty('MONTH_' + mKey, JSON.stringify(payloadToStore));\n      const list = getActiveMonthKeys_(props);\n      if (list.indexOf(mKey) === -1) {\n        list.push(mKey);\n        while (list.length > 6) {\n          const oldK = list.shift();\n          props.deleteProperty('MONTH_' + oldK);\n        }\n        props.setProperty('ACTIVE_MONTHS', JSON.stringify(list));\n      }\n      props.setProperty('LATEST_MONTH_KEY', mKey);\n      return jsonOut_({\n        ok: true,\n        monthKey: mKey,\n        recordCount: payloadToStore.records.length,\n        pushDates: computePushWindowDates_(payloadToStore.deadlineDate, payloadToStore.daysBefore, payloadToStore.includeDeadlineDay)\n      });\n    }\n\n    if (action === 'test_admin') {\n      const adminUid = getEffectiveAdminUid_(props);\n      if (!adminUid) {\n        return jsonOut_({ ok: false, error: '\u5c1a\u672a\u8a2d\u5b9a ADMIN_USER_ID\uff08\u53ef\u5148\u79c1\u8a0a\u5b98\u65b9\u5e33\u865f\u8f38\u5165 /\u6211\u7684ID \u53d6\u5f97 U \u958b\u982d\u4ee3\u78bc\u4e26\u8cbc\u5165 GAS\uff09' });\n      }\n      const msg = String(body.previewText || '\ud83e\uddea AN-duty LINE \u63db\u73ed\u63a8\u64ad\u6e2c\u8a66\u6210\u529f\uff01');\n      const res = pushLineText_(adminUid, '\u3010\ud83e\uddea \u7ba1\u7406\u54e1\u55ae\u4eba\u6e2c\u8a66\u30fb\u50c5\u6263 1 \u5247\u3011\\n' + msg);\n      return jsonOut_(res);\n    }\n\n    if (action === 'push_group_now') {\n      const gid = getEffectiveGroupId_(props);\n      if (!gid || gid.indexOf('\u8acb\u8cbc\u4e0a') !== -1) {\n        return jsonOut_({ ok: false, error: '\u5c1a\u672a\u8a2d\u5b9a GROUP_ID\uff08\u8acb\u9080\u8acb\u6a5f\u5668\u4eba\u9032\u7fa4\u5f8c\u65bc\u7fa4\u7d44\u8f38\u5165 /\u7fa4\u7d44ID\uff09' });\n      }\n      const msg = String(body.previewText || '');\n      if (!msg) return jsonOut_({ ok: false, error: '\u63a8\u64ad\u5167\u5bb9\u70ba\u7a7a' });\n      const res = pushLineText_(gid, msg);\n      if (res.ok && body.monthKey) {\n        const todayStr = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd');\n        props.setProperty('LAST_PUSH_DATE_' + body.monthKey, todayStr);\n      }\n      return jsonOut_(res);\n    }\n\n    if (action === 'get_status') {\n      const quota = getLineQuotaUsage_();\n      const gid = getEffectiveGroupId_(props);\n      const latestKey = props.getProperty('LATEST_MONTH_KEY') || '';\n      const lastPushRaw = props.getProperty('LAST_PUSH_LOG') || '';\n      let lastPush = null;\n      try { if (lastPushRaw) lastPush = JSON.parse(lastPushRaw); } catch (_) {}\n      return jsonOut_({\n        ok: true,\n        hasGroupId: !!(gid && gid.indexOf('\u8acb\u8cbc\u4e0a') === -1),\n        hasAdminUid: !!getEffectiveAdminUid_(props),\n        latestMonthKey: latestKey,\n        lastPush: lastPush,\n        quota: quota\n      });\n    }\n\n    return jsonOut_({ ok: false, error: '\u672a\u77e5\u7684 action: ' + action });\n  }\n\n  return jsonOut_({ ok: true });\n}\n\n// ============================================================================\n// \u514d\u8cbb LINE Webhook \u56de\u8986\u6307\u4ee4\uff08Reply API\uff1a0 \u5143\u3001\u4e0d\u6263\u6bcf\u6708 200 \u5247\u984d\u5ea6\uff01\uff09\n// ============================================================================\nfunction handleLineWebhookEvents_(events) {\n  const props = PropertiesService.getScriptProperties();\n  events.forEach(ev => {\n    if (!ev || ev.type !== 'message' || !ev.message || ev.message.type !== 'text') return;\n    const text = String(ev.message.text || '').trim();\n    const replyToken = ev.replyToken;\n    if (!replyToken) return;\n\n    // 1. \u53d6\u5f97\u7fa4\u7d44 ID \u6307\u4ee4\n    if (text === '/\u7fa4\u7d44ID' || text === '/groupid') {\n      const gid = ev.source && ev.source.groupId ? ev.source.groupId : '';\n      if (gid) {\n        replyLineText_(replyToken, `\u2705 \u672c\u7fa4\u7d44 ID \u70ba\uff1a\\n${gid}\\n\\n\u8acb\u5c07\u4e0a\u65b9\u4ee3\u78bc\u8cbc\u5230 GAS \u7684 CONFIG.GROUP_ID \u4e26\u91cd\u65b0\u90e8\u7f72\uff08\u6216\u76f4\u63a5\u65bc\u7fa4\u7d44\u8f38\u5165\u300c/\u7d81\u5b9a\u7fa4\u7d44 ${CONFIG.APP_SECRET}\u300d\u81ea\u52d5\u5132\u5b58\uff09\u3002`);\n      } else {\n        replyLineText_(replyToken, '\u2139\ufe0f \u8acb\u5728\u300cLINE \u7fa4\u7d44\u300d\u5167\u8f38\u5165 /\u7fa4\u7d44ID \u624d\u80fd\u53d6\u5f97\u7fa4\u7d44\u4ee3\u78bc\u3002');\n      }\n      return;\n    }\n\n    // 2. \u4e00\u9375\u81ea\u52d5\u7d81\u5b9a\u7fa4\u7d44\uff08\u514d\u6539\u7a0b\u5f0f\u78bc\uff09\n    if (text === '/\u7d81\u5b9a\u7fa4\u7d44 ' + CONFIG.APP_SECRET) {\n      const gid = ev.source && ev.source.groupId ? ev.source.groupId : '';\n      if (gid) {\n        props.setProperty('SAVED_GROUP_ID', gid);\n        replyLineText_(replyToken, `\u2705 \u5df2\u81ea\u52d5\u7d81\u5b9a\u6b64\u7fa4\u7d44\u70ba AN-duty \u6bcf\u65e5 09:00 \u63db\u73ed\u901a\u77e5\u7fa4\u7d44\uff01\\n(ID: ${gid})`);\n      }\n      return;\n    }\n\n    // 3. \u53d6\u5f97\u500b\u4eba User ID\uff08\u7d66\u7ba1\u7406\u54e1\u6e2c\u8a66\u7528\uff09\n    if (text === '/\u6211\u7684ID' || text === '/myid') {\n      const uid = ev.source && ev.source.userId ? ev.source.userId : '';\n      if (uid) {\n        replyLineText_(replyToken, `\u2705 \u60a8\u7684 LINE User ID\uff1a\\n${uid}\\n\\n\u53ef\u8cbc\u5165 GAS \u7684 CONFIG.ADMIN_USER_ID \u9032\u884c\u55ae\u4eba\u6e2c\u8a66\u63a8\u64ad\uff08\u50c5\u6263 1 \u5247\uff09\u3002`);\n      }\n      return;\n    }\n\n    // 4. \u514d\u8cbb\u5373\u6642\u67e5\u8a62\u6700\u65b0\u63db\u73ed Log\uff08\u7fa4\u7d44\u5167\u4efb\u4f55\u540c\u4ec1\u7686\u53ef\u514d\u8cbb\u67e5\u8a62\uff0c\u4e0d\u6263 200 \u5247\u984d\u5ea6\uff01\uff09\n    if (/^(\u63db\u73ed|\u67e5\u63db\u73ed|\u63db\u73edlog|\u63db\u73ed\u7d00\u9304)$/i.test(text)) {\n      const latestKey = props.getProperty('LATEST_MONTH_KEY') || '';\n      const raw = latestKey ? props.getProperty('MONTH_' + latestKey) : '';\n      if (!raw) {\n        replyLineText_(replyToken, '\u2139\ufe0f \u76ee\u524d\u5c1a\u672a\u540c\u6b65\u5230\u63db\u73ed\u7d00\u9304\uff0c\u8acb\u65bc\u73ed\u8868\u7cfb\u7d71\u57f7\u884c\u63db\u73ed\u6216\u6309\u300c\u5132\u5b58\u8a2d\u5b9a\u4e26\u540c\u6b65\u81f3 LINE \u6a5f\u5668\u4eba\u300d\u3002');\n        return;\n      }\n      try {\n        const snap = JSON.parse(raw);\n        const todayStr = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd');\n        const msg = formatSwapDigestMessage_(snap, todayStr, 0, snap.daysBefore || 5, 0, true);\n        replyLineText_(replyToken, msg);\n      } catch (err) {\n        replyLineText_(replyToken, '\u26a0\ufe0f \u8b80\u53d6\u63db\u73ed\u7d00\u9304\u7570\u5e38\uff0c\u8acb\u7a0d\u5f8c\u518d\u8a66\u3002');\n      }\n    }\n  });\n}\n\n// ============================================================================\n// \u8a0a\u606f\u683c\u5f0f\u5316\u5f15\u64ce\uff08\u7cbe\u7c21\u7248\uff1a\u50c5\u5217\u65e5\u671f\u3001\u63db\u73ed\u540c\u4ec1\u3001\u66f4\u63db/\u8b8a\u52d5\u73ed\u5225\uff0b\u78ba\u8a8d\u63d0\u9192\uff09\n// ============================================================================\nfunction formatSwapDigestMessage_(snap, todayStr, dayIdx, totalDays, lastPushedSeq, isFreeQuery) {\n  const recs = Array.isArray(snap.records) ? snap.records : [];\n  const monthTitle = `${snap.year}\u5e74${snap.month}\u6708`;\n  const header = isFreeQuery\n    ? `\ud83d\udccb \u3010${monthTitle}\u3011\u63db\u73ed\u7d00\u9304`\n    : `\ud83d\udce2 \u3010${monthTitle}\u3011\u63db\u73ed\u901a\u77e5`;\n\n  const lines = [header];\n\n  if (recs.length === 0) {\n    lines.push('\u76ee\u524d\u5c1a\u7121\u63db\u73ed\u7d00\u9304\u3002');\n  } else {\n    const newRecs = lastPushedSeq > 0 ? recs.filter(r => (Number(r.seq) || 0) > lastPushedSeq) : [];\n    const showList = (!isFreeQuery && snap.logScope === 'recent24h' && lastPushedSeq > 0) ? newRecs : recs;\n\n    if (showList.length === 0) {\n      lines.push('\u6628\u65e5\u4ee5\u4f86\u7121\u65b0\u589e\u63db\u73ed\u7570\u52d5\u3002');\n    } else {\n      // \u5c55\u958b\u6bcf\u4e00\u65e5\u7684\u7cbe\u7c21\u9805\u76ee\u4e26\u4f9d\u65e5\u671f\u6392\u5e8f\uff08\u65e5\u671f\u3001\u63db\u73ed\u540c\u4ec1\u3001\u66f4\u63db/\u8b8a\u52d5\u73ed\u5225\uff09\n      const dayEntries = [];\n      showList.forEach(r => {\n        const rawSum = String(r.summary || '').trim();\n        if (!rawSum) return;\n        rawSum.split(/\\n|\uff1b/).forEach(seg => {\n          const s = seg.trim();\n          if (!s) return;\n          const m = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\b/);\n          const sortDay = m ? parseInt(m[2], 10) : 99;\n          dayEntries.push({ sortDay, seq: Number(r.seq) || 0, text: s });\n        });\n      });\n      dayEntries.sort((a, b) => (a.sortDay - b.sortDay) || (a.seq - b.seq));\n\n      let charLen = lines.join('\\n').length;\n      let shown = 0;\n      for (let i = 0; i < dayEntries.length; i++) {\n        const entry = dayEntries[i].text;\n        if (charLen + entry.length > 4400) {\n          lines.push(`\u2026\u5c1a\u6709 ${dayEntries.length - shown} \u7b46\u7d00\u9304\uff0c\u8acb\u81f3\u73ed\u8868\u7cfb\u7d71\u67e5\u770b`);\n          break;\n        }\n        lines.push(entry);\n        charLen += entry.length + 1;\n        shown++;\n      }\n    }\n  }\n\n  lines.push('');\n  lines.push('\u26a0\ufe0f \u8acb\u5927\u5bb6\u78ba\u8a8d\u63db\u73ed\u5167\u5bb9\u662f\u5426\u6b63\u78ba\uff01');\n  if (snap.siteUrl) {\n    lines.push(`\ud83d\udd17 ${snap.siteUrl}`);\n  }\n  return lines.join('\\n');\n}\n\n// ============================================================================\n// \u65e5\u671f\u5340\u9593\u8207 LINE API \u547c\u53eb\u5de5\u5177\n// ============================================================================\nfunction computePushWindowDates_(deadlineStr, daysBefore, includeDeadlineDay) {\n  if (!deadlineStr || !/^\\d{4}-\\d{2}-\\d{2}$/.test(deadlineStr)) return [];\n  const parts = deadlineStr.split('-').map(Number);\n  const endD = new Date(parts[0], parts[1] - 1, parts[2]);\n  const n = Math.max(1, Math.min(10, Number(daysBefore) || 5));\n  const out = [];\n  const endOffset = includeDeadlineDay ? 0 : -1;\n  const startOffset = endOffset - (n - 1);\n  for (let off = startOffset; off <= endOffset; off++) {\n    const dt = new Date(endD.getFullYear(), endD.getMonth(), endD.getDate() + off);\n    out.push(Utilities.formatDate(dt, CONFIG.TIMEZONE, 'yyyy-MM-dd'));\n  }\n  return out;\n}\n\nfunction diffDays_(fromYmd, toYmd) {\n  const a = fromYmd.split('-').map(Number);\n  const b = toYmd.split('-').map(Number);\n  const d1 = Date.UTC(a[0], a[1] - 1, a[2]);\n  const d2 = Date.UTC(b[0], b[1] - 1, b[2]);\n  return Math.round((d2 - d1) / 86400000);\n}\n\nfunction getActiveMonthKeys_(props) {\n  try {\n    const arr = JSON.parse(props.getProperty('ACTIVE_MONTHS') || '[]');\n    return Array.isArray(arr) ? arr : [];\n  } catch (_) {\n    return [];\n  }\n}\n\nfunction getEffectiveGroupId_(props) {\n  const saved = props.getProperty('SAVED_GROUP_ID') || '';\n  if (saved) return saved;\n  return String(CONFIG.GROUP_ID || '').trim();\n}\n\nfunction getEffectiveAdminUid_(props) {\n  return String(CONFIG.ADMIN_USER_ID || '').trim();\n}\n\nfunction pushLineText_(toId, text) {\n  const url = 'https://api.line.me/v2/bot/message/push';\n  const resp = UrlFetchApp.fetch(url, {\n    method: 'post',\n    contentType: 'application/json',\n    headers: { Authorization: 'Bearer ' + CONFIG.CHANNEL_ACCESS_TOKEN },\n    payload: JSON.stringify({\n      to: toId,\n      messages: [{ type: 'text', text: String(text || '').slice(0, 4950) }]\n    }),\n    muteHttpExceptions: true\n  });\n  const code = resp.getResponseCode();\n  if (code >= 200 && code < 300) return { ok: true, status: code };\n  return { ok: false, status: code, error: resp.getContentText() };\n}\n\nfunction replyLineText_(replyToken, text) {\n  const url = 'https://api.line.me/v2/bot/message/reply';\n  UrlFetchApp.fetch(url, {\n    method: 'post',\n    contentType: 'application/json',\n    headers: { Authorization: 'Bearer ' + CONFIG.CHANNEL_ACCESS_TOKEN },\n    payload: JSON.stringify({\n      replyToken: replyToken,\n      messages: [{ type: 'text', text: String(text || '').slice(0, 4950) }]\n    }),\n    muteHttpExceptions: true\n  });\n}\n\nfunction getLineQuotaUsage_() {\n  try {\n    const hdr = { Authorization: 'Bearer ' + CONFIG.CHANNEL_ACCESS_TOKEN };\n    const qResp = UrlFetchApp.fetch('https://api.line.me/v2/bot/message/quota', { headers: hdr, muteHttpExceptions: true });\n    const cResp = UrlFetchApp.fetch('https://api.line.me/v2/bot/message/quota/consumption', { headers: hdr, muteHttpExceptions: true });\n    const qJson = JSON.parse(qResp.getContentText() || '{}');\n    const cJson = JSON.parse(cResp.getContentText() || '{}');\n    return {\n      type: qJson.type || 'limited',\n      limit: Number(qJson.value) || 200,\n      used: Number(cJson.totalUsage) || 0\n    };\n  } catch (err) {\n    return { error: String(err) };\n  }\n}\n\nfunction jsonOut_(obj) {\n  return ContentService\n    .createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n";
+
+    function updateLineNotifyMenuBadge() {
+      const badge = document.getElementById('lineNotifyMenuBadge');
+      if (!badge) return;
+      const cfg = normalizeLineNotifyConfig(state.lineNotifyConfig);
+      const isOn = !!(cfg.enabled && cfg.gasUrl);
+      badge.classList.toggle('hidden', !isOn);
+    }
+
+    function inferDeadlineDateForMonth(year, month, swapDeadlineStr = '') {
+      const s = String(swapDeadlineStr || '').trim();
+      const m = s.match(/(\d{1,2})\s*[\/\-月]\s*(\d{1,2})/);
+      if (m) {
+        const mm = parseInt(m[1], 10);
+        const dd = parseInt(m[2], 10);
+        if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
+          const yy = mm > month ? (year - 1) : year;
+          const maxD = getDaysInMonth(yy, mm);
+          const safeD = Math.min(dd, maxD);
+          return `${yy}-${String(mm).padStart(2, '0')}-${String(safeD).padStart(2, '0')}`;
+        }
+      }
+      const py = month === 1 ? year - 1 : year;
+      const pm = month === 1 ? 12 : month - 1;
+      return `${py}-${String(pm).padStart(2, '0')}-21`;
+    }
+
+    function getEffectiveLineDeadlineDate(year = state.year, month = state.month) {
+      const cfg = normalizeLineNotifyConfig(state.lineNotifyConfig);
+      const mk = monthDocId(year, month);
+      if (cfg.deadlinesByMonth && cfg.deadlinesByMonth[mk]) return cfg.deadlinesByMonth[mk];
+      return inferDeadlineDateForMonth(year, month, state.swapDeadline);
+    }
+
+    function computeLinePushWindowDates(deadlineYmd, daysBefore = 5, includeDeadlineDay = true) {
+      if (!deadlineYmd || !/^\d{4}-\d{2}-\d{2}$/.test(deadlineYmd)) return [];
+      const [y, m, d] = deadlineYmd.split('-').map(Number);
+      const n = Math.max(1, Math.min(10, Number(daysBefore) || 5));
+      const endOffset = includeDeadlineDay ? 0 : -1;
+      const startOffset = endOffset - (n - 1);
+      const out = [];
+      for (let off = startOffset; off <= endOffset; off++) {
+        const dt = new Date(y, m - 1, d + off);
+        const ymd = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        out.push({
+          ymd,
+          label: `${dt.getMonth() + 1}/${dt.getDate()}(${WEEKDAY_NAMES[dt.getDay()]})`
+        });
+      }
+      return out;
+    }
+
+    function formatSwapRecordOneLine(rec) {
+      const ctrlObj = getCtrlTagObj();
+      const byDay = {};
+      (rec.changes || []).forEach(ch => {
+        if (!byDay[ch.day]) byDay[ch.day] = [];
+        byDay[ch.day].push(ch);
+      });
+      return Object.keys(byDay).map(Number).sort((a, b) => a - b).map(d => {
+        const items = byDay[d].map(ch => {
+          const nurse = state.staff.find(n => n.id === ch.staffId);
+          const nm = nurse ? nurse.name : ch.staffId;
+          const parts = [];
+          if ((ch.fromShift || '') !== (ch.toShift || '')) {
+            parts.push(`${ch.fromShift || '空'}→${ch.toShift || '空'}`);
+          }
+          if (ch.toTag !== undefined && (ch.fromTag || '') !== (ch.toTag || '')) {
+            if (ch.toTag === ctrlObj.id) parts.push(`+${ctrlObj.name}`);
+            else if (ch.fromTag === ctrlObj.id) parts.push(`-${ctrlObj.name}`);
+          }
+          return `${nm}(${parts.join(' ')})`;
+        }).join(' ⇄ ');
+        return `${state.month}/${d} ${items}`;
+      }).join('\n');
+    }
+
+    function buildLineSwapDigestPreviewText(cfgOverride = null, deadlineOverride = null) {
+      const cfg = normalizeLineNotifyConfig(cfgOverride || state.lineNotifyConfig);
+      const recs = state.swapRecords || [];
+      const siteUrl = cfg.siteUrl || '';
+      const lines = [
+        `📢 【${state.year}年${state.month}月】換班通知`
+      ];
+      if (recs.length === 0) {
+        lines.push('目前尚無換班紀錄。');
+      } else {
+        const dayEntries = [];
+        recs.forEach(r => {
+          const rawSum = formatSwapRecordOneLine(r);
+          if (!rawSum) return;
+          rawSum.split('\n').forEach(seg => {
+            const s = seg.trim();
+            if (!s) return;
+            const m = s.match(/^(\d{1,2})\/(\d{1,2})\b/);
+            const sortDay = m ? parseInt(m[2], 10) : 99;
+            dayEntries.push({ sortDay, seq: Number(r.seq) || 0, text: s });
+          });
+        });
+        dayEntries.sort((a, b) => (a.sortDay - b.sortDay) || (a.seq - b.seq));
+        dayEntries.forEach(item => lines.push(item.text));
+      }
+      lines.push('');
+      lines.push('⚠️ 請大家確認換班內容是否正確！');
+      if (siteUrl) lines.push(`🔗 ${siteUrl}`);
+      return lines.join('\n');
+    }
+
+    async function callLineBotGasApi(payload) {
+      const cfg = normalizeLineNotifyConfig(state.lineNotifyConfig);
+      if (!cfg.gasUrl) return { ok: false, error: '尚未填寫 Google Apps Script 網址' };
+      try {
+        const resp = await fetch(cfg.gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            appSource: 'an_duty_web',
+            secret: cfg.secret,
+            ...payload
+          })
+        });
+        const text = await resp.text();
+        try {
+          return JSON.parse(text);
+        } catch (_) {
+          return { ok: resp.ok, raw: text };
+        }
+      } catch (err) {
+        return { ok: false, error: String(err && err.message ? err.message : err) };
+      }
+    }
+
+    let _lineSyncTimer = null;
+    function scheduleAutoSyncSwapLogToLineBot() {
+      const cfg = normalizeLineNotifyConfig(state.lineNotifyConfig);
+      if (!cfg.enabled || !cfg.gasUrl) return;
+      if (_lineSyncTimer) clearTimeout(_lineSyncTimer);
+      _lineSyncTimer = setTimeout(() => {
+        _lineSyncTimer = null;
+        syncSwapLogToLineBot({ silent: true });
+      }, 900);
+    }
+
+    async function syncSwapLogToLineBot({ silent = false } = {}) {
+      const cfg = normalizeLineNotifyConfig(state.lineNotifyConfig);
+      if (!cfg.gasUrl) {
+        if (!silent) showToast('⚠️ 請先填寫 Google Apps Script 部署網址');
+        return { ok: false };
+      }
+      const mk = monthDocId(state.year, state.month);
+      const deadlineDate = getEffectiveLineDeadlineDate(state.year, state.month);
+      const siteUrl = cfg.siteUrl || '';
+      const recordsPayload = (state.swapRecords || []).map(r => ({
+        id: r.id,
+        seq: r.seq,
+        createdAt: r.createdAt,
+        operatorName: r.operatorName || '',
+        type: r.type || '',
+        note: r.note || '',
+        summary: formatSwapRecordOneLine(r)
+      }));
+      const res = await callLineBotGasApi({
+        action: 'sync_swap_log',
+        monthKey: mk,
+        year: state.year,
+        month: state.month,
+        enabled: cfg.enabled,
+        deadlineDate,
+        daysBefore: cfg.daysBefore,
+        includeDeadlineDay: cfg.includeDeadlineDay,
+        logScope: cfg.logScope,
+        skipIfEmpty: cfg.skipIfEmpty,
+        siteUrl,
+        records: recordsPayload
+      });
+      if (!silent) {
+        if (res && res.ok) {
+          showToast(`✅ 已同步 ${state.year}年${state.month}月 換班 Log (${recordsPayload.length} 筆) 至 LINE 機器人！`);
+        } else {
+          showToast(`⚠️ 同步至 LINE 機器人失敗：${(res && res.error) || '請檢查 GAS 網址與部署權限'}`);
+        }
+      }
+      return res;
+    }
+
+    function copySwapLogTextForLine() {
+      const txt = buildLineSwapDigestPreviewText();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => {
+          showToast('📋 已複製 LINE 換班 Log 文字，直接到群組貼上即可（0 額度）！');
+        }).catch(() => showToast('⚠️ 無法存取剪貼簿，請於設定視窗內手動複製'));
+      } else {
+        showToast('⚠️ 瀏覽器不支援自動複製');
+      }
+    }
+
+    function openLineNotifyConfigModal() {
+      const cfg = normalizeLineNotifyConfig(state.lineNotifyConfig);
+      state.lineNotifyConfig = cfg;
+      const canEdit = typeof canManageGlobalRuler === 'function' ? canManageGlobalRuler() : true;
+      const mk = monthDocId(state.year, state.month);
+      const curDeadline = getEffectiveLineDeadlineDate(state.year, state.month);
+      const defaultSiteUrl = cfg.siteUrl || '';
+
+      const bodyHtml = `
+        <div class="space-y-3 text-xs">
+          <!-- Quota & Window Banner -->
+          <div id="lineQuotaCalcBox" class="p-3 rounded-xl border-2 border-emerald-300 bg-emerald-50/70 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-extrabold text-emerald-950 text-sm">📢 LINE 群組定時推播（每日 09:00 推 1 則換班 Log）</span>
+              <span id="lineQuotaCostPill" class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white font-extrabold text-[11px]">40人 × 5日 ＝ 200／200 免費則數</span>
+            </div>
+            <div id="linePushDatesPreview" class="text-[11px] text-emerald-900 font-semibold leading-relaxed"></div>
+            <div id="lineQuotaWarnMsg" class="hidden text-[11px] text-rose-700 font-bold"></div>
+          </div>
+
+          <!-- Core Controls -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="sm:col-span-2 flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <div>
+                <div class="font-bold text-slate-900">啟用每日 09:00 LINE 群組換班 Log 自動推播</div>
+                <div class="text-[11px] text-slate-500">每次換班後系統將自動同步最新 Log 至 Google Apps Script，並於設定的 5 天早上 09:00 準時推送</div>
+              </div>
+              <input id="lnEnabledChk" type="checkbox" ${cfg.enabled ? 'checked' : ''} ${canEdit ? '' : 'disabled'} class="accent-emerald-600 w-4 h-4 rounded" />
+            </label>
+
+            <label class="block p-2.5 rounded-xl bg-amber-50/70 border border-amber-300 space-y-1">
+              <span class="font-extrabold text-amber-950">📅 ${state.year}年${state.month}月「收正式班表日」</span>
+              <input id="lnDeadlineInput" type="date" value="${curDeadline}" ${canEdit ? '' : 'disabled'}
+                class="w-full px-2.5 py-1.5 border border-amber-400 rounded-lg bg-white font-extrabold text-slate-900" />
+            </label>
+
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <div class="grid grid-cols-2 gap-2">
+                <label class="block">
+                  <span class="font-bold text-slate-700">提前天數</span>
+                  <input id="lnDaysBeforeInput" type="number" min="1" max="10" value="${cfg.daysBefore}" ${canEdit ? '' : 'disabled'}
+                    class="mt-0.5 w-full px-2 py-1 border border-slate-300 rounded-lg bg-white font-bold text-center" />
+                </label>
+                <label class="block">
+                  <span class="font-bold text-slate-700">群組人數</span>
+                  <input id="lnGroupSizeInput" type="number" min="1" max="500" value="${cfg.groupSize}" ${canEdit ? '' : 'disabled'}
+                    class="mt-0.5 w-full px-2 py-1 border border-slate-300 rounded-lg bg-white font-bold text-center" />
+                </label>
+              </div>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold text-slate-700">
+                <input id="lnIncludeDeadlineChk" type="checkbox" ${cfg.includeDeadlineDay ? 'checked' : ''} ${canEdit ? '' : 'disabled'} class="accent-emerald-600 rounded" />
+                <span>包含收單日當天（共推 ${cfg.daysBefore} 日，每日 09:00）</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Push Content Options -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+            <label class="block space-y-1">
+              <span class="font-bold text-slate-700">📜 推播換班 Log 內容模式</span>
+              <select id="lnLogScopeSelect" ${canEdit ? '' : 'disabled'} class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-bold text-slate-800">
+                <option value="all" ${cfg.logScope === 'all' ? 'selected' : ''}>推送本月完整換班明細（精簡版）</option>
+                <option value="recent24h" ${cfg.logScope === 'recent24h' ? 'selected' : ''}>僅推送上次通知後新增的換班明細</option>
+              </select>
+            </label>
+            <label class="flex items-center gap-2 pt-4 cursor-pointer select-none font-bold text-slate-700">
+              <input id="lnSkipEmptyChk" type="checkbox" ${cfg.skipIfEmpty ? 'checked' : ''} ${canEdit ? '' : 'disabled'} class="accent-emerald-600 rounded" />
+              <span>若本月尚無任何換班，當日略過推播（省 40 則額度）</span>
+            </label>
+          </div>
+
+          <!-- GAS Endpoint & Secret -->
+          <div class="p-3 rounded-xl bg-sky-50/60 border border-sky-200 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-extrabold text-sky-950">🔗 Google Apps Script 中繼站連線</span>
+              <button type="button" id="btnCopyGasCodeModal" class="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-[11px] transition">📋 複製完整 GAS 程式碼</button>
+            </div>
+            <label class="block space-y-0.5">
+              <span class="font-bold text-slate-700">GAS 網頁應用程式網址（以 /exec 結尾）</span>
+              <input id="lnGasUrlInput" type="url" value="${escapeHtmlText(cfg.gasUrl)}" ${canEdit ? '' : 'disabled'} placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-mono text-[11px]" />
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <label class="block space-y-0.5">
+                <span class="font-bold text-slate-700">驗證密鑰 (需與 GAS 的 APP_SECRET 相同)</span>
+                <input id="lnSecretInput" type="text" value="${escapeHtmlText(cfg.secret)}" ${canEdit ? '' : 'disabled'}
+                  class="w-full px-2.5 py-1 border border-slate-300 rounded-lg bg-white font-mono text-[11px]" />
+              </label>
+              <label class="block space-y-0.5">
+                <span class="font-bold text-slate-700">班表網址（附在 LINE 訊息底部）</span>
+                <input id="lnSiteUrlInput" type="url" value="${escapeHtmlText(defaultSiteUrl)}" ${canEdit ? '' : 'disabled'} placeholder="https://您的帳號.github.io/..."
+                  class="w-full px-2.5 py-1 border border-slate-300 rounded-lg bg-white font-mono text-[11px]" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Live Message Preview & Action Buttons -->
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-slate-800">👀 今日推播訊息預覽</span>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" id="btnLnCheckQuota" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg font-bold text-[11px]">📊 查本月剩餘額度</button>
+                <button type="button" id="btnLnTestAdmin" class="px-2.5 py-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 rounded-lg font-bold text-[11px]">🧪 測推管理員 (1則)</button>
+                <button type="button" id="btnLnPushGroupNow" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg font-bold text-[11px]">📢 立即推給群組</button>
+              </div>
+            </div>
+            <pre id="lnPreviewBox" class="p-3 rounded-xl bg-slate-900 text-emerald-100 text-[11px] leading-relaxed whitespace-pre-wrap max-h-48 overflow-y-auto font-sans"></pre>
+            <div id="lnStatusFeedback" class="hidden p-2 rounded-xl text-[11px] font-bold"></div>
+          </div>
+          ${canEdit ? '' : '<div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 font-bold">🔒 非管理員 (admin) 僅供預覽，修改與推送需由管理員登入操作。</div>'}
+        </div>
+      `;
+
+      const readFormCfg = () => {
+        const dlMap = { ...(state.lineNotifyConfig.deadlinesByMonth || {}) };
+        const dlVal = document.getElementById('lnDeadlineInput')?.value || '';
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dlVal)) dlMap[mk] = dlVal;
+        return normalizeLineNotifyConfig({
+          ...state.lineNotifyConfig,
+          enabled: !!document.getElementById('lnEnabledChk')?.checked,
+          gasUrl: document.getElementById('lnGasUrlInput')?.value || '',
+          secret: document.getElementById('lnSecretInput')?.value || '',
+          groupSize: parseInt(document.getElementById('lnGroupSizeInput')?.value, 10) || 40,
+          daysBefore: parseInt(document.getElementById('lnDaysBeforeInput')?.value, 10) || 5,
+          includeDeadlineDay: !!document.getElementById('lnIncludeDeadlineChk')?.checked,
+          logScope: document.getElementById('lnLogScopeSelect')?.value || 'all',
+          skipIfEmpty: !!document.getElementById('lnSkipEmptyChk')?.checked,
+          siteUrl: document.getElementById('lnSiteUrlInput')?.value || '',
+          deadlinesByMonth: dlMap
+        });
+      };
+
+      const modalBtns = [{ text: '關閉', onClick: closeModal }];
+      if (canEdit) {
+        modalBtns.push({
+          text: '💾 儲存設定並同步至 LINE 機器人',
+          className: 'px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold shadow-sm',
+          onClick: async () => {
+            const nextCfg = readFormCfg();
+            state.lineNotifyConfig = nextCfg;
+            updateLineNotifyMenuBadge();
+            saveStateToStorage({ immediateCloud: true, forceSettingsOnly: true });
+            if (nextCfg.gasUrl) {
+              await syncSwapLogToLineBot({ silent: false });
+            } else {
+              showToast('💾 已儲存 LINE 推播設定（填入 GAS 網址後即可開始同步）');
+            }
+            closeModal();
+          }
+        });
+      }
+      showModal('💬 LINE 群組每日 09:00 換班 Log 推播設定', bodyHtml, modalBtns);
+
+      const refreshPreview = () => {
+        const cur = readFormCfg();
+        const dl = cur.deadlinesByMonth[mk] || curDeadline;
+        const dates = computeLinePushWindowDates(dl, cur.daysBefore, cur.includeDeadlineDay);
+        const totalQuota = cur.groupSize * cur.daysBefore;
+        const pill = document.getElementById('lineQuotaCostPill');
+        const warn = document.getElementById('lineQuotaWarnMsg');
+        const datesEl = document.getElementById('linePushDatesPreview');
+        const prevEl = document.getElementById('lnPreviewBox');
+        if (pill) {
+          pill.textContent = `${cur.groupSize}人 × ${cur.daysBefore}日 ＝ ${totalQuota}／200 免費則數`;
+          pill.className = totalQuota <= 200
+            ? 'px-2.5 py-0.5 rounded-full bg-emerald-600 text-white font-extrabold text-[11px]'
+            : 'px-2.5 py-0.5 rounded-full bg-rose-600 text-white font-extrabold text-[11px]';
+        }
+        if (warn) {
+          if (totalQuota > 200) {
+            warn.textContent = `⚠️ 注意：${cur.groupSize}人 × ${cur.daysBefore}日 ＝ ${totalQuota} 則，超出 LINE 輕用量免費上限 (200 則／月)！建議將天數改為 ${Math.max(1, Math.floor(200 / cur.groupSize))} 天，或升級中用量方案。`;
+            warn.className = 'text-[11px] text-rose-700 font-bold';
+          } else if (totalQuota === 200) {
+            warn.textContent = '💡 剛好用滿 200 則免費額度！測試時請用「🧪 測推管理員 (1則)」，勿用群組測試，避免第 5 天額度不足。';
+            warn.className = 'text-[11px] text-amber-800 font-bold';
+          } else {
+            warn.classList.add('hidden');
+          }
+        }
+        if (datesEl) {
+          datesEl.innerHTML = dates.length > 0
+            ? `⏰ 預計 09:00 自動推播日（共 ${dates.length} 天）：` + dates.map(x => `<span class="inline-block px-1.5 py-0.2 mr-1 rounded bg-white border border-emerald-300 text-emerald-900 font-bold">${x.label}</span>`).join('')
+            : '⚠️ 請選擇收正式班表日期';
+        }
+        if (prevEl) prevEl.textContent = buildLineSwapDigestPreviewText(cur, dl);
+      };
+
+      ['lnDeadlineInput', 'lnDaysBeforeInput', 'lnGroupSizeInput', 'lnIncludeDeadlineChk', 'lnLogScopeSelect', 'lnSiteUrlInput'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.onchange = refreshPreview;
+        if (el && el.tagName === 'INPUT') el.oninput = refreshPreview;
+      });
+      refreshPreview();
+
+      const setFeedback = (msg, ok = true) => {
+        const fb = document.getElementById('lnStatusFeedback');
+        if (!fb) return;
+        fb.textContent = msg;
+        fb.className = ok
+          ? 'p-2 rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200'
+          : 'p-2 rounded-xl text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200';
+      };
+
+      const btnCopyGas = document.getElementById('btnCopyGasCodeModal');
+      if (btnCopyGas) {
+        btnCopyGas.onclick = () => {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(LINE_BOT_GAS_TEMPLATE).then(() => {
+              showToast('📋 已複製完整 Google Apps Script 程式碼！');
+              setFeedback('✅ 已複製完整 GAS 程式碼，請貼到 https://script.google.com 並部署。', true);
+            });
+          }
+        };
+      }
+
+      const btnCheckQ = document.getElementById('btnLnCheckQuota');
+      if (btnCheckQ) {
+        btnCheckQ.onclick = async () => {
+          state.lineNotifyConfig = readFormCfg();
+          setFeedback('⏳ 正在向 LINE 機器人查詢狀態與本月已用則數…', true);
+          const res = await callLineBotGasApi({ action: 'get_status' });
+          if (res && res.ok) {
+            const q = res.quota || {};
+            const used = Number(q.used) || 0;
+            const lim = Number(q.limit) || 200;
+            const grpTxt = res.hasGroupId ? '✅ 已綁定群組' : '⚠️ 尚未設定 GROUP_ID';
+            const lastTxt = res.lastPush ? `｜上次推播：${res.lastPush.date}` : '';
+            setFeedback(`${grpTxt} ｜ 本月 LINE 已用額度：${used} / ${lim} 則（剩餘 ${Math.max(0, lim - used)} 則）${lastTxt}`, true);
+          } else {
+            setFeedback(`⚠️ 查詢失敗：${(res && res.error) || '請確認 GAS 已正確部署並設為「所有人可存取」'}`, false);
+          }
+        };
+      }
+
+      const btnTestAdmin = document.getElementById('btnLnTestAdmin');
+      if (btnTestAdmin) {
+        btnTestAdmin.onclick = async () => {
+          if (!canEdit) return;
+          state.lineNotifyConfig = readFormCfg();
+          const dl = state.lineNotifyConfig.deadlinesByMonth[mk] || curDeadline;
+          const previewText = buildLineSwapDigestPreviewText(state.lineNotifyConfig, dl);
+          setFeedback('⏳ 正在發送管理員單人測試推播（僅扣 1 則）…', true);
+          const res = await callLineBotGasApi({ action: 'test_admin', previewText });
+          if (res && res.ok) setFeedback('✅ 已發送測試推播至管理員個人 LINE！', true);
+          else setFeedback(`⚠️ 測試失敗：${(res && res.error) || '未知錯誤'}`, false);
+        };
+      }
+
+      const btnPushGroup = document.getElementById('btnLnPushGroupNow');
+      if (btnPushGroup) {
+        btnPushGroup.onclick = async () => {
+          if (!canEdit) return;
+          const cur = readFormCfg();
+          if (!window.confirm(`確定要立即推送本則換班 Log 到 LINE 群組嗎？\n（約消耗 ${cur.groupSize} 則本月免費額度）`)) return;
+          state.lineNotifyConfig = cur;
+          const dl = cur.deadlinesByMonth[mk] || curDeadline;
+          const previewText = buildLineSwapDigestPreviewText(cur, dl);
+          setFeedback('⏳ 正在推送至 LINE 群組…', true);
+          const res = await callLineBotGasApi({ action: 'push_group_now', monthKey: mk, previewText });
+          if (res && res.ok) {
+            setFeedback(`✅ 已立即推送至 LINE 群組（消耗約 ${cur.groupSize} 則）！`, true);
+            showToast('📢 已立即推送換班 Log 至 LINE 群組！');
+          } else {
+            setFeedback(`⚠️ 群組推播失敗：${(res && res.error) || '未知錯誤'}`, false);
+          }
+        };
       }
     }
 
@@ -20311,6 +20833,18 @@
           updateSwapLogVisibility();
         };
       }
+      const btnOpenLineMenu = document.getElementById('btnOpenLineNotifyModal');
+      if (btnOpenLineMenu) {
+        btnOpenLineMenu.onclick = () => {
+          document.getElementById('otherSettingsMenu')?.classList.add('hidden');
+          openLineNotifyConfigModal();
+        };
+      }
+      const btnSwapOpenLine = document.getElementById('btnSwapOpenLineConfig');
+      if (btnSwapOpenLine) btnSwapOpenLine.onclick = () => openLineNotifyConfigModal();
+      const btnSwapCopyLine = document.getElementById('btnSwapCopyLineSummary');
+      if (btnSwapCopyLine) btnSwapCopyLine.onclick = () => copySwapLogTextForLine();
+      updateLineNotifyMenuBadge();
       document.getElementById('btnSwapModeDirect').onclick = () => {
         clearMobileSwapSelection(false);
         state.swapUi.mode = 'direct';
@@ -22220,6 +22754,7 @@ service cloud.firestore {
           if (s.rulerConfig) { state.rulerConfig = normalizeRulerConfig(s.rulerConfig); applyRulerConfigStyles(); }
           if (s.dividerConfig) { state.dividerConfig = normalizeDividerConfig(s.dividerConfig); applyDividerConfigStyles(); }
           if (s.nurseTooltipConfig) state.nurseTooltipConfig = normalizeNurseTooltipConfig(s.nurseTooltipConfig);
+          if (s.lineNotifyConfig) { state.lineNotifyConfig = normalizeLineNotifyConfig(s.lineNotifyConfig); if (typeof updateLineNotifyMenuBadge === 'function') updateLineNotifyMenuBadge(); }
           if (typeof s.enableExtra10 === 'boolean') state.enableExtra10 = s.enableExtra10;
           if (typeof s.showHolidayWorkStat === 'boolean') state.showHolidayWorkStat = s.showHolidayWorkStat;
           if (typeof s.showOvertimeStats === 'boolean') state.showOvertimeStats = s.showOvertimeStats;
