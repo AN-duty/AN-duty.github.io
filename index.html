@@ -120,25 +120,54 @@
       border-bottom: 2px solid #0d9488 !important;
     }
 
-    /* Crosshair Row & Column Highlight (Normal Mode) */
+    /* Crosshair Row & Column Highlight (Global Admin-Configurable Ruler) */
+    :root {
+      --ruler-color: #0284c7;
+      --ruler-col-color: rgba(2, 132, 199, 0.58);
+      --ruler-name-bg: #e0f2fe;
+      --ruler-name-text: #0369a1;
+      --ruler-glow: rgba(2, 132, 199, 0.36);
+      --ruler-thickness: 1.5px;
+      --ruler-outline: 2px;
+    }
     .schedule-table tr.edit-row-active td {
-      box-shadow: inset 0 1.5px 0 #0284c7, inset 0 -1.5px 0 #0284c7;
+      box-shadow: inset 0 var(--ruler-thickness) 0 var(--ruler-color), inset 0 calc(-1 * var(--ruler-thickness)) 0 var(--ruler-color);
     }
     .schedule-table tr.edit-row-active td.sticky-col {
-      background-color: #e0f2fe !important;
-      color: #0369a1 !important;
+      background-color: var(--ruler-name-bg) !important;
+      color: var(--ruler-name-text) !important;
     }
     .schedule-table td.edit-col-active {
-      box-shadow: inset 1.5px 0 0 rgba(2, 132, 199, 0.55), inset -1.5px 0 0 rgba(2, 132, 199, 0.55);
+      box-shadow: inset var(--ruler-thickness) 0 0 var(--ruler-col-color), inset calc(-1 * var(--ruler-thickness)) 0 0 var(--ruler-col-color);
     }
     .schedule-table th.edit-col-active {
-      background-color: #0284c7 !important;
+      background-color: var(--ruler-color) !important;
       color: #ffffff !important;
     }
     .schedule-table td.edit-cell-active {
-      outline: 2px solid #0284c7 !important;
-      outline-offset: -2px;
+      outline: var(--ruler-outline) solid var(--ruler-color) !important;
+      outline-offset: calc(-1 * var(--ruler-outline));
       z-index: 15;
+    }
+    @keyframes rulerRowColPulse {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(0.94); }
+    }
+    @keyframes rulerActiveCellBeacon {
+      0%, 100% {
+        box-shadow: 0 0 0 0 var(--ruler-glow), inset 0 0 0 0 var(--ruler-glow);
+      }
+      50% {
+        box-shadow: 0 0 0 3px var(--ruler-glow), inset 0 0 8px var(--ruler-glow);
+      }
+    }
+    body.ruler-animate-on .schedule-table tr.edit-row-active td,
+    body.ruler-animate-on .schedule-table td.edit-col-active {
+      transition: box-shadow 0.16s ease, background-color 0.16s ease;
+      animation: rulerRowColPulse 1.55s ease-in-out infinite;
+    }
+    body.ruler-animate-on .schedule-table td.edit-cell-active {
+      animation: rulerActiveCellBeacon 1.15s ease-in-out infinite !important;
     }
 
     /* Rule violation indicator */
@@ -1467,7 +1496,7 @@
       background-image: linear-gradient(rgba(244, 63, 94, 0.09), rgba(244, 63, 94, 0.09));
     }
     .schedule-table tr.edit-row-active td.pleave-today-col {
-      box-shadow: inset 2.5px 0 0 #e11d48, inset -2.5px 0 0 #e11d48, inset 0 1.5px 0 #0284c7, inset 0 -1.5px 0 #0284c7 !important;
+      box-shadow: inset 2.5px 0 0 #e11d48, inset -2.5px 0 0 #e11d48, inset 0 var(--ruler-thickness) 0 var(--ruler-color), inset 0 calc(-1 * var(--ruler-thickness)) 0 var(--ruler-color) !important;
       background-image: linear-gradient(rgba(244, 63, 94, 0.16), rgba(244, 63, 94, 0.16));
     }
     .pleave-today-col-bottom {
@@ -3062,9 +3091,35 @@
             <button type="button" id="btnStatsPreMerged" class="px-2 py-1 rounded-lg font-semibold text-slate-600 hover:text-rose-800 transition">📊 預假合併</button>
             <button type="button" id="btnStatsPreBoth" class="px-2 py-1 rounded-lg font-bold bg-rose-600 text-white transition">📑 分開＋合併</button>
           </div>
-          <div class="inline-flex bg-white p-0.5 rounded-xl border border-sky-300" title="切換統計依據：原始主班表或換班後最終班表">
-            <button type="button" id="btnStatsSourceMain" class="px-2 py-1 rounded-lg font-bold bg-sky-600 text-white transition">📋 依主班表</button>
-            <button type="button" id="btnStatsSourceSwapped" class="px-2 py-1 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition">🔄 依換班後最終表</button>
+          <div class="inline-flex bg-white p-0.5 rounded-xl border border-sky-300" title="切換統計與人名浮窗依據：原始班表或正式班表（含換班後最終表）">
+            <button type="button" id="btnStatsSourceMain" class="px-2 py-1 rounded-lg font-bold bg-sky-600 text-white transition">📋 依原始班表</button>
+            <button type="button" id="btnStatsSourceSwapped" class="px-2 py-1 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition">✅ 依正式班表</button>
+          </div>
+        </div>
+
+        <!-- Nurse Hover Tooltip Control & Historical Range Bar -->
+        <div class="px-3 py-2 rounded-xl bg-indigo-50/60 border border-indigo-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-bold text-indigo-950">
+              <input id="chkNurseTooltipEnabled" type="checkbox" checked class="accent-indigo-600 w-3.5 h-3.5 rounded" />
+              <span>👁️ 滑鼠移至人名前顯示統計浮窗</span>
+            </label>
+            <span id="nurseTooltipSourceBadge" class="px-2 py-0.5 rounded-lg bg-white border border-indigo-200 text-[11px] font-bold text-sky-800">目前連動：📋 原始班表</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="font-bold text-slate-700">📜 浮窗歷史統計區間：</span>
+            <select id="nurseTooltipHistModeSelect" class="px-2 py-1 rounded-lg border border-indigo-300 bg-white font-bold text-slate-800 cursor-pointer">
+              <option value="all">全部過去月份（含基數）</option>
+              <option value="last3">近 3 個月</option>
+              <option value="last6">近 6 個月</option>
+              <option value="syncStats">同步上方統計查詢區間</option>
+              <option value="custom">自訂起迄月份</option>
+            </select>
+            <div id="nurseTooltipCustomRangeWrap" class="hidden items-center gap-1">
+              <select id="nurseTooltipHistStartSelect" class="px-2 py-1 rounded-lg border border-indigo-300 bg-white font-bold text-slate-800 cursor-pointer"></select>
+              <span class="text-slate-400">～</span>
+              <select id="nurseTooltipHistEndSelect" class="px-2 py-1 rounded-lg border border-indigo-300 bg-white font-bold text-slate-800 cursor-pointer"></select>
+            </div>
           </div>
         </div>
 
@@ -3123,14 +3178,44 @@
           </div>
         </div>
 
-        <!-- Line Chart: Monthly Trend -->
-        <div class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col gap-2">
+        <!-- Line Chart: Monthly Trend (E含EF, 12, 10, 10R, 換班給別人次數 + 細項) -->
+        <div class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col gap-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-bold text-slate-800">📉 歷月主要班別與預假趨勢</h3>
-            <span class="text-[11px] text-slate-400">自動彙整資料庫中所有已儲存月份</span>
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">📉 歷月主要班別與換班讓出趨勢（E含EF・12・10・10R・換班給別人）</h3>
+              <p class="text-[11px] text-slate-500">自動彙整資料庫所有已儲存月份；「換班給別人」統計原始班表有排、但正式班表已無該班別之次數與細項。</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <span class="font-semibold text-slate-600">檢視對象：</span>
+              <select id="statsTrendStaffSelect" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-50 font-bold text-slate-800 cursor-pointer">
+                <option value="__all__">👥 全體合計</option>
+              </select>
+            </div>
           </div>
           <div class="relative w-full h-64">
             <canvas id="statsTrendChart"></canvas>
+          </div>
+
+          <!-- Given-Away Swaps Breakdown Details (原始班表有，但正式沒有，含細項) -->
+          <div class="border-t border-slate-200 pt-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-extrabold text-rose-900">🔄 換班給別人次數細項（原始班表有 → 正式班表無）</span>
+                <span id="givenAwaySummaryBadge" class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200 text-[11px] font-bold">共 0 次</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <select id="givenAwayMonthFilter" class="px-2 py-1 rounded-lg border border-slate-300 bg-white font-bold text-slate-700 cursor-pointer">
+                  <option value="__all__">全部已存月份</option>
+                </select>
+                <select id="givenAwayCatFilter" class="px-2 py-1 rounded-lg border border-slate-300 bg-white font-bold text-slate-700 cursor-pointer">
+                  <option value="all">全部讓出班別</option>
+                  <option value="key4">僅看 E(含EF) / 12 / 10 / 10R</option>
+                  <option value="toOff">僅看換成休假 (OFF/假別)</option>
+                </select>
+              </div>
+            </div>
+            <div id="givenAwayCategoryPills" class="flex flex-wrap items-center gap-1.5 text-[11px]"></div>
+            <div id="givenAwayDetailsTableWrap" class="overflow-auto max-h-64 border border-slate-200 rounded-xl bg-white"></div>
           </div>
         </div>
       </div>
@@ -3273,6 +3358,97 @@
 
     <!-- TAB 5: COLOR PALETTE SETTINGS -->
     <section id="tab-colors" class="tab-panel hidden flex-col gap-3">
+      <!-- Global Crosshair Ruler Style Settings (Admin Only) -->
+      <div id="rulerSettingsCard" class="bg-white rounded-2xl border-2 border-sky-200 shadow-sm p-4 space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base font-bold text-slate-800">📐 全區塊班表尺規對照設定（原始／正式／預覽／換班／P休）</h2>
+              <span id="rulerAdminBadge" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10.5px] font-extrabold">🔐 限管理員設定</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">調整所有班表區塊滑鼠移過時的十字尺規顏色、線條粗細與動畫輔助，儲存後即時套用並同步雲端。</p>
+          </div>
+          <button type="button" id="btnResetRulerConfig" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl text-xs font-semibold transition">↺ 恢復預設尺規</button>
+        </div>
+
+        <div id="rulerSettingsControlsWrap" class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center text-xs">
+          <!-- Controls -->
+          <div class="lg:col-span-7 space-y-2.5">
+            <div class="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="font-bold text-slate-700">🎨 尺規顏色：</span>
+              <input id="rulerColorInput" type="color" value="#0284c7" class="w-8 h-7 rounded cursor-pointer border border-slate-300" />
+              <div class="flex flex-wrap items-center gap-1.5 ml-1">
+                <button type="button" data-ruler-preset="#0284c7" class="ruler-preset-btn w-6 h-6 rounded-full border-2 border-white shadow ring-1 ring-slate-300" style="background:#0284c7;" title="經典海藍"></button>
+                <button type="button" data-ruler-preset="#0d9488" class="ruler-preset-btn w-6 h-6 rounded-full border-2 border-white shadow ring-1 ring-slate-300" style="background:#0d9488;" title="翡翠青綠"></button>
+                <button type="button" data-ruler-preset="#ea580c" class="ruler-preset-btn w-6 h-6 rounded-full border-2 border-white shadow ring-1 ring-slate-300" style="background:#ea580c;" title="活力暖橘"></button>
+                <button type="button" data-ruler-preset="#7c3aed" class="ruler-preset-btn w-6 h-6 rounded-full border-2 border-white shadow ring-1 ring-slate-300" style="background:#7c3aed;" title="質感亮紫"></button>
+                <button type="button" data-ruler-preset="#e11d48" class="ruler-preset-btn w-6 h-6 rounded-full border-2 border-white shadow ring-1 ring-slate-300" style="background:#e11d48;" title="醒目玫紅"></button>
+                <button type="button" data-ruler-preset="#1e293b" class="ruler-preset-btn w-6 h-6 rounded-full border-2 border-white shadow ring-1 ring-slate-300" style="background:#1e293b;" title="深炭黑"></button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="font-bold text-slate-700">📏 尺規粗細：</span>
+                <select id="rulerThicknessSelect" class="px-2.5 py-1 border border-slate-300 rounded-lg bg-white font-bold text-slate-800 cursor-pointer">
+                  <option value="1">1px（極細）</option>
+                  <option value="1.5" selected>1.5px（標準）</option>
+                  <option value="2">2px（清晰）</option>
+                  <option value="2.5">2.5px（加粗）</option>
+                  <option value="3">3px（醒目）</option>
+                  <option value="4">4px（超粗）</option>
+                </select>
+              </div>
+              <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-sky-50/70 border border-sky-200 cursor-pointer select-none">
+                <span class="font-bold text-sky-900">✨ 動畫輔助（焦點光暈）</span>
+                <input id="rulerAnimateChk" type="checkbox" class="accent-sky-600 w-4 h-4 rounded" />
+              </label>
+            </div>
+            <div id="rulerReadOnlyHint" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-bold">
+              🔒 目前帳號非管理員 (admin)，僅供檢視目前尺規設定；如需修改請由管理員登入調整。
+            </div>
+          </div>
+
+          <!-- Live Mini Preview Table -->
+          <div class="lg:col-span-5 p-2.5 rounded-xl bg-slate-100/80 border border-slate-200 space-y-1.5">
+            <div class="text-[11px] font-bold text-slate-600 flex items-center justify-between">
+              <span>👀 即時尺規對照預覽</span>
+              <span id="rulerPreviewMeta" class="font-mono text-[10px] text-slate-500"></span>
+            </div>
+            <table class="schedule-table w-full text-[11px] bg-white">
+              <thead>
+                <tr>
+                  <th class="sticky-col px-2 py-1 text-left">姓名</th>
+                  <th class="px-1 py-1 text-center">1</th>
+                  <th class="edit-col-active px-1 py-1 text-center">2</th>
+                  <th class="px-1 py-1 text-center">3</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="staff-row-even">
+                  <td class="sticky-col px-2 py-1 font-bold">王小明</td>
+                  <td class="text-center py-1">8</td>
+                  <td class="edit-col-active text-center py-1">E</td>
+                  <td class="text-center py-1">OFF</td>
+                </tr>
+                <tr class="staff-row-odd edit-row-active">
+                  <td class="sticky-col px-2 py-1 font-bold">林美華</td>
+                  <td class="text-center py-1">8a</td>
+                  <td class="edit-col-active edit-cell-active text-center py-1 font-bold">10R</td>
+                  <td class="text-center py-1">8</td>
+                </tr>
+                <tr class="staff-row-even">
+                  <td class="sticky-col px-2 py-1 font-bold">陳大文</td>
+                  <td class="text-center py-1">9R</td>
+                  <td class="edit-col-active text-center py-1">8</td>
+                  <td class="text-center py-1">12</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
@@ -3897,6 +4073,68 @@
       return state.scheduleRules;
     }
 
+    const DEFAULT_RULER_CONFIG = {
+      color: '#0284c7',
+      thickness: 1.5,
+      animate: false
+    };
+
+    function normalizeRulerConfig(cfg) {
+      const src = (cfg && typeof cfg === 'object') ? cfg : {};
+      const color = /^#[0-9a-fA-F]{6}$/.test(String(src.color || '').trim())
+        ? String(src.color).trim()
+        : DEFAULT_RULER_CONFIG.color;
+      const thRaw = parseFloat(src.thickness);
+      const allowedTh = [1, 1.5, 2, 2.5, 3, 4];
+      let thickness = DEFAULT_RULER_CONFIG.thickness;
+      if (Number.isFinite(thRaw)) {
+        thickness = allowedTh.reduce((prev, cur) => Math.abs(cur - thRaw) < Math.abs(prev - thRaw) ? cur : prev, 1.5);
+      }
+      return {
+        color,
+        thickness,
+        animate: !!src.animate
+      };
+    }
+
+    function applyRulerConfigStyles() {
+      const cfg = normalizeRulerConfig(state.rulerConfig);
+      state.rulerConfig = cfg;
+      const hex = cfg.color.replace('#', '');
+      const r = parseInt(hex.slice(0, 2), 16) || 2;
+      const g = parseInt(hex.slice(2, 4), 16) || 132;
+      const b = parseInt(hex.slice(4, 6), 16) || 199;
+      const root = document.documentElement;
+      root.style.setProperty('--ruler-color', cfg.color);
+      root.style.setProperty('--ruler-col-color', `rgba(${r}, ${g}, ${b}, 0.58)`);
+      root.style.setProperty('--ruler-name-bg', `rgba(${r}, ${g}, ${b}, 0.14)`);
+      const lum = (r * 299 + g * 587 + b * 114) / 1000;
+      const textCol = lum > 175 ? '#0f172a' : cfg.color;
+      root.style.setProperty('--ruler-name-text', textCol);
+      root.style.setProperty('--ruler-glow', `rgba(${r}, ${g}, ${b}, 0.36)`);
+      root.style.setProperty('--ruler-thickness', `${cfg.thickness}px`);
+      root.style.setProperty('--ruler-outline', `${Math.max(2, cfg.thickness + 0.5)}px`);
+      document.body.classList.toggle('ruler-animate-on', !!cfg.animate);
+    }
+
+    const DEFAULT_NURSE_TOOLTIP_CONFIG = {
+      enabled: true,
+      histRangeMode: 'all', // 'all' | 'last3' | 'last6' | 'syncStats' | 'custom'
+      histStartKey: '',
+      histEndKey: ''
+    };
+
+    function normalizeNurseTooltipConfig(cfg) {
+      const src = (cfg && typeof cfg === 'object') ? cfg : {};
+      const validModes = ['all', 'last3', 'last6', 'syncStats', 'custom'];
+      return {
+        enabled: src.enabled !== false,
+        histRangeMode: validModes.includes(src.histRangeMode) ? src.histRangeMode : 'all',
+        histStartKey: typeof src.histStartKey === 'string' ? src.histStartKey : '',
+        histEndKey: typeof src.histEndKey === 'string' ? src.histEndKey : ''
+      };
+    }
+
     const DEFAULT_WHITEBOARD_CONFIG = {
       excludedNames: ['吳郁祺', '陳崴', '石琬勤'], // 預設打勾不列入房間人力（班表順序直接 PASS 向下替補）
       hnName: '吳郁祺',
@@ -4219,16 +4457,21 @@
       hoveredCell: null,
       selectedCell: null,
       lastTapInfo: { staffId: null, day: null, time: 0 },
+      rulerConfig: JSON.parse(JSON.stringify(DEFAULT_RULER_CONFIG)),
+      nurseTooltipConfig: JSON.parse(JSON.stringify(DEFAULT_NURSE_TOOLTIP_CONFIG)),
       statsQuery: {
         mode: 'single',
         singleKey: '',
         startKey: '',
         endKey: '',
         includeHistBase: false,
-        sourceMode: 'main',         // 'main' | 'swapped'
+        sourceMode: 'main',         // 'main' (原始班表) | 'swapped' (正式班表)
         preLeaveDisplayMode: 'both', // 'split' | 'merged' | 'both'
         barMetric: 'E',
-        barSort: 'desc'
+        barSort: 'desc',
+        trendStaffId: '__all__',
+        givenAwayMonthKey: '__all__',
+        givenAwayCat: 'all'
       }
     };
 
@@ -4282,6 +4525,8 @@
             if (Array.isArray(dbStore.settings.customDemandPresets)) state.customDemandPresets = normalizeCustomDemandPresets(dbStore.settings.customDemandPresets);
             if (dbStore.settings.whiteboardConfig) state.whiteboardConfig = normalizeWhiteboardConfig(dbStore.settings.whiteboardConfig);
             if (dbStore.settings.scheduleRules) state.scheduleRules = normalizeScheduleRules(dbStore.settings.scheduleRules);
+            if (dbStore.settings.rulerConfig) state.rulerConfig = normalizeRulerConfig(dbStore.settings.rulerConfig);
+            if (dbStore.settings.nurseTooltipConfig) state.nurseTooltipConfig = normalizeNurseTooltipConfig(dbStore.settings.nurseTooltipConfig);
             if (typeof dbStore.settings.enableExtra10 === 'boolean') state.enableExtra10 = dbStore.settings.enableExtra10;
             if (typeof dbStore.settings.showHolidayWorkStat === 'boolean') {
               state.showHolidayWorkStat = dbStore.settings.showHolidayWorkStat;
@@ -4386,6 +4631,7 @@
         if (dbStore.schedules[curKey]) {
           hydrateMonthFromData(dbStore.schedules[curKey]);
         }
+        applyRulerConfigStyles();
         setDbStatus('💾 資料庫已載入', 'ok');
       } catch (err) {
         console.error('Load DB error:', err);
@@ -4450,6 +4696,8 @@
           customDemandPresets: state.customDemandPresets,
           scheduleRules: normalizeScheduleRules(state.scheduleRules),
           whiteboardConfig: normalizeWhiteboardConfig(state.whiteboardConfig),
+          rulerConfig: normalizeRulerConfig(state.rulerConfig),
+          nurseTooltipConfig: normalizeNurseTooltipConfig(state.nurseTooltipConfig),
           enableExtra10: state.enableExtra10,
           showHolidayWorkStat: state.showHolidayWorkStat,
           showOvertimeStats: state.showOvertimeStats,
@@ -8688,70 +8936,161 @@
       tip.style.top = top + 'px';
     }
 
+    function getScheduleMapForMonthBySource(key, sourceMode = 'main') {
+      const curKey = monthDocId(state.year, state.month);
+      const useOfficial = sourceMode === 'swapped';
+      if (key === curKey) {
+        if (useOfficial) {
+          if (state.officialSchedule && Object.keys(state.officialSchedule).length > 0) return state.officialSchedule;
+          if (state.swapBaseline) return computeEffectiveSwapData(state.swapBaseline, state.swapRecords || []).schedule;
+        }
+        return state.schedule || {};
+      }
+      const doc = dbStore.schedules[key];
+      if (!doc) return null;
+      if (useOfficial) {
+        if (doc.officialSchedule && Object.keys(doc.officialSchedule).length > 0) return doc.officialSchedule;
+        if (doc.swapBaseline) return computeEffectiveSwapData(doc.swapBaseline, doc.swapRecords || []).schedule;
+      }
+      return doc.schedule || {};
+    }
+
+    function getNurseTooltipHistoricalScope() {
+      const cfg = normalizeNurseTooltipConfig(state.nurseTooltipConfig);
+      const curKey = monthDocId(state.year, state.month);
+      const allKeys = getAllAvailableMonthKeys();
+      const pastKeys = allKeys.filter(k => k < curKey);
+
+      if (cfg.histRangeMode === 'last3') {
+        const picked = pastKeys.slice(-3);
+        const label = picked.length > 0
+          ? `近 ${picked.length} 個月（${picked[0]}～${picked[picked.length - 1]}）`
+          : '近 3 個月（尚無過去存檔）';
+        return { keys: picked, includeBase: false, label };
+      }
+      if (cfg.histRangeMode === 'last6') {
+        const picked = pastKeys.slice(-6);
+        const label = picked.length > 0
+          ? `近 ${picked.length} 個月（${picked[0]}～${picked[picked.length - 1]}）`
+          : '近 6 個月（尚無過去存檔）';
+        return { keys: picked, includeBase: false, label };
+      }
+      if (cfg.histRangeMode === 'syncStats') {
+        const sq = state.statsQuery || {};
+        if (sq.mode === 'range' && sq.startKey && sq.endKey) {
+          const sK = sq.startKey <= sq.endKey ? sq.startKey : sq.endKey;
+          const eK = sq.startKey <= sq.endKey ? sq.endKey : sq.startKey;
+          const picked = allKeys.filter(k => k >= sK && k <= eK);
+          return { keys: picked, includeBase: !!sq.includeHistBase, label: `同步統計區間（${sK}～${eK}，${picked.length}月）` };
+        }
+        const singleK = (sq.singleKey && allKeys.includes(sq.singleKey)) ? sq.singleKey : curKey;
+        return { keys: [singleK], includeBase: !!sq.includeHistBase, label: `同步統計月份（${singleK}）` };
+      }
+      if (cfg.histRangeMode === 'custom') {
+        const sK = cfg.histStartKey || (allKeys[0] || curKey);
+        const eK = cfg.histEndKey || (allKeys[allKeys.length - 1] || curKey);
+        const lo = sK <= eK ? sK : eK;
+        const hi = sK <= eK ? eK : sK;
+        const picked = allKeys.filter(k => k >= lo && k <= hi);
+        return { keys: picked, includeBase: false, label: `自訂區間（${lo}～${hi}，共${picked.length}月）` };
+      }
+      return { keys: pastKeys, includeBase: true, label: `全部過去月份（含初始基數）` };
+    }
+
     function showNurseTooltip(e, nurse) {
       if (isPreviewMode()) return;
+      const tipCfg = normalizeNurseTooltipConfig(state.nurseTooltipConfig);
+      if (!tipCfg.enabled) return;
       const tip = document.getElementById('nurseTooltip');
       if (!tip || !nurse) return;
+
+      const sourceMode = (state.statsQuery && state.statsQuery.sourceMode === 'swapped') ? 'swapped' : 'main';
+      const sourceLabel = sourceMode === 'swapped' ? '✅ 正式班表' : '📋 原始班表';
+      const sourceBadgeCls = sourceMode === 'swapped'
+        ? 'bg-emerald-600/30 text-emerald-200 border-emerald-500/50'
+        : 'bg-sky-600/30 text-sky-200 border-sky-500/50';
 
       const prevY = state.month === 1 ? state.year - 1 : state.year;
       const prevM = state.month === 1 ? 12 : state.month - 1;
       const prevKey = monthDocId(prevY, prevM);
-      const curKey = monthDocId(state.year, state.month);
 
-      const prevStats = { E: 0, N: 0, R8: 0, R9: 0, R10: 0, S12: 0, JR: 0 };
+      const prevStats = { E: 0, N: 0, R8: 0, R9: 0, R10: 0, S12: 0, S10: 0, JR: 0 };
       const prevDoc = dbStore.schedules[prevKey];
-      if (prevDoc && prevDoc.schedule) {
+      const prevSchedMap = prevDoc ? getScheduleMapForMonthBySource(prevKey, sourceMode) : null;
+      if (prevDoc && prevSchedMap) {
         const pDays = getDaysInMonth(prevY, prevM);
         for (let d = 1; d <= pDays; d++) {
-          const s = prevDoc.schedule[cellKey(nurse.id, d)] || '';
-          if (['E', 'Ea', 'Eb', 'EF'].includes(s)) prevStats.E++;
-          if (s === 'N') prevStats.N++;
-          if (s === '8R') prevStats.R8++;
-          if (s === '9R') prevStats.R9++;
-          if (s === '10R') prevStats.R10++;
-          if (s === '12') prevStats.S12++;
-          if (s === 'JR') prevStats.JR++;
+          const s = String(prevSchedMap[cellKey(nurse.id, d)] || '').trim();
+          if (!s) continue;
+          const base = (parseOvertimeShift(s).base || s).trim();
+          if (['E', 'Ea', 'Eb', 'EF'].includes(s) || base === 'E' || base === 'EF') prevStats.E++;
+          if (s === 'N' || base === 'N') prevStats.N++;
+          if (base === '8R') prevStats.R8++;
+          if (base === '9R') prevStats.R9++;
+          if (base === '10R') prevStats.R10++;
+          if (base === '12') prevStats.S12++;
+          if (base === '10') prevStats.S10++;
+          if (base === 'JR') prevStats.JR++;
         }
       }
 
-      const b = nurse.histBase || { E: 0, N: 0, R9: 0, R10: 0, holOff: 0 };
+      const histScope = getNurseTooltipHistoricalScope();
+      const b = nurse.histBase || { E: 0, N: 0, R9: 0, R10: 0, S12: 0, S10: 0, holOff: 0 };
       const hist = {
-        E: Number(b.E) || 0,
-        N: Number(b.N) || 0,
-        R9: Number(b.R9) || 0,
-        R10: Number(b.R10) || 0,
-        holOff: Number(b.holOff) || 0
+        E: histScope.includeBase ? (Number(b.E) || 0) : 0,
+        N: histScope.includeBase ? (Number(b.N) || 0) : 0,
+        R9: histScope.includeBase ? (Number(b.R9) || 0) : 0,
+        R10: histScope.includeBase ? (Number(b.R10) || 0) : 0,
+        S12: histScope.includeBase ? (Number(b.S12) || 0) : 0,
+        S10: histScope.includeBase ? (Number(b.S10) || 0) : 0,
+        holOff: histScope.includeBase ? (Number(b.holOff) || 0) : 0
       };
-      Object.entries(dbStore.schedules || {}).forEach(([k, doc]) => {
-        if (k >= curKey || !doc || !doc.schedule) return;
-        const dCount = getDaysInMonth(doc.year, doc.month);
-        const hols = Array.isArray(doc.holidays) ? doc.holidays : [];
+
+      const curKey = monthDocId(state.year, state.month);
+      histScope.keys.forEach(k => {
+        const schedMap = getScheduleMapForMonthBySource(k, sourceMode);
+        if (!schedMap) return;
+        const isCur = k === curKey;
+        const doc = dbStore.schedules[k];
+        const y = isCur ? state.year : (doc ? doc.year : 0);
+        const m = isCur ? state.month : (doc ? doc.month : 0);
+        if (!y || !m) return;
+        const dCount = getDaysInMonth(y, m);
+        const hols = isCur ? (state.holidays || []) : (Array.isArray(doc && doc.holidays) ? doc.holidays : []);
         for (let d = 1; d <= dCount; d++) {
-          const s = doc.schedule[cellKey(nurse.id, d)] || '';
-          if (['E', 'Ea', 'Eb', 'EF'].includes(s)) hist.E++;
-          if (s === 'N') hist.N++;
-          if (s === '9R') hist.R9++;
-          if (s === '10R') hist.R10++;
+          const s = String(schedMap[cellKey(nurse.id, d)] || '').trim();
+          if (!s) continue;
+          const base = (parseOvertimeShift(s).base || s).trim();
+          if (['E', 'Ea', 'Eb', 'EF'].includes(s) || base === 'E' || base === 'EF') hist.E++;
+          if (s === 'N' || base === 'N') hist.N++;
+          if (base === '9R') hist.R9++;
+          if (base === '10R') hist.R10++;
+          if (base === '12') hist.S12++;
+          if (base === '10') hist.S10++;
           if (hols.includes(d) && LEAVE_SHIFTS.includes(s)) hist.holOff++;
         }
       });
 
       tip.innerHTML = `
-        <div class="font-bold text-teal-300 text-xs border-b border-slate-700 pb-1 mb-1.5 flex items-center justify-between">
-          <span>👩‍⚕️ ${nurse.name}</span>
-          <span class="text-[10px] text-slate-400">累積時數 ${nurse.cumHours}</span>
+        <div class="font-bold text-teal-300 text-xs border-b border-slate-700 pb-1 mb-1.5 flex items-center justify-between gap-1.5">
+          <span>👩‍⚕️ ${escapeHtmlText(nurse.name)}</span>
+          <div class="flex items-center gap-1.5">
+            <span class="px-1.5 py-0.2 rounded border text-[9.5px] font-bold ${sourceBadgeCls}">${sourceLabel}</span>
+            <span class="text-[10px] text-slate-400">時數 ${nurse.cumHours}</span>
+          </div>
         </div>
         <div class="space-y-1.5">
           ${(() => {
             const carryMap = analyzePrevMonthCarryover();
             const c = carryMap[nurse.id];
             if (!c || (!c.lastShift && !c.consecWork)) return '';
+            const maxC = getScheduleRules().maxConsecWorkDays;
             const tags = [];
             if (c.isEndN) tags.push('<span class="px-1 rounded bg-indigo-600 text-white font-bold">月底N班</span>');
             if (c.isEndE) tags.push('<span class="px-1 rounded bg-amber-500 text-white font-bold">月底E班</span>');
             if (c.hasStreakHint) {
-              const sCls = c.consecWork >= 6 ? 'bg-rose-600' : (c.consecWork >= 4 ? 'bg-orange-500' : 'bg-sky-600');
-              const rem = Math.max(0, 6 - c.consecWork);
+              const sCls = c.consecWork >= maxC ? 'bg-rose-600' : (c.consecWork >= Math.max(2, maxC - 2) ? 'bg-orange-500' : 'bg-sky-600');
+              const rem = Math.max(0, maxC - c.consecWork);
               tags.push(`<span class="px-1 rounded ${sCls} text-white font-bold">月底連${c.consecWork}${rem > 0 ? `（最多再連${rem}天）` : '（月初須休）'}</span>`);
             }
             return `<div class="p-1.5 rounded-lg bg-slate-800 border border-slate-700 text-[10.5px] space-y-0.5">
@@ -8767,7 +9106,8 @@
             <div class="grid grid-cols-3 gap-x-2 gap-y-0.5 text-[11px]">
               <span>小夜(E)：<strong>${prevStats.E}</strong></span>
               <span>大夜(N)：<strong>${prevStats.N}</strong></span>
-              <span>12班：<strong>${prevStats.S12}</strong></span>
+              <span class="text-pink-300">12班：<strong>${prevStats.S12}</strong></span>
+              <span>10班：<strong>${prevStats.S10}</strong></span>
               <span>8R：<strong>${prevStats.R8}</strong></span>
               <span>9R：<strong>${prevStats.R9}</strong></span>
               <span>10R：<strong>${prevStats.R10}</strong></span>
@@ -8775,12 +9115,14 @@
             </div>
           </div>
           <div class="border-t border-slate-700 pt-1.5">
-            <div class="text-[10px] text-sky-300 font-bold mb-0.5">📜 過去歷史總累計（含初始基數）</div>
+            <div class="text-[10px] text-sky-300 font-bold mb-0.5">📜 過去歷史統計（${escapeHtmlText(histScope.label)}）</div>
             <div class="grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px]">
               <span>E 班總數：<strong>${hist.E}</strong></span>
               <span>N 班總數：<strong>${hist.N}</strong></span>
               <span>9R 總數：<strong>${hist.R9}</strong></span>
               <span>10R 總數：<strong>${hist.R10}</strong></span>
+              <span class="text-pink-300">12 班總數：<strong>${hist.S12}</strong></span>
+              <span class="text-lime-300">10 班總數：<strong>${hist.S10}</strong></span>
               <span class="col-span-2 text-rose-300">國定假日休息總次數：<strong>${hist.holOff}</strong> 次</span>
             </div>
           </div>
@@ -13888,18 +14230,15 @@
       return Array.from(set).sort();
     }
 
-    function getMonthSnapshotForStats(key) {
+    function getMonthSnapshotForStats(key, sourceModeOverride = null) {
       const curKey = monthDocId(state.year, state.month);
-      const useSwapped = state.statsQuery.sourceMode === 'swapped';
+      const srcMode = sourceModeOverride || (state.statsQuery.sourceMode === 'swapped' ? 'swapped' : 'main');
+      const sched = getScheduleMapForMonthBySource(key, srcMode);
       if (key === curKey) {
-        let sched = state.schedule;
-        if (useSwapped && state.swapBaseline) {
-          sched = computeEffectiveSwapData(state.swapBaseline, state.swapRecords).schedule;
-        }
         return {
           year: state.year,
           month: state.month,
-          schedule: sched,
+          schedule: sched || {},
           preLeaveMarks: state.preLeaveMarks,
           holidays: state.holidays,
           holidayNames: state.holidayNames
@@ -13907,18 +14246,118 @@
       }
       const doc = dbStore.schedules[key];
       if (!doc) return null;
-      let sched = doc.schedule || {};
-      if (useSwapped && doc.swapBaseline) {
-        sched = computeEffectiveSwapData(doc.swapBaseline, doc.swapRecords || []).schedule;
-      }
       return {
         year: doc.year,
         month: doc.month,
-        schedule: sched,
+        schedule: sched || {},
         preLeaveMarks: doc.preLeaveMarks || {},
         holidays: Array.isArray(doc.holidays) ? doc.holidays : [],
         holidayNames: doc.holidayNames || {}
       };
+    }
+
+    // Compute "換班給別人次數" (原始班表有排，但正式班表已無該班別) with full per-item breakdown
+    function computeGivenAwaySwapsForMonth(key) {
+      const curKey = monthDocId(state.year, state.month);
+      const isCur = key === curKey;
+      const doc = isCur ? null : dbStore.schedules[key];
+      if (!isCur && !doc) return { total: 0, byStaff: {}, byCat: {}, details: [] };
+
+      const y = isCur ? state.year : doc.year;
+      const m = isCur ? state.month : doc.month;
+      const origSched = isCur
+        ? (state.schedule || {})
+        : (doc.schedule || (doc.swapBaseline && doc.swapBaseline.schedule) || {});
+
+      let officialSched = null;
+      if (isCur) {
+        if (state.officialSchedule && Object.keys(state.officialSchedule).length > 0) {
+          officialSched = state.officialSchedule;
+        } else if (state.swapBaseline && Array.isArray(state.swapRecords) && state.swapRecords.length > 0) {
+          officialSched = computeEffectiveSwapData(state.swapBaseline, state.swapRecords).schedule;
+        }
+      } else {
+        if (doc.officialSchedule && Object.keys(doc.officialSchedule).length > 0) {
+          officialSched = doc.officialSchedule;
+        } else if (doc.swapBaseline && Array.isArray(doc.swapRecords) && doc.swapRecords.length > 0) {
+          officialSched = computeEffectiveSwapData(doc.swapBaseline, doc.swapRecords).schedule;
+        }
+      }
+
+      if (!officialSched) return { total: 0, byStaff: {}, byCat: {}, details: [] };
+
+      const days = getDaysInMonth(y, m);
+      const visible = getVisibleStaff();
+      const byStaff = {};
+      const byCat = { E: 0, S12: 0, S10: 0, R10: 0, N: 0, other: 0, otLine: 0 };
+      const details = [];
+
+      visible.forEach(n => {
+        for (let d = 1; d <= days; d++) {
+          const ck = cellKey(n.id, d);
+          const rawOrig = String(origSched[ck] || '').trim();
+          const rawOff = String(officialSched[ck] || '').trim();
+          if (!rawOrig || LEAVE_SHIFTS.includes(rawOrig)) continue;
+          if (rawOrig === rawOff) continue;
+
+          const pOrig = parseOvertimeShift(rawOrig);
+          const pOff = parseOvertimeShift(rawOff);
+          const bOrig = pOrig.base || rawOrig;
+          const bOff = pOff.base || rawOff;
+
+          const offIsLeaveOrEmpty = !rawOff || LEAVE_SHIFTS.includes(rawOff);
+          const isOrigE = (['E', 'Ea', 'Eb', 'EF'].includes(rawOrig) || bOrig === 'E' || bOrig === 'EF');
+          const isOffE = (['E', 'Ea', 'Eb', 'EF'].includes(rawOff) || bOff === 'E' || bOff === 'EF');
+
+          let givenAway = false;
+          let cat = 'other';
+
+          if (offIsLeaveOrEmpty || bOrig !== bOff) {
+            if (isOrigE && isOffE) {
+              // E <-> EF still evening, only count if specific line/EF given away
+              if (bOrig === 'EF' && bOff !== 'EF') { givenAway = true; cat = 'E'; }
+              else if (pOrig.line && pOrig.line !== pOff.line) { givenAway = true; cat = 'otLine'; }
+            } else {
+              givenAway = true;
+              if (isOrigE) cat = 'E';
+              else if (bOrig === '12') cat = 'S12';
+              else if (bOrig === '10') cat = 'S10';
+              else if (bOrig === '10R') cat = 'R10';
+              else if (bOrig === 'N') cat = 'N';
+              else cat = 'other';
+            }
+          } else if (pOrig.line && pOrig.line !== pOff.line) {
+            // Same base shift, e.g. 8a -> 8 (gave away overtime line)
+            givenAway = true;
+            cat = 'otLine';
+          }
+
+          if (!givenAway) continue;
+
+          byCat[cat] = (byCat[cat] || 0) + 1;
+          if (!byStaff[n.id]) {
+            byStaff[n.id] = { id: n.id, name: n.name, total: 0, E: 0, S12: 0, S10: 0, R10: 0, N: 0, other: 0, otLine: 0, items: [] };
+          }
+          const rec = {
+            monthKey: key,
+            year: y,
+            month: m,
+            day: d,
+            staffId: n.id,
+            staffName: n.name,
+            fromShift: rawOrig,
+            toShift: rawOff || '空',
+            toIsOff: offIsLeaveOrEmpty,
+            cat
+          };
+          byStaff[n.id].total++;
+          byStaff[n.id][cat]++;
+          byStaff[n.id].items.push(rec);
+          details.push(rec);
+        }
+      });
+
+      return { total: details.length, byStaff, byCat, details };
     }
 
     function formatMonthKeyLabel(key) {
@@ -14028,7 +14467,7 @@
         });
       }
 
-      return { rows: state.staff.map(n => perStaff[n.id]), totals };
+      return { rows: visibleStatsStaff.map(n => perStaff[n.id]), totals };
     }
 
     function destroyStatsCharts() {
@@ -14141,17 +14580,43 @@
         });
       }
 
-      // 3. Monthly Trend Line Chart
+      // 3. Monthly Trend Line Chart: E(含EF), 12, 10, 10R, 換班給別人次數(原始有→正式無)
       const trendCanvas = document.getElementById('statsTrendChart');
+      const trendStaffSel = document.getElementById('statsTrendStaffSelect');
+      const visibleAll = getVisibleStaff();
+      if (trendStaffSel) {
+        const curSelVal = state.statsQuery.trendStaffId || '__all__';
+        trendStaffSel.innerHTML = '<option value="__all__">👥 全體合計</option>' +
+          visibleAll.map(n => `<option value="${n.id}">${escapeHtmlText(n.name)}</option>`).join('');
+        trendStaffSel.value = (curSelVal === '__all__' || visibleAll.some(n => n.id === curSelVal)) ? curSelVal : '__all__';
+        state.statsQuery.trendStaffId = trendStaffSel.value;
+      }
+      const focusSid = state.statsQuery.trendStaffId || '__all__';
+
+      const givenAwayByMonth = {};
       if (trendCanvas) {
         const trendLabels = allMonthKeys.map(formatMonthKeyLabel);
-        const seriesE = [], seriesN = [], seriesRecov = [], seriesPre = [];
+        const seriesE = [], series12 = [], series10 = [], series10R = [], seriesGiven = [];
         allMonthKeys.forEach(k => {
-          const { totals: mt } = computeStatsForMonthKeys([k]);
-          seriesE.push(mt.E);
-          seriesN.push(mt.N);
-          seriesRecov.push(mt.R8 + mt.R9 + mt.R10 + mt.JR);
-          seriesPre.push(mt.pre);
+          const { rows: mRows, totals: mt } = computeStatsForMonthKeys([k]);
+          const ga = computeGivenAwaySwapsForMonth(k);
+          givenAwayByMonth[k] = ga;
+
+          if (focusSid === '__all__') {
+            seriesE.push(mt.E);
+            series12.push(mt.S12);
+            series10.push(mt.S10);
+            series10R.push(mt.R10);
+            seriesGiven.push(ga.total);
+          } else {
+            const r = mRows.find(x => x && x.id === focusSid);
+            const gSt = ga.byStaff[focusSid];
+            seriesE.push(r ? r.E : 0);
+            series12.push(r ? r.S12 : 0);
+            series10.push(r ? r.S10 : 0);
+            series10R.push(r ? r.R10 : 0);
+            seriesGiven.push(gSt ? gSt.total : 0);
+          }
         });
 
         statsCharts.trend = new Chart(trendCanvas.getContext('2d'), {
@@ -14159,10 +14624,11 @@
           data: {
             labels: trendLabels,
             datasets: [
-              { label: '小夜 (E/Ea/Eb/EF)', data: seriesE, borderColor: '#F59E0B', backgroundColor: 'rgba(245,158,11,0.12)', tension: 0.25, fill: false },
-              { label: '大夜 (N)', data: seriesN, borderColor: '#6366F1', backgroundColor: 'rgba(99,102,241,0.12)', tension: 0.25, fill: false },
-              { label: '恢復室 (8R/9R/10R/JR)', data: seriesRecov, borderColor: '#3B82F6', backgroundColor: 'rgba(59,130,246,0.12)', tension: 0.25, fill: false },
-              { label: '預假總人次', data: seriesPre, borderColor: '#F43F5E', backgroundColor: 'rgba(244,63,94,0.12)', tension: 0.25, borderDash: [4, 4], fill: false }
+              { label: '小夜 E (含EF)', data: seriesE, borderColor: '#F59E0B', backgroundColor: 'rgba(245,158,11,0.12)', tension: 0.25, fill: false, borderWidth: 2.5 },
+              { label: '12 班', data: series12, borderColor: '#EC4899', backgroundColor: 'rgba(236,72,153,0.12)', tension: 0.25, fill: false, borderWidth: 2.2 },
+              { label: '10 班', data: series10, borderColor: '#84CC16', backgroundColor: 'rgba(132,204,22,0.12)', tension: 0.25, fill: false, borderWidth: 2.2 },
+              { label: '10R', data: series10R, borderColor: '#2563EB', backgroundColor: 'rgba(37,99,235,0.12)', tension: 0.25, fill: false, borderWidth: 2.2 },
+              { label: '換班給別人次數 (原表有→正式無)', data: seriesGiven, borderColor: '#E11D48', backgroundColor: 'rgba(225,29,72,0.14)', tension: 0.25, borderDash: [5, 4], fill: false, borderWidth: 2.5 }
             ]
           },
           options: {
@@ -14177,6 +14643,129 @@
           }
         });
       }
+
+      // Render Given-Away Swaps Breakdown Table
+      renderGivenAwayBreakdownPanel(allMonthKeys, givenAwayByMonth, focusSid);
+    }
+
+    function renderGivenAwayBreakdownPanel(allMonthKeys, givenAwayByMonth, focusSid = '__all__') {
+      const mSel = document.getElementById('givenAwayMonthFilter');
+      const cSel = document.getElementById('givenAwayCatFilter');
+      const sumBadge = document.getElementById('givenAwaySummaryBadge');
+      const pillsEl = document.getElementById('givenAwayCategoryPills');
+      const wrapEl = document.getElementById('givenAwayDetailsTableWrap');
+      if (!wrapEl) return;
+
+      const curMonthFilter = state.statsQuery.givenAwayMonthKey || '__all__';
+      if (mSel) {
+        mSel.innerHTML = '<option value="__all__">全部已存月份</option>' +
+          allMonthKeys.slice().reverse().map(k => `<option value="${k}">${formatMonthKeyLabel(k)}</option>`).join('');
+        mSel.value = (curMonthFilter === '__all__' || allMonthKeys.includes(curMonthFilter)) ? curMonthFilter : '__all__';
+        state.statsQuery.givenAwayMonthKey = mSel.value;
+      }
+      const catFilter = state.statsQuery.givenAwayCat || 'all';
+      if (cSel) cSel.value = catFilter;
+
+      const targetMonthKeys = state.statsQuery.givenAwayMonthKey === '__all__'
+        ? allMonthKeys
+        : [state.statsQuery.givenAwayMonthKey];
+
+      const catTotals = { E: 0, S12: 0, S10: 0, R10: 0, N: 0, other: 0, otLine: 0 };
+      const aggByStaff = {};
+      let grandTotal = 0;
+
+      targetMonthKeys.forEach(k => {
+        const ga = givenAwayByMonth[k] || computeGivenAwaySwapsForMonth(k);
+        (ga.details || []).forEach(rec => {
+          if (focusSid !== '__all__' && rec.staffId !== focusSid) return;
+          if (catFilter === 'key4' && !['E', 'S12', 'S10', 'R10'].includes(rec.cat)) return;
+          if (catFilter === 'toOff' && !rec.toIsOff) return;
+
+          grandTotal++;
+          catTotals[rec.cat] = (catTotals[rec.cat] || 0) + 1;
+          if (!aggByStaff[rec.staffId]) {
+            aggByStaff[rec.staffId] = {
+              id: rec.staffId,
+              name: rec.staffName,
+              total: 0, E: 0, S12: 0, S10: 0, R10: 0, other: 0, items: []
+            };
+          }
+          const st = aggByStaff[rec.staffId];
+          st.total++;
+          if (['E', 'S12', 'S10', 'R10'].includes(rec.cat)) st[rec.cat]++;
+          else st.other++;
+          st.items.push(rec);
+        });
+      });
+
+      if (sumBadge) {
+        const scopeTxt = state.statsQuery.givenAwayMonthKey === '__all__' ? '全區間' : formatMonthKeyLabel(state.statsQuery.givenAwayMonthKey);
+        sumBadge.textContent = `${scopeTxt} 共 ${grandTotal} 次`;
+      }
+
+      if (pillsEl) {
+        const pillSpecs = [
+          { lbl: 'E(含EF)', val: catTotals.E, cls: 'bg-amber-50 text-amber-900 border-amber-300' },
+          { lbl: '12 班', val: catTotals.S12, cls: 'bg-pink-50 text-pink-900 border-pink-300' },
+          { lbl: '10 班', val: catTotals.S10, cls: 'bg-lime-50 text-lime-900 border-lime-300' },
+          { lbl: '10R', val: catTotals.R10, cls: 'bg-blue-50 text-blue-900 border-blue-300' },
+          { lbl: '大夜 N', val: catTotals.N, cls: 'bg-indigo-50 text-indigo-900 border-indigo-300' },
+          { lbl: '其他班別', val: catTotals.other, cls: 'bg-slate-100 text-slate-700 border-slate-300' },
+          { lbl: '加班線讓出', val: catTotals.otLine, cls: 'bg-emerald-50 text-emerald-900 border-emerald-300' }
+        ];
+        pillsEl.innerHTML = pillSpecs.map(p =>
+          `<span class="px-2 py-0.5 rounded-lg border font-bold ${p.val > 0 ? p.cls : 'bg-slate-50 text-slate-400 border-slate-200'}">${p.lbl}：${p.val}次</span>`
+        ).join('');
+      }
+
+      const staffRows = Object.values(aggByStaff).sort((a, b) => b.total - a.total);
+      if (staffRows.length === 0) {
+        wrapEl.innerHTML = '<div class="p-4 text-center text-xs text-slate-400">目前所選條件下尚無「原始班表有、正式班表無」的換班讓出紀錄（完成換班並儲存正式班表後將自動統計）。</div>';
+        return;
+      }
+
+      const showMultiMonth = targetMonthKeys.length > 1;
+      const chipColor = cat => {
+        if (cat === 'E') return 'bg-amber-50 text-amber-900 border-amber-300';
+        if (cat === 'S12') return 'bg-pink-50 text-pink-900 border-pink-300';
+        if (cat === 'S10') return 'bg-lime-50 text-lime-900 border-lime-300';
+        if (cat === 'R10') return 'bg-blue-50 text-blue-900 border-blue-300';
+        if (cat === 'N') return 'bg-indigo-50 text-indigo-900 border-indigo-300';
+        return 'bg-slate-100 text-slate-700 border-slate-300';
+      };
+
+      wrapEl.innerHTML = `<table class="w-full text-[11px] border-collapse">
+        <thead class="bg-rose-50/90 text-rose-950 sticky top-0">
+          <tr>
+            <th class="p-1.5 border-b border-r text-left whitespace-nowrap">姓名</th>
+            <th class="p-1.5 border-b border-r text-center whitespace-nowrap">總讓出</th>
+            <th class="p-1.5 border-b border-r text-center whitespace-nowrap">E(含EF)</th>
+            <th class="p-1.5 border-b border-r text-center whitespace-nowrap">12</th>
+            <th class="p-1.5 border-b border-r text-center whitespace-nowrap">10</th>
+            <th class="p-1.5 border-b border-r text-center whitespace-nowrap">10R</th>
+            <th class="p-1.5 border-b border-r text-center whitespace-nowrap">其他/線</th>
+            <th class="p-1.5 border-b text-left">換出細項（日期：原始班表 → 正式班表）</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+          ${staffRows.map(st => {
+            const chips = st.items.map(it => {
+              const dt = showMultiMonth ? `${it.year}/${it.month}/${it.day}` : `${it.month}/${it.day}`;
+              return `<span class="inline-block px-1.5 py-0.5 mr-1 mb-0.5 rounded border font-semibold ${chipColor(it.cat)}">${dt} <strong>${escapeHtmlText(it.fromShift)}</strong>→${escapeHtmlText(it.toShift)}</span>`;
+            }).join('');
+            return `<tr class="hover:bg-slate-50">
+              <td class="p-1.5 border-r font-bold text-slate-900 whitespace-nowrap">${escapeHtmlText(st.name)}</td>
+              <td class="p-1.5 border-r text-center font-black text-rose-700 bg-rose-50/40">${st.total}</td>
+              <td class="p-1.5 border-r text-center ${st.E ? 'font-bold text-amber-800' : 'text-slate-300'}">${st.E || ''}</td>
+              <td class="p-1.5 border-r text-center ${st.S12 ? 'font-bold text-pink-700' : 'text-slate-300'}">${st.S12 || ''}</td>
+              <td class="p-1.5 border-r text-center ${st.S10 ? 'font-bold text-lime-800' : 'text-slate-300'}">${st.S10 || ''}</td>
+              <td class="p-1.5 border-r text-center ${st.R10 ? 'font-bold text-blue-700' : 'text-slate-300'}">${st.R10 || ''}</td>
+              <td class="p-1.5 border-r text-center ${st.other ? 'font-bold text-slate-700' : 'text-slate-300'}">${st.other || ''}</td>
+              <td class="p-1.5 leading-relaxed">${chips}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>`;
     }
 
     function renderStatsTab() {
@@ -14251,7 +14840,38 @@
           ? 'px-2 py-1 rounded-lg font-bold bg-sky-600 text-white transition'
           : 'px-2 py-1 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition';
       }
-      const baseTagSuffix = (useSwapped ? '【換班後】' : '') + (incBase ? ' ＋ 歷史基數' : '');
+      const baseTagSuffix = (useSwapped ? '【正式班表】' : '【原始班表】') + (incBase ? ' ＋ 歷史基數' : '');
+
+      // Sync Nurse Hover Tooltip Controls inside Stats Tab
+      const tipCfg = normalizeNurseTooltipConfig(state.nurseTooltipConfig);
+      state.nurseTooltipConfig = tipCfg;
+      const chkTipEn = document.getElementById('chkNurseTooltipEnabled');
+      if (chkTipEn) chkTipEn.checked = !!tipCfg.enabled;
+      const tipSrcBadge = document.getElementById('nurseTooltipSourceBadge');
+      if (tipSrcBadge) {
+        tipSrcBadge.textContent = useSwapped ? '目前連動：✅ 正式班表' : '目前連動：📋 原始班表';
+        tipSrcBadge.className = useSwapped
+          ? 'px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-300 text-[11px] font-bold text-emerald-800'
+          : 'px-2 py-0.5 rounded-lg bg-white border border-sky-300 text-[11px] font-bold text-sky-800';
+      }
+      const tipModeSel = document.getElementById('nurseTooltipHistModeSelect');
+      const tipCustWrap = document.getElementById('nurseTooltipCustomRangeWrap');
+      const tipStartSel = document.getElementById('nurseTooltipHistStartSelect');
+      const tipEndSel = document.getElementById('nurseTooltipHistEndSelect');
+      if (tipModeSel) tipModeSel.value = tipCfg.histRangeMode;
+      if (tipCustWrap) {
+        const isCust = tipCfg.histRangeMode === 'custom';
+        tipCustWrap.classList.toggle('hidden', !isCust);
+        tipCustWrap.classList.toggle('flex', isCust);
+      }
+      if (tipStartSel && tipEndSel) {
+        tipStartSel.innerHTML = ascOptsHtml;
+        tipEndSel.innerHTML = ascOptsHtml;
+        if (!tipCfg.histStartKey || !allKeys.includes(tipCfg.histStartKey)) tipCfg.histStartKey = allKeys[0] || curKey;
+        if (!tipCfg.histEndKey || !allKeys.includes(tipCfg.histEndKey)) tipCfg.histEndKey = allKeys[allKeys.length - 1] || curKey;
+        tipStartSel.value = tipCfg.histStartKey;
+        tipEndSel.value = tipCfg.histEndKey;
+      }
 
       let targetKeys = [];
       if (!isRange) {
@@ -14595,6 +15215,8 @@
               <label class="block"><span class="font-bold">過去 N 班總數</span><input id="hbN" type="number" value="${b.N}" class="mt-1 w-full px-2 py-1 border rounded-lg" /></label>
               <label class="block"><span class="font-bold">過去 9R 總數</span><input id="hbR9" type="number" value="${b.R9}" class="mt-1 w-full px-2 py-1 border rounded-lg" /></label>
               <label class="block"><span class="font-bold">過去 10R 總數</span><input id="hbR10" type="number" value="${b.R10}" class="mt-1 w-full px-2 py-1 border rounded-lg" /></label>
+              <label class="block"><span class="font-bold">過去 12 班總數</span><input id="hbS12" type="number" value="${b.S12 || 0}" class="mt-1 w-full px-2 py-1 border rounded-lg" /></label>
+              <label class="block"><span class="font-bold">過去 10 班總數</span><input id="hbS10" type="number" value="${b.S10 || 0}" class="mt-1 w-full px-2 py-1 border rounded-lg" /></label>
               <label class="block"><span class="font-bold">國定假日休假次數</span><input id="hbHol" type="number" value="${b.holOff}" class="mt-1 w-full px-2 py-1 border rounded-lg" /></label>
             </div>
           `, [
@@ -14608,6 +15230,8 @@
                   N: parseInt(document.getElementById('hbN').value, 10) || 0,
                   R9: parseInt(document.getElementById('hbR9').value, 10) || 0,
                   R10: parseInt(document.getElementById('hbR10').value, 10) || 0,
+                  S12: parseInt(document.getElementById('hbS12').value, 10) || 0,
+                  S10: parseInt(document.getElementById('hbS10').value, 10) || 0,
                   holOff: parseInt(document.getElementById('hbHol').value, 10) || 0
                 };
                 saveStateToStorage();
@@ -18104,7 +18728,65 @@
       }
     }
 
+    function canManageGlobalRuler() {
+      // Admin-only when Firebase Cloud is active; also editable in pure local/offline mode
+      const hasCloud = typeof window.isCloudAdmin === 'function';
+      if (!hasCloud) return true;
+      const badgeEl = document.getElementById('cloudSyncBadge');
+      const isLocalOnly = badgeEl && (badgeEl.textContent || '').includes('本機模式');
+      return isLocalOnly || !!window.isCloudAdmin();
+    }
+
+    function renderRulerSettingsCard() {
+      const cfg = normalizeRulerConfig(state.rulerConfig);
+      state.rulerConfig = cfg;
+      applyRulerConfigStyles();
+
+      const canEdit = canManageGlobalRuler();
+      const colInp = document.getElementById('rulerColorInput');
+      const thSel = document.getElementById('rulerThicknessSelect');
+      const animChk = document.getElementById('rulerAnimateChk');
+      const resetBtn = document.getElementById('btnResetRulerConfig');
+      const roHint = document.getElementById('rulerReadOnlyHint');
+      const metaEl = document.getElementById('rulerPreviewMeta');
+      const badgeEl = document.getElementById('rulerAdminBadge');
+
+      if (colInp) { colInp.value = cfg.color; colInp.disabled = !canEdit; }
+      if (thSel) { thSel.value = String(cfg.thickness); thSel.disabled = !canEdit; }
+      if (animChk) { animChk.checked = !!cfg.animate; animChk.disabled = !canEdit; }
+      if (resetBtn) resetBtn.disabled = !canEdit;
+      if (roHint) roHint.classList.toggle('hidden', canEdit);
+      if (badgeEl) {
+        badgeEl.textContent = canEdit ? '👑 管理員總管理（即時同步全區）' : '🔒 限管理員設定（目前唯讀）';
+        badgeEl.className = canEdit
+          ? 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 text-[10.5px] font-extrabold'
+          : 'px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10.5px] font-extrabold';
+      }
+      if (metaEl) {
+        metaEl.textContent = `${cfg.color.toUpperCase()} ｜ ${cfg.thickness}px ｜ ${cfg.animate ? '動畫ON' : '靜態'}`;
+      }
+      document.querySelectorAll('.ruler-preset-btn').forEach(btn => {
+        btn.disabled = !canEdit;
+        btn.classList.toggle('opacity-40', !canEdit);
+        btn.classList.toggle('ring-2', (btn.dataset.rulerPreset || '').toLowerCase() === cfg.color.toLowerCase());
+        btn.classList.toggle('ring-slate-900', (btn.dataset.rulerPreset || '').toLowerCase() === cfg.color.toLowerCase());
+      });
+    }
+
+    function updateGlobalRulerConfig(patch, toastMsg = '') {
+      if (!canManageGlobalRuler()) {
+        showToast('🔒 班表尺規樣式僅限管理員 (admin) 修改');
+        renderRulerSettingsCard();
+        return;
+      }
+      state.rulerConfig = normalizeRulerConfig({ ...state.rulerConfig, ...patch });
+      renderRulerSettingsCard();
+      saveStateToStorage({ immediateCloud: true, forceSettingsOnly: true });
+      if (toastMsg) showToast(toastMsg);
+    }
+
     function renderColorsTab() {
+      renderRulerSettingsCard();
       const grid = document.getElementById('colorSettingsGrid');
       grid.innerHTML = Object.entries(state.colors).map(([key, cfg]) => `
         <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col gap-2">
@@ -19183,11 +19865,98 @@
       document.getElementById('btnStatsSourceMain').onclick = () => {
         state.statsQuery.sourceMode = 'main';
         renderStatsTab();
+        showToast('📋 統計區與人名浮窗已切換為「原始班表」');
       };
       document.getElementById('btnStatsSourceSwapped').onclick = () => {
         state.statsQuery.sourceMode = 'swapped';
         renderStatsTab();
+        showToast('✅ 統計區與人名浮窗已切換為「正式班表」');
       };
+
+      // Nurse Hover Tooltip Switch & Custom Historical Range Controls (inside Stats Tab)
+      const chkTipEnEl = document.getElementById('chkNurseTooltipEnabled');
+      if (chkTipEnEl) {
+        chkTipEnEl.onchange = e => {
+          state.nurseTooltipConfig = normalizeNurseTooltipConfig({ ...state.nurseTooltipConfig, enabled: e.target.checked });
+          if (!e.target.checked) hideNurseTooltip();
+          saveStateToStorage();
+          showToast(e.target.checked ? '👁️ 已開啟「滑鼠移至人名顯示統計浮窗」' : '🙈 已關閉「滑鼠移至人名顯示統計浮窗」');
+        };
+      }
+      const tipModeEl = document.getElementById('nurseTooltipHistModeSelect');
+      if (tipModeEl) {
+        tipModeEl.onchange = e => {
+          state.nurseTooltipConfig = normalizeNurseTooltipConfig({ ...state.nurseTooltipConfig, histRangeMode: e.target.value });
+          saveStateToStorage();
+          renderStatsTab();
+        };
+      }
+      const tipStartEl = document.getElementById('nurseTooltipHistStartSelect');
+      const tipEndEl = document.getElementById('nurseTooltipHistEndSelect');
+      if (tipStartEl) {
+        tipStartEl.onchange = e => {
+          state.nurseTooltipConfig = normalizeNurseTooltipConfig({ ...state.nurseTooltipConfig, histStartKey: e.target.value });
+          saveStateToStorage();
+        };
+      }
+      if (tipEndEl) {
+        tipEndEl.onchange = e => {
+          state.nurseTooltipConfig = normalizeNurseTooltipConfig({ ...state.nurseTooltipConfig, histEndKey: e.target.value });
+          saveStateToStorage();
+        };
+      }
+
+      // Trend Chart Staff Selector & Given-Away Swaps Breakdown Filters
+      const trendStaffEl = document.getElementById('statsTrendStaffSelect');
+      if (trendStaffEl) {
+        trendStaffEl.onchange = e => {
+          state.statsQuery.trendStaffId = e.target.value || '__all__';
+          renderStatsTab();
+        };
+      }
+      const gaMonthEl = document.getElementById('givenAwayMonthFilter');
+      if (gaMonthEl) {
+        gaMonthEl.onchange = e => {
+          state.statsQuery.givenAwayMonthKey = e.target.value || '__all__';
+          renderStatsTab();
+        };
+      }
+      const gaCatEl = document.getElementById('givenAwayCatFilter');
+      if (gaCatEl) {
+        gaCatEl.onchange = e => {
+          state.statsQuery.givenAwayCat = e.target.value || 'all';
+          renderStatsTab();
+        };
+      }
+
+      // Global Crosshair Ruler Settings Controls (Admin Managed inside 配色排版設定)
+      const rulerColEl = document.getElementById('rulerColorInput');
+      if (rulerColEl) {
+        rulerColEl.oninput = e => {
+          if (!canManageGlobalRuler()) return;
+          state.rulerConfig = normalizeRulerConfig({ ...state.rulerConfig, color: e.target.value });
+          applyRulerConfigStyles();
+          const m = document.getElementById('rulerPreviewMeta');
+          if (m) m.textContent = `${state.rulerConfig.color.toUpperCase()} ｜ ${state.rulerConfig.thickness}px ｜ ${state.rulerConfig.animate ? '動畫ON' : '靜態'}`;
+        };
+        rulerColEl.onchange = e => updateGlobalRulerConfig({ color: e.target.value }, '🎨 已更新全區塊班表尺規顏色');
+      }
+      document.querySelectorAll('.ruler-preset-btn').forEach(btn => {
+        btn.onclick = () => updateGlobalRulerConfig({ color: btn.dataset.rulerPreset }, '🎨 已套用預設尺規顏色');
+      });
+      const rulerThEl = document.getElementById('rulerThicknessSelect');
+      if (rulerThEl) {
+        rulerThEl.onchange = e => updateGlobalRulerConfig({ thickness: parseFloat(e.target.value) }, `📏 已更新尺規粗細為 ${e.target.value}px`);
+      }
+      const rulerAnimEl = document.getElementById('rulerAnimateChk');
+      if (rulerAnimEl) {
+        rulerAnimEl.onchange = e => updateGlobalRulerConfig({ animate: e.target.checked }, e.target.checked ? '✨ 已開啟全區塊尺規動畫輔助' : '已關閉尺規動畫輔助（靜態顯示）');
+      }
+      const rulerResetEl = document.getElementById('btnResetRulerConfig');
+      if (rulerResetEl) {
+        rulerResetEl.onclick = () => updateGlobalRulerConfig({ ...DEFAULT_RULER_CONFIG }, '↺ 已恢復預設尺規樣式');
+      }
+      applyRulerConfigStyles();
 
       // Staff Tab Default General / 包E / 包N Name Cell Colors
       const bindDefaultNameColor = (id, key, prop) => {
@@ -20506,6 +21275,7 @@ service cloud.firestore {
       if (relockBtn) relockBtn.classList.toggle('hidden', !isAdminOnly);
       const wbSetBtn = el('btnWhereAmISettings');
       if (wbSetBtn) wbSetBtn.classList.toggle('hidden', !isAdminOnly);
+      if (typeof renderRulerSettingsCard === 'function') renderRulerSettingsCard();
       // Re-render P-Leave tab if visible so admin unlock controls & edit guards sync immediately
       const plTabEl = el('tab-pleave');
       if (plTabEl && !plTabEl.classList.contains('hidden') && typeof renderPLeaveTab === 'function') {
@@ -20626,6 +21396,8 @@ service cloud.firestore {
           if (Array.isArray(s.customDemandPresets)) state.customDemandPresets = normalizeCustomDemandPresets(s.customDemandPresets);
           if (s.whiteboardConfig) state.whiteboardConfig = normalizeWhiteboardConfig(s.whiteboardConfig);
           if (s.scheduleRules) state.scheduleRules = normalizeScheduleRules(s.scheduleRules);
+          if (s.rulerConfig) { state.rulerConfig = normalizeRulerConfig(s.rulerConfig); applyRulerConfigStyles(); }
+          if (s.nurseTooltipConfig) state.nurseTooltipConfig = normalizeNurseTooltipConfig(s.nurseTooltipConfig);
           if (typeof s.enableExtra10 === 'boolean') state.enableExtra10 = s.enableExtra10;
           if (typeof s.showHolidayWorkStat === 'boolean') state.showHolidayWorkStat = s.showHolidayWorkStat;
           if (typeof s.showOvertimeStats === 'boolean') state.showOvertimeStats = s.showOvertimeStats;
