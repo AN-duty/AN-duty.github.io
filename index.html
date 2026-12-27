@@ -115,23 +115,30 @@
       background-color: #f8fafc;
     }
 
-    /* Every 5th staff row bold divider (Normal Mode) */
-    .schedule-table tbody tr.group-divider-row td {
-      border-bottom: 2px solid #0d9488 !important;
-    }
-
-    /* Crosshair Row & Column Highlight (Global Admin-Configurable Ruler) */
+    /* Global Customizable Schedule Divider & Crosshair Ruler Variables */
     :root {
-      --ruler-color: #0284c7;
-      --ruler-col-color: rgba(2, 132, 199, 0.58);
-      --ruler-name-bg: #e0f2fe;
-      --ruler-name-text: #0369a1;
+      --divider-color: #0d9488;
+      --divider-thickness: 2px;
+      --ruler-row-color: #0284c7;
+      --ruler-col-color: rgba(2, 132, 199, 0.65);
+      --ruler-date-bg: #0284c7;
+      --ruler-date-text: #ffffff;
+      --ruler-name-bg: rgba(2, 132, 199, 0.14);
+      --ruler-name-text: #0284c7;
+      --ruler-cell-color: #0284c7;
       --ruler-glow: rgba(2, 132, 199, 0.36);
       --ruler-thickness: 1.5px;
       --ruler-outline: 2px;
     }
+
+    /* Customizable Group Divider Line */
+    .schedule-table tbody tr.group-divider-row td {
+      border-bottom: var(--divider-thickness) solid var(--divider-color) !important;
+    }
+
+    /* Crosshair Row & Column Highlight (Separate Row / Column / Date Colors) */
     .schedule-table tr.edit-row-active td {
-      box-shadow: inset 0 var(--ruler-thickness) 0 var(--ruler-color), inset 0 calc(-1 * var(--ruler-thickness)) 0 var(--ruler-color);
+      box-shadow: inset 0 var(--ruler-thickness) 0 var(--ruler-row-color), inset 0 calc(-1 * var(--ruler-thickness)) 0 var(--ruler-row-color);
     }
     .schedule-table tr.edit-row-active td.sticky-col {
       background-color: var(--ruler-name-bg) !important;
@@ -141,11 +148,11 @@
       box-shadow: inset var(--ruler-thickness) 0 0 var(--ruler-col-color), inset calc(-1 * var(--ruler-thickness)) 0 0 var(--ruler-col-color);
     }
     .schedule-table th.edit-col-active {
-      background-color: var(--ruler-color) !important;
-      color: #ffffff !important;
+      background-color: var(--ruler-date-bg) !important;
+      color: var(--ruler-date-text) !important;
     }
     .schedule-table td.edit-cell-active {
-      outline: var(--ruler-outline) solid var(--ruler-color) !important;
+      outline: var(--ruler-outline) solid var(--ruler-cell-color) !important;
       outline-offset: calc(-1 * var(--ruler-outline));
       z-index: 15;
     }
@@ -1328,38 +1335,7 @@
       background-color: rgba(79, 70, 229, 0.14) !important;
       box-shadow: inset 0 0 0 2px #4f46e5 !important;
     }
-    .wb-pair-drop-pill {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 56px;
-      min-height: 28px;
-      padding: 2px 7px;
-      border-radius: 4px;
-      border: 1.5px dashed #cbd5e1;
-      background-color: rgba(248, 250, 252, 0.72);
-      color: #94a3b8;
-      font-family: 'Inter', 'Noto Sans TC', sans-serif;
-      font-size: 10.5px;
-      font-weight: 700;
-      white-space: nowrap;
-      user-select: none;
-      transition: all 0.14s ease;
-    }
-    .wb-board-dragging .wb-pair-drop-pill {
-      border-color: #0284c7;
-      background-color: #f0f9ff;
-      color: #0369a1;
-      font-weight: 800;
-    }
-    .wb-pair-drop-pill.wb-drop-zone-hover {
-      background-color: #0284c7 !important;
-      color: #ffffff !important;
-      border-color: #0369a1 !important;
-      border-style: solid !important;
-      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.30) !important;
-      transform: scale(1.06);
-    }
+
     .wb-magnet-draggable {
       touch-action: none;
       cursor: grab !important;
@@ -1496,7 +1472,7 @@
       background-image: linear-gradient(rgba(244, 63, 94, 0.09), rgba(244, 63, 94, 0.09));
     }
     .schedule-table tr.edit-row-active td.pleave-today-col {
-      box-shadow: inset 2.5px 0 0 #e11d48, inset -2.5px 0 0 #e11d48, inset 0 var(--ruler-thickness) 0 var(--ruler-color), inset 0 calc(-1 * var(--ruler-thickness)) 0 var(--ruler-color) !important;
+      box-shadow: inset 2.5px 0 0 #e11d48, inset -2.5px 0 0 #e11d48, inset 0 var(--ruler-thickness) 0 var(--ruler-row-color), inset 0 calc(-1 * var(--ruler-thickness)) 0 var(--ruler-row-color) !important;
       background-image: linear-gradient(rgba(244, 63, 94, 0.16), rgba(244, 63, 94, 0.16));
     }
     .pleave-today-col-bottom {
@@ -2945,6 +2921,7 @@
                 <tr>
                   <th class="p-2 border-b border-r text-center w-14">單號</th>
                   <th class="p-2 border-b border-r text-center w-28">登記時間</th>
+                  <th class="p-2 border-b border-r text-center w-24">登入者</th>
                   <th class="p-2 border-b border-r text-center w-24">換班類型</th>
                   <th class="p-2 border-b border-r text-left">異動內容摘要（換班前 → 換班後）</th>
                   <th class="p-2 border-b border-r text-left w-40">備註</th>
@@ -3055,9 +3032,14 @@
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 class="text-base font-bold text-slate-800">📊 班別與假別統計（除白班 8 以外明細）</h2>
-            <p class="text-xs text-slate-500">可查詢當月、過去單月明細或多月區間累計，並於下方檢視統計數據總覽與互動圖表。</p>
+            <p class="text-xs text-slate-500">可查詢當月、過去單月明細或多月區間累計，並支援匯出含圖表的完整統計 Excel。</p>
           </div>
-          <span id="statsMonthTag" class="px-3 py-1 rounded-xl bg-teal-50 text-teal-800 border border-teal-200 text-xs font-bold"></span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="statsMonthTag" class="px-3 py-1 rounded-xl bg-teal-50 text-teal-800 border border-teal-200 text-xs font-bold"></span>
+            <button type="button" id="btnExportStatsExcel" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold shadow-xs transition flex items-center gap-1" title="匯出統計明細表、班別日期、換班讓出細項與所有圖表至 Excel">
+              <span>📊</span><span>匯出統計 Excel (含圖表)</span>
+            </button>
+          </div>
         </div>
 
         <!-- Historical Month / Range Filter Bar -->
@@ -3121,6 +3103,30 @@
               <select id="nurseTooltipHistEndSelect" class="px-2 py-1 rounded-lg border border-indigo-300 bg-white font-bold text-slate-800 cursor-pointer"></select>
             </div>
           </div>
+          <div class="w-full pt-1.5 border-t border-indigo-200/70 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-bold text-teal-900">
+                <input id="chkStatsShowDates" type="checkbox" class="accent-teal-600 w-3.5 h-3.5 rounded" />
+                <span>📅 顯示班別日期紀錄（預設不顯示，勾選後於下方表格列出各班別日期）</span>
+              </label>
+              <select id="statsDateFocusSelect" class="hidden px-2 py-0.5 rounded-lg border border-teal-300 bg-white font-bold text-teal-900 cursor-pointer text-[11px]">
+                <option value="all">顯示全部班別日期</option>
+                <option value="S12">僅顯示 12 班日期</option>
+                <option value="S10">僅顯示 10 班日期</option>
+                <option value="E">僅顯示小夜 E 日期</option>
+                <option value="N">僅顯示大夜 N 日期</option>
+                <option value="R8">僅顯示 8R 日期</option>
+                <option value="R9">僅顯示 9R 日期</option>
+                <option value="R10">僅顯示 10R 日期</option>
+                <option value="JR">僅顯示 JR 日期</option>
+                <option value="J1">僅顯示 J1 日期</option>
+                <option value="J2">僅顯示 J2 日期</option>
+                <option value="F8">僅顯示 8F 日期</option>
+                <option value="EF">僅顯示 EF 日期</option>
+              </select>
+            </div>
+            <span class="text-[11px] text-slate-500">💡 點擊統計表中任一數字格亦可直接查詢該同仁當次班別日期明細</span>
+          </div>
         </div>
 
         <!-- Detailed Stats Table -->
@@ -3134,40 +3140,18 @@
 
       <!-- Interactive Charts Section -->
       <div id="statsChartsSection" class="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        <!-- Bar Chart: Staff Comparison -->
-        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col gap-2">
+        <!-- Dynamic Multi-Bar-Chart Section: Staff Comparison -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col gap-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-bold text-slate-800">📈 人員班別／假別公平性比較</h3>
-            <div class="flex flex-wrap items-center gap-1.5 text-xs">
-              <select id="statsBarMetricSelect" class="px-2 py-1 rounded-lg border border-slate-300 bg-slate-50 font-semibold text-slate-700">
-                <option value="E">小夜 E (含Ea/Eb/EF)</option>
-                <option value="N">大夜 N</option>
-                <option value="RAll">恢復室合計 (8R+9R+10R)</option>
-                <option value="R8">恢復室 8R</option>
-                <option value="R9">恢復室 9R</option>
-                <option value="R10">恢復室 10R</option>
-                <option value="JR">鏡檢恢復 JR</option>
-                <option value="JAll">健鏡檢合計 (J1+J2)</option>
-                <option value="F8">白班訪視 8F</option>
-                <option value="EF">小夜訪視 EF</option>
-                <option value="FAll">訪視合計 (8F+EF)</option>
-                <option value="S10">10 班</option>
-                <option value="S12">12 班</option>
-                <option value="pre">預假次數 (合併)</option>
-                <option value="preRedV">預假：紅V</option>
-                <option value="preRedOff">預假：紅OFF</option>
-                <option value="leaveAll">實休天數</option>
-                <option value="holRest">國定假日休息次數</option>
-              </select>
-              <select id="statsBarSortSelect" class="px-2 py-1 rounded-lg border border-slate-300 bg-slate-50 font-semibold text-slate-700">
-                <option value="desc">依高至低排序</option>
-                <option value="staff">依名單順序</option>
-              </select>
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">📈 人員班別／假別公平性比較</h3>
+              <p class="text-[11px] text-slate-500">可手動新增多個長條圖，同時比對不同班別（如 E、12、10、10R、預假）公平性。</p>
             </div>
+            <button type="button" id="btnAddStatsBarChart" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-extrabold shadow-2xs transition flex items-center gap-1">
+              <span>＋</span><span>新增比較圖表</span>
+            </button>
           </div>
-          <div class="relative w-full h-72">
-            <canvas id="statsBarChart"></canvas>
-          </div>
+          <div id="statsBarChartsList" class="space-y-4"></div>
         </div>
 
         <!-- Doughnut Chart: Shift Distribution -->
@@ -3374,16 +3358,45 @@
         <div id="rulerSettingsControlsWrap" class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center text-xs">
           <!-- Controls -->
           <div class="lg:col-span-7 space-y-2.5">
-            <div class="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-              <span class="font-bold text-slate-700">🎨 尺規顏色：</span>
-              <input id="rulerColorInput" type="color" value="#0284c7" class="w-8 h-7 rounded cursor-pointer border border-slate-300" />
-              <div class="flex flex-wrap items-center gap-1.5 ml-1">
-                <button type="button" data-ruler-preset="#0284c7" class="ruler-preset-btn w-6 h-6 rounded-full border-2 border-white shadow ring-1 ring-slate-300" style="background:#0284c7;" title="經典海藍"></button>
-                <button type="button" data-ruler-preset="#0d9488" class="ruler-preset-btn w-6 h-6 rounded-full border-2 border-white shadow ring-1 ring-slate-300" style="background:#0d9488;" title="翡翠青綠"></button>
-                <button type="button" data-ruler-preset="#ea580c" class="ruler-preset-btn w-6 h-6 rounded-full border-2 border-white shadow ring-1 ring-slate-300" style="background:#ea580c;" title="活力暖橘"></button>
-                <button type="button" data-ruler-preset="#7c3aed" class="ruler-preset-btn w-6 h-6 rounded-full border-2 border-white shadow ring-1 ring-slate-300" style="background:#7c3aed;" title="質感亮紫"></button>
-                <button type="button" data-ruler-preset="#e11d48" class="ruler-preset-btn w-6 h-6 rounded-full border-2 border-white shadow ring-1 ring-slate-300" style="background:#e11d48;" title="醒目玫紅"></button>
-                <button type="button" data-ruler-preset="#1e293b" class="ruler-preset-btn w-6 h-6 rounded-full border-2 border-white shadow ring-1 ring-slate-300" style="background:#1e293b;" title="深炭黑"></button>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <label class="flex flex-col gap-1 p-1.5 rounded-lg bg-white border border-slate-200">
+                  <span class="font-bold text-slate-700 text-[11px]">↔️ 橫軸顏色</span>
+                  <div class="flex items-center gap-1.5">
+                    <input id="rulerRowColorInput" type="color" value="#0284c7" class="w-8 h-7 rounded cursor-pointer border border-slate-300" />
+                    <span id="rulerRowHexLbl" class="font-mono text-[10px] text-slate-500">#0284C7</span>
+                  </div>
+                </label>
+                <label class="flex flex-col gap-1 p-1.5 rounded-lg bg-white border border-slate-200">
+                  <span class="font-bold text-slate-700 text-[11px]">↕️ 縱軸顏色</span>
+                  <div class="flex items-center gap-1.5">
+                    <input id="rulerColColorInput" type="color" value="#0284c7" class="w-8 h-7 rounded cursor-pointer border border-slate-300" />
+                    <span id="rulerColHexLbl" class="font-mono text-[10px] text-slate-500">#0284C7</span>
+                  </div>
+                </label>
+                <label class="flex flex-col gap-1 p-1.5 rounded-lg bg-white border border-slate-200">
+                  <span class="font-bold text-slate-700 text-[11px]">📅 日期底色</span>
+                  <div class="flex items-center gap-1.5">
+                    <input id="rulerDateBgInput" type="color" value="#0284c7" class="w-8 h-7 rounded cursor-pointer border border-slate-300" />
+                    <span id="rulerDateBgHexLbl" class="font-mono text-[10px] text-slate-500">#0284C7</span>
+                  </div>
+                </label>
+                <label class="flex flex-col gap-1 p-1.5 rounded-lg bg-white border border-slate-200">
+                  <span class="font-bold text-slate-700 text-[11px]">🔤 日期字色</span>
+                  <div class="flex items-center gap-1.5">
+                    <input id="rulerDateTextInput" type="color" value="#ffffff" class="w-8 h-7 rounded cursor-pointer border border-slate-300" />
+                    <span id="rulerDateTextHexLbl" class="font-mono text-[10px] text-slate-500">#FFFFFF</span>
+                  </div>
+                </label>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-200/80">
+                <span class="text-[11px] font-bold text-slate-600">快速主題：</span>
+                <button type="button" data-ruler-preset="blue" class="ruler-preset-btn px-2 py-0.5 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 font-bold text-[10.5px]">經典海藍</button>
+                <button type="button" data-ruler-preset="teal" class="ruler-preset-btn px-2 py-0.5 rounded-lg bg-teal-100 hover:bg-teal-200 text-teal-900 border border-teal-300 font-bold text-[10.5px]">翡翠青綠</button>
+                <button type="button" data-ruler-preset="duo" class="ruler-preset-btn px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-bold text-[10.5px]">雙色對比(藍橫/橘縱/黃日期)</button>
+                <button type="button" data-ruler-preset="violet" class="ruler-preset-btn px-2 py-0.5 rounded-lg bg-violet-100 hover:bg-violet-200 text-violet-900 border border-violet-300 font-bold text-[10.5px]">質感亮紫</button>
+                <button type="button" data-ruler-preset="rose" class="ruler-preset-btn px-2 py-0.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 font-bold text-[10.5px]">醒目玫紅</button>
+                <button type="button" data-ruler-preset="dark" class="ruler-preset-btn px-2 py-0.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-900 border border-slate-400 font-bold text-[10.5px]">深炭黑</button>
               </div>
             </div>
 
@@ -3445,6 +3458,94 @@
                 </tr>
               </tbody>
             </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Global Schedule Divider Line Settings (Position / Color / Thickness) -->
+      <div id="dividerSettingsCard" class="bg-white rounded-2xl border-2 border-teal-200 shadow-sm p-4 space-y-3 text-xs">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base font-bold text-slate-800">➖ 班表分隔線自訂設定（位置／顏色／粗細）</h2>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-300 text-teal-900 font-bold cursor-pointer select-none">
+                <input id="dividerEnabledChk" type="checkbox" checked class="accent-teal-600 rounded" />
+                <span>啟用分隔線</span>
+              </label>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">支援依人員群組自動分隔（陳崴/吳郁祺/石琬勤、小夜包E、大夜包N、每5人）以及手動指定任意人名下方加分隔線，即時套用至全部班表。</p>
+          </div>
+          <button type="button" id="btnResetDividerConfig" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl font-semibold transition">↺ 恢復預設分隔線</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+          <!-- Left: Color, Thickness & Auto Group Rules -->
+          <div class="lg:col-span-7 space-y-2.5">
+            <div class="flex flex-wrap items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-slate-700">🎨 分隔線顏色：</span>
+                <input id="dividerColorInput" type="color" value="#0d9488" class="w-8 h-7 rounded cursor-pointer border border-slate-300" />
+                <button type="button" data-div-color="#0d9488" class="div-color-preset w-5 h-5 rounded-full border border-white shadow ring-1 ring-slate-300" style="background:#0d9488;" title="湖水綠"></button>
+                <button type="button" data-div-color="#0284c7" class="div-color-preset w-5 h-5 rounded-full border border-white shadow ring-1 ring-slate-300" style="background:#0284c7;" title="海藍"></button>
+                <button type="button" data-div-color="#1e293b" class="div-color-preset w-5 h-5 rounded-full border border-white shadow ring-1 ring-slate-300" style="background:#1e293b;" title="深黑"></button>
+                <button type="button" data-div-color="#dc2626" class="div-color-preset w-5 h-5 rounded-full border border-white shadow ring-1 ring-slate-300" style="background:#dc2626;" title="警示紅"></button>
+                <button type="button" data-div-color="#7c3aed" class="div-color-preset w-5 h-5 rounded-full border border-white shadow ring-1 ring-slate-300" style="background:#7c3aed;" title="亮紫"></button>
+                <button type="button" data-div-color="#d97706" class="div-color-preset w-5 h-5 rounded-full border border-white shadow ring-1 ring-slate-300" style="background:#d97706;" title="琥珀橘"></button>
+              </div>
+              <div class="flex items-center gap-1.5 ml-auto">
+                <span class="font-bold text-slate-700">📏 粗度：</span>
+                <select id="dividerThicknessSelect" class="px-2.5 py-1 border border-slate-300 rounded-lg bg-white font-bold text-slate-800 cursor-pointer">
+                  <option value="1">1px（極細）</option>
+                  <option value="1.5">1.5px（細）</option>
+                  <option value="2" selected>2px（標準）</option>
+                  <option value="2.5">2.5px（加粗）</option>
+                  <option value="3">3px（醒目）</option>
+                  <option value="4">4px（厚實）</option>
+                  <option value="5">5px（超粗）</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="p-2.5 rounded-xl bg-teal-50/50 border border-teal-200 space-y-2">
+              <div class="font-bold text-teal-950">📌 自動分群分隔規則：</div>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer font-bold text-slate-800">
+                  <input id="dividerSpecialGroupChk" type="checkbox" checked class="accent-teal-600 rounded" />
+                  <span>特定人員群組分隔線：</span>
+                </label>
+                <input id="dividerSpecialNamesInput" type="text" value="陳崴、吳郁祺、石琬勤" placeholder="輸入姓名，以頓號或逗號分隔"
+                  class="flex-1 min-w-[180px] px-2.5 py-1 border border-teal-300 rounded-lg bg-white font-bold text-slate-800" />
+              </div>
+              <div class="flex flex-wrap items-center gap-4 pt-0.5">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer font-bold text-amber-900">
+                  <input id="dividerFixedEChk" type="checkbox" checked class="accent-amber-600 rounded" />
+                  <span>🌙 小夜人員 (包E) 獨立分隔線</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer font-bold text-indigo-900">
+                  <input id="dividerFixedNChk" type="checkbox" checked class="accent-indigo-600 rounded" />
+                  <span>🌃 大夜人員 (包N) 獨立分隔線</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 font-bold text-slate-800">
+                  <span>👥 其餘人員每</span>
+                  <input id="dividerEveryNInput" type="number" min="0" max="30" value="5" class="w-14 text-center px-1.5 py-0.5 border border-slate-300 rounded-lg bg-white font-black" />
+                  <span>人一個分隔線（0＝關閉）</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Manual Divider Position Picker per Staff Row -->
+          <div class="lg:col-span-5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 flex flex-col">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-slate-700">✋ 自訂分隔線位置（點人名切換「在該員下方畫線」）</span>
+              <button type="button" id="btnClearManualDividers" class="px-2 py-0.5 rounded bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-[10.5px] font-bold">清除手動</button>
+            </div>
+            <div id="dividerStaffPickerWrap" class="max-h-40 overflow-y-auto flex flex-wrap gap-1 p-1 bg-white rounded-lg border border-slate-200"></div>
+            <div class="text-[10.5px] text-slate-500 flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-teal-600 inline-block"></span> 自動分隔</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-indigo-600 inline-block"></span> 手動加線</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-slate-200 border border-slate-400 inline-block"></span> 無線（點自動可手動隱藏）</span>
+            </div>
           </div>
         </div>
       </div>
@@ -4074,16 +4175,37 @@
     }
 
     const DEFAULT_RULER_CONFIG = {
-      color: '#0284c7',
+      rowColor: '#0284c7',
+      colColor: '#0284c7',
+      dateBg: '#0284c7',
+      dateText: '#ffffff',
       thickness: 1.5,
       animate: false
     };
 
+    const RULER_THEME_PRESETS = {
+      blue:   { rowColor: '#0284c7', colColor: '#0284c7', dateBg: '#0284c7', dateText: '#ffffff' },
+      teal:   { rowColor: '#0d9488', colColor: '#0d9488', dateBg: '#0d9488', dateText: '#ffffff' },
+      duo:    { rowColor: '#0284c7', colColor: '#ea580c', dateBg: '#facc15', dateText: '#0f172a' },
+      violet: { rowColor: '#7c3aed', colColor: '#7c3aed', dateBg: '#7c3aed', dateText: '#ffffff' },
+      rose:   { rowColor: '#e11d48', colColor: '#e11d48', dateBg: '#e11d48', dateText: '#ffffff' },
+      dark:   { rowColor: '#1e293b', colColor: '#334155', dateBg: '#0f172a', dateText: '#ffffff' }
+    };
+
+    function normalizeHexColor(val, fallback) {
+      const s = String(val || '').trim();
+      return /^#[0-9a-fA-F]{6}$/.test(s) ? s.toLowerCase() : fallback;
+    }
+
     function normalizeRulerConfig(cfg) {
       const src = (cfg && typeof cfg === 'object') ? cfg : {};
-      const color = /^#[0-9a-fA-F]{6}$/.test(String(src.color || '').trim())
-        ? String(src.color).trim()
-        : DEFAULT_RULER_CONFIG.color;
+      const legacyCol = /^#[0-9a-fA-F]{6}$/.test(String(src.color || '').trim())
+        ? String(src.color).trim().toLowerCase()
+        : DEFAULT_RULER_CONFIG.rowColor;
+      const rowColor = normalizeHexColor(src.rowColor, legacyCol);
+      const colColor = normalizeHexColor(src.colColor, legacyCol);
+      const dateBg = normalizeHexColor(src.dateBg, colColor);
+      const dateText = normalizeHexColor(src.dateText, DEFAULT_RULER_CONFIG.dateText);
       const thRaw = parseFloat(src.thickness);
       const allowedTh = [1, 1.5, 2, 2.5, 3, 4];
       let thickness = DEFAULT_RULER_CONFIG.thickness;
@@ -4091,30 +4213,148 @@
         thickness = allowedTh.reduce((prev, cur) => Math.abs(cur - thRaw) < Math.abs(prev - thRaw) ? cur : prev, 1.5);
       }
       return {
-        color,
+        rowColor,
+        colColor,
+        dateBg,
+        dateText,
         thickness,
         animate: !!src.animate
+      };
+    }
+
+    function parseHexRgb(hexStr) {
+      const h = String(hexStr || '#0284c7').replace('#', '');
+      return {
+        r: parseInt(h.slice(0, 2), 16) || 2,
+        g: parseInt(h.slice(2, 4), 16) || 132,
+        b: parseInt(h.slice(4, 6), 16) || 199
       };
     }
 
     function applyRulerConfigStyles() {
       const cfg = normalizeRulerConfig(state.rulerConfig);
       state.rulerConfig = cfg;
-      const hex = cfg.color.replace('#', '');
-      const r = parseInt(hex.slice(0, 2), 16) || 2;
-      const g = parseInt(hex.slice(2, 4), 16) || 132;
-      const b = parseInt(hex.slice(4, 6), 16) || 199;
+      const rowRgb = parseHexRgb(cfg.rowColor);
+      const colRgb = parseHexRgb(cfg.colColor);
       const root = document.documentElement;
-      root.style.setProperty('--ruler-color', cfg.color);
-      root.style.setProperty('--ruler-col-color', `rgba(${r}, ${g}, ${b}, 0.58)`);
-      root.style.setProperty('--ruler-name-bg', `rgba(${r}, ${g}, ${b}, 0.14)`);
-      const lum = (r * 299 + g * 587 + b * 114) / 1000;
-      const textCol = lum > 175 ? '#0f172a' : cfg.color;
-      root.style.setProperty('--ruler-name-text', textCol);
-      root.style.setProperty('--ruler-glow', `rgba(${r}, ${g}, ${b}, 0.36)`);
+      root.style.setProperty('--ruler-row-color', cfg.rowColor);
+      root.style.setProperty('--ruler-col-color', `rgba(${colRgb.r}, ${colRgb.g}, ${colRgb.b}, 0.68)`);
+      root.style.setProperty('--ruler-date-bg', cfg.dateBg);
+      root.style.setProperty('--ruler-date-text', cfg.dateText);
+      root.style.setProperty('--ruler-name-bg', `rgba(${rowRgb.r}, ${rowRgb.g}, ${rowRgb.b}, 0.14)`);
+      const lum = (rowRgb.r * 299 + rowRgb.g * 587 + rowRgb.b * 114) / 1000;
+      root.style.setProperty('--ruler-name-text', lum > 175 ? '#0f172a' : cfg.rowColor);
+      root.style.setProperty('--ruler-cell-color', cfg.rowColor);
+      root.style.setProperty('--ruler-glow', `rgba(${rowRgb.r}, ${rowRgb.g}, ${rowRgb.b}, 0.36)`);
       root.style.setProperty('--ruler-thickness', `${cfg.thickness}px`);
       root.style.setProperty('--ruler-outline', `${Math.max(2, cfg.thickness + 0.5)}px`);
       document.body.classList.toggle('ruler-animate-on', !!cfg.animate);
+    }
+
+    const DEFAULT_DIVIDER_CONFIG = {
+      enabled: true,
+      color: '#0d9488',
+      thickness: 2,
+      specialGroupEnabled: true,
+      specialGroupNames: ['陳崴', '吳郁祺', '石琬勤'],
+      splitAfterFixedE: true,
+      splitAfterFixedN: true,
+      everyNCount: 5,
+      customAfterStaffIds: [],
+      excludeAfterStaffIds: []
+    };
+
+    function normalizeDividerConfig(cfg) {
+      const src = (cfg && typeof cfg === 'object') ? cfg : {};
+      const color = normalizeHexColor(src.color, DEFAULT_DIVIDER_CONFIG.color);
+      const thRaw = parseFloat(src.thickness);
+      const allowedTh = [1, 1.5, 2, 2.5, 3, 4, 5];
+      let thickness = DEFAULT_DIVIDER_CONFIG.thickness;
+      if (Number.isFinite(thRaw)) {
+        thickness = allowedTh.reduce((prev, cur) => Math.abs(cur - thRaw) < Math.abs(prev - thRaw) ? cur : prev, 2);
+      }
+      const spNames = Array.isArray(src.specialGroupNames)
+        ? [...new Set(src.specialGroupNames.map(s => String(s || '').trim()).filter(Boolean))]
+        : [...DEFAULT_DIVIDER_CONFIG.specialGroupNames];
+      const everyN = Number.isFinite(parseInt(src.everyNCount, 10))
+        ? Math.max(0, Math.min(30, parseInt(src.everyNCount, 10)))
+        : DEFAULT_DIVIDER_CONFIG.everyNCount;
+      return {
+        enabled: src.enabled !== false,
+        color,
+        thickness,
+        specialGroupEnabled: src.specialGroupEnabled !== false,
+        specialGroupNames: spNames,
+        splitAfterFixedE: src.splitAfterFixedE !== false,
+        splitAfterFixedN: src.splitAfterFixedN !== false,
+        everyNCount: everyN,
+        customAfterStaffIds: Array.isArray(src.customAfterStaffIds) ? [...new Set(src.customAfterStaffIds.filter(Boolean))] : [],
+        excludeAfterStaffIds: Array.isArray(src.excludeAfterStaffIds) ? [...new Set(src.excludeAfterStaffIds.filter(Boolean))] : []
+      };
+    }
+
+    function applyDividerConfigStyles() {
+      const cfg = normalizeDividerConfig(state.dividerConfig);
+      state.dividerConfig = cfg;
+      const root = document.documentElement;
+      root.style.setProperty('--divider-color', cfg.color);
+      root.style.setProperty('--divider-thickness', `${cfg.thickness}px`);
+    }
+
+    // Compute which rows in a displayed staffList should show a bottom divider line
+    // Rules:
+    //  1. 陳崴、吳郁祺、石琬勤 (specialGroup) 獨立分隔線
+    //  2. 小夜人員 (包E) 獨立分隔線
+    //  3. 大夜人員 (包N) 獨立分隔線
+    //  4. 其餘人員每 everyNCount 人 (預設5人) 一個分隔線
+    //  5. 手動加線 / 手動隱藏覆寫
+    function computeDividerStaffIdSet(staffList) {
+      const cfg = normalizeDividerConfig(state.dividerConfig);
+      const autoSet = new Set();
+      const finalSet = new Set();
+      if (!cfg.enabled || !Array.isArray(staffList) || staffList.length <= 1) {
+        return { autoSet, finalSet };
+      }
+      const spNormSet = new Set((cfg.specialGroupNames || []).map(nm => String(nm || '').replace(/\s+/g, '').trim()));
+      const customSet = new Set(cfg.customAfterStaffIds || []);
+      const excludeSet = new Set(cfg.excludeAfterStaffIds || []);
+
+      const getGroup = nurse => {
+        if (!nurse) return 'general';
+        const nm = String(nurse.name || '').replace(/\s+/g, '').trim();
+        if (cfg.specialGroupEnabled && spNormSet.has(nm)) return 'special';
+        if (cfg.splitAfterFixedE && nurse.fixedE) return 'fixedE';
+        if (cfg.splitAfterFixedN && nurse.fixedN) return 'fixedN';
+        return 'general';
+      };
+
+      const groups = staffList.map(getGroup);
+      let generalRun = 0;
+
+      for (let i = 0; i < staffList.length - 1; i++) {
+        const curN = staffList[i];
+        const gCur = groups[i];
+        const gNext = groups[i + 1];
+        if (gCur === 'general') generalRun++;
+        else generalRun = 0;
+
+        let isAuto = false;
+        if (gCur !== gNext) {
+          isAuto = true;
+        } else if (gCur === 'general' && cfg.everyNCount > 0 && generalRun > 0 && generalRun % cfg.everyNCount === 0) {
+          isAuto = true;
+        }
+
+        if (isAuto) autoSet.add(curN.id);
+        const showLine = customSet.has(curN.id) || (isAuto && !excludeSet.has(curN.id));
+        if (showLine) {
+          finalSet.add(curN.id);
+          if (customSet.has(curN.id) && gCur === 'general') {
+            generalRun = 0; // Restart N-person cadence after a manual divider
+          }
+        }
+      }
+      return { autoSet, finalSet };
     }
 
     const DEFAULT_NURSE_TOOLTIP_CONFIG = {
@@ -4458,6 +4698,7 @@
       selectedCell: null,
       lastTapInfo: { staffId: null, day: null, time: 0 },
       rulerConfig: JSON.parse(JSON.stringify(DEFAULT_RULER_CONFIG)),
+      dividerConfig: JSON.parse(JSON.stringify(DEFAULT_DIVIDER_CONFIG)),
       nurseTooltipConfig: JSON.parse(JSON.stringify(DEFAULT_NURSE_TOOLTIP_CONFIG)),
       statsQuery: {
         mode: 'single',
@@ -4467,8 +4708,11 @@
         includeHistBase: false,
         sourceMode: 'main',         // 'main' (原始班表) | 'swapped' (正式班表)
         preLeaveDisplayMode: 'both', // 'split' | 'merged' | 'both'
+        showDates: false,           // 預設不顯示班別日期紀錄
+        dateFocusShift: 'all',      // 'all' | 'S12' | 'S10' | 'E' | ...
         barMetric: 'E',
         barSort: 'desc',
+        barCharts: [{ id: 'bar_1', metric: 'E', sort: 'desc' }],
         trendStaffId: '__all__',
         givenAwayMonthKey: '__all__',
         givenAwayCat: 'all'
@@ -4483,7 +4727,7 @@
     let draggedStaffIdx = null;
     let activeInlineEditor = null;
     let legendDragAct = null;
-    const statsCharts = { bar: null, doughnut: null, trend: null };
+    const statsCharts = { bars: {}, doughnut: null, trend: null };
 
     function monthDocId(y, m) {
       return `${y}-${String(m).padStart(2, '0')}`;
@@ -4526,6 +4770,7 @@
             if (dbStore.settings.whiteboardConfig) state.whiteboardConfig = normalizeWhiteboardConfig(dbStore.settings.whiteboardConfig);
             if (dbStore.settings.scheduleRules) state.scheduleRules = normalizeScheduleRules(dbStore.settings.scheduleRules);
             if (dbStore.settings.rulerConfig) state.rulerConfig = normalizeRulerConfig(dbStore.settings.rulerConfig);
+            if (dbStore.settings.dividerConfig) state.dividerConfig = normalizeDividerConfig(dbStore.settings.dividerConfig);
             if (dbStore.settings.nurseTooltipConfig) state.nurseTooltipConfig = normalizeNurseTooltipConfig(dbStore.settings.nurseTooltipConfig);
             if (typeof dbStore.settings.enableExtra10 === 'boolean') state.enableExtra10 = dbStore.settings.enableExtra10;
             if (typeof dbStore.settings.showHolidayWorkStat === 'boolean') {
@@ -4632,6 +4877,7 @@
           hydrateMonthFromData(dbStore.schedules[curKey]);
         }
         applyRulerConfigStyles();
+        applyDividerConfigStyles();
         setDbStatus('💾 資料庫已載入', 'ok');
       } catch (err) {
         console.error('Load DB error:', err);
@@ -4697,6 +4943,7 @@
           scheduleRules: normalizeScheduleRules(state.scheduleRules),
           whiteboardConfig: normalizeWhiteboardConfig(state.whiteboardConfig),
           rulerConfig: normalizeRulerConfig(state.rulerConfig),
+          dividerConfig: normalizeDividerConfig(state.dividerConfig),
           nurseTooltipConfig: normalizeNurseTooltipConfig(state.nurseTooltipConfig),
           enableExtra10: state.enableExtra10,
           showHolidayWorkStat: state.showHolidayWorkStat,
@@ -7640,10 +7887,11 @@
           尚未載入人員名單。若您剛完成部署，請先以 <strong>admin</strong> 登入 → 由「🗂️ 資料庫與版本回朔」匯入舊備份檔 (.json)，再至「☁️ 雲端連線 / 權限」點擊 <strong>「⬆️ 將目前本機全部資料上傳至雲端」</strong>；或至「👥 人員與累積設定」新增人員。
         </td></tr>`;
       }
+      const { finalSet: schedDividerSet } = computeDividerStaffIdSet(schedStaffList);
       schedStaffList.forEach((nurse, rIdx) => {
         const origIdx = state.staff.indexOf(nurse);
         const rowParity = rIdx % 2 === 0 ? 'staff-row-even' : 'staff-row-odd';
-        const dividerCls = (rIdx + 1) % 5 === 0 ? 'group-divider-row' : '';
+        const dividerCls = schedDividerSet.has(nurse.id) ? 'group-divider-row' : '';
         const isPickedPreview = previewFilter.pickedSet.has(nurse.id);
         const isAnn = state.annualLeaveStaffIds.includes(nurse.id);
         const nameStyle = getNurseNameCellStyle(nurse);
@@ -10210,9 +10458,10 @@
       if (state.staff.length === 0) {
         html += `<tr><td colspan="${days + 1 + extraRightCount}" class="p-8 text-center text-slate-500 text-xs bg-slate-50">目前雲端尚未有班表資料，請通知管理員登入並上傳班表。</td></tr>`;
       }
+      const { finalSet: offDividerSet } = computeDividerStaffIdSet(staffToRender);
       staffToRender.forEach((nurse, rIdx) => {
         const rowParity = rIdx % 2 === 0 ? 'staff-row-even' : 'staff-row-odd';
-        const dividerCls = (rIdx + 1) % 5 === 0 ? 'group-divider-row' : '';
+        const dividerCls = offDividerSet.has(nurse.id) ? 'group-divider-row' : '';
         const isPickedPreview = previewFilter.pickedSet.has(nurse.id);
         const nameStyle = getNurseNameCellStyle(nurse);
         let nameInlineStyle = '';
@@ -11075,9 +11324,10 @@
             : '查無符合條件的人員（可取消勾選「僅顯示有紀錄人員」或清空搜尋欄）'
         }</td></tr>`;
       } else {
+        const { finalSet: pLeaveDividerSet } = computeDividerStaffIdSet(staffList);
         staffList.forEach((nurse, rIdx) => {
           const rowParity = rIdx % 2 === 0 ? 'staff-row-even' : 'staff-row-odd';
-          const dividerCls = (rIdx + 1) % 5 === 0 ? 'group-divider-row' : '';
+          const dividerCls = pLeaveDividerSet.has(nurse.id) ? 'group-divider-row' : '';
           const nameStyle = getNurseNameCellStyle(nurse);
           let nameInlineStyle = '';
           if (nameStyle) {
@@ -11441,10 +11691,14 @@
       const nextSeq = state.swapRecords.length > 0
         ? Math.max(...state.swapRecords.map(r => r.seq || 0)) + 1
         : 1;
+      const opName = (typeof window.getCurrentOperatorName === 'function' && window.getCurrentOperatorName())
+        ? String(window.getCurrentOperatorName()).trim()
+        : '本機操作者';
       const newRec = {
         id: 'swap_' + Date.now(),
         seq: nextSeq,
         createdAt: Date.now(),
+        operatorName: opName,
         type: customType || classifySwapOrderType(actualChanges),
         note,
         changes: actualChanges
@@ -12318,9 +12572,10 @@
       if (staffToRender.length === 0) {
         html += `<tr><td colspan="${days + 3}" class="p-6 text-center text-slate-400 text-xs">目前尚無任何換班人員（請取消勾選「僅顯示有換班的人員」後直接拖拉格子進行換班）</td></tr>`;
       } else {
+        const { finalSet: swapDividerSet } = computeDividerStaffIdSet(staffToRender);
         staffToRender.forEach((nurse, idx) => {
           const rowParity = idx % 2 === 0 ? 'staff-row-even' : 'staff-row-odd';
-          const dividerCls = (idx + 1) % 5 === 0 ? 'group-divider-row' : '';
+          const dividerCls = swapDividerSet.has(nurse.id) ? 'group-divider-row' : '';
           const nameStyle = getNurseNameCellStyle(nurse);
           let nameInlineStyle = '';
           if (nameStyle) {
@@ -13181,7 +13436,7 @@
       if (cntBadge) cntBadge.textContent = `共 ${recs.length} 筆紀錄`;
 
       if (recs.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-400">目前尚無換班 Log 紀錄；拖拉上方班表格子交換後將自動儲存並寫入此處。</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400">目前尚無換班 Log 紀錄；拖拉上方班表格子交換後將自動儲存並寫入此處。</td></tr>';
         return;
       }
 
@@ -13214,6 +13469,7 @@
           <tr class="${isLoc ? 'bg-amber-50/70' : 'hover:bg-slate-50'}">
             <td class="p-2 border-r text-center font-mono font-bold text-sky-700">${seqStr}</td>
             <td class="p-2 border-r text-center text-[11px] text-slate-500 whitespace-nowrap">${timeStr}</td>
+            <td class="p-2 border-r text-center whitespace-nowrap"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 text-sky-900 border border-sky-200 font-bold text-[11px]">👤 ${escapeHtmlText(rec.operatorName || '未記錄')}</span></td>
             <td class="p-2 border-r text-center"><span class="px-2 py-0.5 rounded-full bg-violet-50 text-violet-800 border border-violet-200 font-bold text-[11px] whitespace-nowrap">${rec.type}</span></td>
             <td class="p-2 border-r space-y-0.5">${summaryHtml}</td>
             <td class="p-2 border-r text-slate-600">${rec.note || '<span class="text-slate-300">-</span>'}</td>
@@ -14366,6 +14622,46 @@
       return `${parseInt(parts[0], 10)}年${parseInt(parts[1], 10)}月`;
     }
 
+    const STATS_METRIC_DEFS = {
+      E:         { label: '小夜 E (含Ea/Eb/EF)', color: '#F59E0B', fn: r => r.E },
+      N:         { label: '大夜 N', color: '#6366F1', fn: r => r.N },
+      RAll:      { label: '恢復室合計 (8R+9R+10R)', color: '#3B82F6', fn: r => r.R8 + r.R9 + r.R10 },
+      R8:        { label: '恢復室 8R', color: '#60A5FA', fn: r => r.R8 },
+      R9:        { label: '恢復室 9R', color: '#2563EB', fn: r => r.R9 },
+      R10:       { label: '恢復室 10R', color: '#1D4ED8', fn: r => r.R10 },
+      JR:        { label: '鏡檢恢復 JR', color: '#0EA5E9', fn: r => r.JR },
+      JAll:      { label: '健鏡檢合計 (J1+J2)', color: '#9333EA', fn: r => r.J1 + r.J2 },
+      F8:        { label: '白班訪視 8F', color: '#0EA5E9', fn: r => r.F8 },
+      EF:        { label: '小夜訪視 EF', color: '#F97316', fn: r => r.EF },
+      FAll:      { label: '訪視合計 (8F+EF)', color: '#14B8A6', fn: r => r.F8 + r.EF },
+      S10:       { label: '10 班', color: '#84CC16', fn: r => r.S10 },
+      S12:       { label: '12 班', color: '#EC4899', fn: r => r.S12 },
+      pre:       { label: '預假次數 (合併)', color: '#F43F5E', fn: r => r.pre },
+      preRedV:   { label: '預假：紅V', color: '#E11D48', fn: r => r.preRedV },
+      preRedOff: { label: '預假：紅OFF', color: '#FB7185', fn: r => r.preRedOff },
+      leaveAll:  { label: '實休天數', color: '#64748B', fn: r => r.leaveAll },
+      holRest:   { label: '國定假日休息次數', color: '#BE123C', fn: r => r.holRest }
+    };
+
+    const STATS_SHIFT_DATE_LABELS = {
+      E: '小夜 E (含Ea/Eb/EF)',
+      N: '大夜 N',
+      R8: '恢復室 8R',
+      R9: '恢復室 9R',
+      R10: '恢復室 10R',
+      JR: '鏡檢恢復 JR',
+      J1: '健鏡檢 J1',
+      J2: '健鏡檢 J2',
+      F8: '白班訪視 8F',
+      EF: '小夜訪視 EF',
+      S10: '10 班',
+      S12: '12 班',
+      preRedV: '預假 (紅V)',
+      preRedOff: '預假 (紅OFF)',
+      off: 'OFF 休假',
+      leaveAll: '全部實休'
+    };
+
     function computeStatsForMonthKeys(keys, includeHistBase = false) {
       const visibleStatsStaff = getVisibleStaff();
       const perStaff = {};
@@ -14378,7 +14674,12 @@
           pre: 0, preRedV: 0, preRedOff: 0, preOther: 0, preDetails: {},
           off: 0, leaveAll: 0,
           holRest: 0, holRestDates: [],
-          baseE: 0, baseN: 0, baseR9: 0, baseR10: 0, baseHolOff: 0
+          dates: {
+            E: [], N: [], R8: [], R9: [], R10: [], JR: [], J1: [], J2: [],
+            F8: [], EF: [], S10: [], S12: [],
+            preRedV: [], preRedOff: [], preOther: [], off: [], leaveAll: []
+          },
+          baseE: 0, baseN: 0, baseR9: 0, baseR10: 0, baseS12: 0, baseS10: 0, baseHolOff: 0
         };
       });
 
@@ -14402,24 +14703,28 @@
             const s = String(snap.schedule[ck] || '').trim();
             if (!s) continue;
 
+            const dtLbl = `${multiPrefix}${d}`;
             const parsedS = parseOvertimeShift(s);
             const baseS = parsedS.base || s;
 
             // Night / Evening stats: 小夜E includes E, Ea, Eb, EF (and EF composite lines)
-            if (['E', 'Ea', 'Eb', 'EF'].includes(s) || baseS === 'E' || baseS === 'EF') { row.E++; totals.E++; }
-            if (s === 'N' || baseS === 'N') { row.N++; totals.N++; }
-            if (baseS === '8R') { row.R8++; totals.R8++; }
-            if (baseS === '9R') { row.R9++; totals.R9++; }
-            if (baseS === '10R') { row.R10++; totals.R10++; }
-            if (baseS === 'JR') { row.JR++; totals.JR++; }
-            if (baseS === 'J1') { row.J1++; totals.J1++; }
-            if (baseS === 'J2') { row.J2++; totals.J2++; }
-            if (baseS === '8F') { row.F8++; totals.F8++; }
-            if (baseS === 'EF') { row.EF++; totals.EF++; }
-            if (baseS === '10') { row.S10++; totals.S10++; }
-            if (baseS === '12') { row.S12++; totals.S12++; }
-            if (s === 'OFF') { row.off++; totals.off++; }
-            if (LEAVE_SHIFTS.includes(s)) { row.leaveAll++; totals.leaveAll++; }
+            if (['E', 'Ea', 'Eb', 'EF'].includes(s) || baseS === 'E' || baseS === 'EF') {
+              row.E++; totals.E++;
+              row.dates.E.push(s === 'E' ? dtLbl : `${dtLbl}(${s})`);
+            }
+            if (s === 'N' || baseS === 'N') { row.N++; totals.N++; row.dates.N.push(dtLbl); }
+            if (baseS === '8R') { row.R8++; totals.R8++; row.dates.R8.push(dtLbl); }
+            if (baseS === '9R') { row.R9++; totals.R9++; row.dates.R9.push(dtLbl); }
+            if (baseS === '10R') { row.R10++; totals.R10++; row.dates.R10.push(dtLbl); }
+            if (baseS === 'JR') { row.JR++; totals.JR++; row.dates.JR.push(dtLbl); }
+            if (baseS === 'J1') { row.J1++; totals.J1++; row.dates.J1.push(dtLbl); }
+            if (baseS === 'J2') { row.J2++; totals.J2++; row.dates.J2.push(dtLbl); }
+            if (baseS === '8F') { row.F8++; totals.F8++; row.dates.F8.push(dtLbl); }
+            if (baseS === 'EF') { row.EF++; totals.EF++; row.dates.EF.push(dtLbl); }
+            if (baseS === '10') { row.S10++; totals.S10++; row.dates.S10.push(dtLbl); }
+            if (baseS === '12') { row.S12++; totals.S12++; row.dates.S12.push(dtLbl); }
+            if (s === 'OFF') { row.off++; totals.off++; row.dates.off.push(dtLbl); }
+            if (LEAVE_SHIFTS.includes(s)) { row.leaveAll++; totals.leaveAll++; row.dates.leaveAll.push(`${dtLbl}(${s})`); }
 
             const isPreMark = !!snap.preLeaveMarks[ck];
             if (PRE_LEAVE_SHIFTS.includes(s) || isPreMark) {
@@ -14429,14 +14734,17 @@
                 row.preRedV++;
                 totals.preRedV++;
                 row.preDetails['紅V'] = (row.preDetails['紅V'] || 0) + 1;
+                row.dates.preRedV.push(dtLbl);
               } else if (s === 'OFF' && isPreMark) {
                 row.preRedOff++;
                 totals.preRedOff++;
                 row.preDetails['紅OFF'] = (row.preDetails['紅OFF'] || 0) + 1;
+                row.dates.preRedOff.push(dtLbl);
               } else {
                 row.preOther++;
                 totals.preOther++;
                 row.preDetails[s] = (row.preDetails[s] || 0) + 1;
+                row.dates.preOther.push(`${dtLbl}(${s})`);
               }
             }
             if (snap.holidays.includes(d) && LEAVE_SHIFTS.includes(s)) {
@@ -14452,17 +14760,21 @@
       if (includeHistBase) {
         visibleStatsStaff.forEach(n => {
           const row = perStaff[n.id];
-          const b = n.histBase || { E: 0, N: 0, R9: 0, R10: 0, holOff: 0 };
+          const b = n.histBase || { E: 0, N: 0, R9: 0, R10: 0, S12: 0, S10: 0, holOff: 0 };
           row.baseE = Number(b.E) || 0;
           row.baseN = Number(b.N) || 0;
           row.baseR9 = Number(b.R9) || 0;
           row.baseR10 = Number(b.R10) || 0;
+          row.baseS12 = Number(b.S12) || 0;
+          row.baseS10 = Number(b.S10) || 0;
           row.baseHolOff = Number(b.holOff) || 0;
 
           row.E += row.baseE; totals.E += row.baseE;
           row.N += row.baseN; totals.N += row.baseN;
           row.R9 += row.baseR9; totals.R9 += row.baseR9;
           row.R10 += row.baseR10; totals.R10 += row.baseR10;
+          row.S12 += row.baseS12; totals.S12 += row.baseS12;
+          row.S10 += row.baseS10; totals.S10 += row.baseS10;
           row.holRest += row.baseHolOff; totals.holRest += row.baseHolOff;
         });
       }
@@ -14470,13 +14782,28 @@
       return { rows: visibleStatsStaff.map(n => perStaff[n.id]), totals };
     }
 
+    function ensureStatsBarChartsList() {
+      if (!Array.isArray(state.statsQuery.barCharts) || state.statsQuery.barCharts.length === 0) {
+        state.statsQuery.barCharts = [{
+          id: 'bar_1',
+          metric: state.statsQuery.barMetric || 'E',
+          sort: state.statsQuery.barSort || 'desc'
+        }];
+      }
+      return state.statsQuery.barCharts;
+    }
+
     function destroyStatsCharts() {
-      Object.keys(statsCharts).forEach(k => {
-        if (statsCharts[k]) {
-          statsCharts[k].destroy();
-          statsCharts[k] = null;
-        }
-      });
+      if (statsCharts.bars && typeof statsCharts.bars === 'object') {
+        Object.keys(statsCharts.bars).forEach(k => {
+          if (statsCharts.bars[k]) {
+            statsCharts.bars[k].destroy();
+            delete statsCharts.bars[k];
+          }
+        });
+      }
+      if (statsCharts.doughnut) { statsCharts.doughnut.destroy(); statsCharts.doughnut = null; }
+      if (statsCharts.trend) { statsCharts.trend.destroy(); statsCharts.trend = null; }
     }
 
     function renderStatsCharts(rows, totals, allMonthKeys) {
@@ -14486,64 +14813,103 @@
 
       destroyStatsCharts();
 
-      // 1. Staff Fairness Bar Chart
-      const metric = state.statsQuery.barMetric || 'E';
-      const sortMode = state.statsQuery.barSort || 'desc';
-      const metricDefs = {
-        E: { label: '小夜 E (含Ea/Eb/EF)', color: '#F59E0B', fn: r => r.E },
-        N: { label: '大夜 N', color: '#6366F1', fn: r => r.N },
-        RAll: { label: '恢復室合計 (8R+9R+10R)', color: '#3B82F6', fn: r => r.R8 + r.R9 + r.R10 },
-        R8: { label: '恢復室 8R', color: '#60A5FA', fn: r => r.R8 },
-        R9: { label: '恢復室 9R', color: '#2563EB', fn: r => r.R9 },
-        R10: { label: '恢復室 10R', color: '#1D4ED8', fn: r => r.R10 },
-        JR: { label: '鏡檢恢復 JR', color: '#0EA5E9', fn: r => r.JR },
-        JAll: { label: '健鏡檢合計 (J1+J2)', color: '#9333EA', fn: r => r.J1 + r.J2 },
-        F8: { label: '白班訪視 8F', color: '#0EA5E9', fn: r => r.F8 },
-        EF: { label: '小夜訪視 EF', color: '#F97316', fn: r => r.EF },
-        FAll: { label: '訪視合計 (8F+EF)', color: '#14B8A6', fn: r => r.F8 + r.EF },
-        S10: { label: '10 班', color: '#84CC16', fn: r => r.S10 },
-        S12: { label: '12 班', color: '#EC4899', fn: r => r.S12 },
-        pre: { label: '預假次數 (合併)', color: '#F43F5E', fn: r => r.pre },
-        preRedV: { label: '預假：紅V', color: '#E11D48', fn: r => r.preRedV },
-        preRedOff: { label: '預假：紅OFF', color: '#FB7185', fn: r => r.preRedOff },
-        leaveAll: { label: '實休天數', color: '#64748B', fn: r => r.leaveAll },
-        holRest: { label: '國定假日休息次數', color: '#BE123C', fn: r => r.holRest }
-      };
-      const def = metricDefs[metric] || metricDefs.E;
+      // 1. Multiple Staff Fairness Bar Charts (Req 2)
+      const barChartsList = ensureStatsBarChartsList();
+      const barsContainer = document.getElementById('statsBarChartsList');
+      if (barsContainer) {
+        const metricOptsHtml = Object.entries(STATS_METRIC_DEFS)
+          .map(([k, d]) => `<option value="${k}">${d.label}</option>`)
+          .join('');
 
-      let barData = rows.map(r => ({ name: r.name, val: def.fn(r) }));
-      if (sortMode === 'desc') {
-        barData.sort((a, b) => b.val - a.val);
-      }
+        barsContainer.innerHTML = barChartsList.map((ch, idx) => {
+          const def = STATS_METRIC_DEFS[ch.metric] || STATS_METRIC_DEFS.E;
+          return `
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-lg bg-white border border-slate-300 font-extrabold text-slate-700">圖表 #${idx + 1}</span>
+                  <span class="font-bold text-slate-800">${def.label}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <select data-bar-metric-id="${ch.id}" class="stats-bar-metric-sel px-2 py-1 rounded-lg border border-slate-300 bg-white font-semibold text-slate-700 cursor-pointer">
+                    ${metricOptsHtml}
+                  </select>
+                  <select data-bar-sort-id="${ch.id}" class="stats-bar-sort-sel px-2 py-1 rounded-lg border border-slate-300 bg-white font-semibold text-slate-700 cursor-pointer">
+                    <option value="desc">依高至低排序</option>
+                    <option value="staff">依名單順序</option>
+                  </select>
+                  ${barChartsList.length > 1 ? `<button type="button" data-bar-remove-id="${ch.id}" class="stats-bar-remove-btn px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold transition" title="移除此比較圖表">✕ 移除</button>` : ''}
+                </div>
+              </div>
+              <div class="relative w-full h-64 bg-white rounded-xl p-2 border border-slate-100">
+                <canvas id="statsBarChart_${ch.id}"></canvas>
+              </div>
+            </div>`;
+        }).join('');
 
-      const barCanvas = document.getElementById('statsBarChart');
-      if (barCanvas) {
-        statsCharts.bar = new Chart(barCanvas.getContext('2d'), {
-          type: 'bar',
-          data: {
-            labels: barData.map(x => x.name),
-            datasets: [{
-              label: def.label,
-              data: barData.map(x => x.val),
-              backgroundColor: def.color,
-              borderRadius: 4
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: { display: false }
-            },
-            scales: {
-              x: { ticks: { font: { size: 10 }, maxRotation: 60, minRotation: 40 } },
-              y: { beginAtZero: true, ticks: { precision: 0 } }
-            }
+        barChartsList.forEach(ch => {
+          const mSel = barsContainer.querySelector(`[data-bar-metric-id="${ch.id}"]`);
+          const sSel = barsContainer.querySelector(`[data-bar-sort-id="${ch.id}"]`);
+          if (mSel) {
+            mSel.value = ch.metric || 'E';
+            mSel.onchange = e => {
+              ch.metric = e.target.value;
+              if (ch.id === barChartsList[0].id) state.statsQuery.barMetric = ch.metric;
+              renderStatsTab();
+            };
+          }
+          if (sSel) {
+            sSel.value = ch.sort || 'desc';
+            sSel.onchange = e => {
+              ch.sort = e.target.value;
+              if (ch.id === barChartsList[0].id) state.statsQuery.barSort = ch.sort;
+              renderStatsTab();
+            };
+          }
+          const rmBtn = barsContainer.querySelector(`[data-bar-remove-id="${ch.id}"]`);
+          if (rmBtn) {
+            rmBtn.onclick = () => {
+              state.statsQuery.barCharts = barChartsList.filter(x => x.id !== ch.id);
+              renderStatsTab();
+            };
+          }
+
+          const def = STATS_METRIC_DEFS[ch.metric] || STATS_METRIC_DEFS.E;
+          let barData = rows.map(r => ({ name: r.name, val: def.fn(r) }));
+          if ((ch.sort || 'desc') === 'desc') {
+            barData.sort((a, b) => b.val - a.val);
+          }
+
+          const canvas = document.getElementById(`statsBarChart_${ch.id}`);
+          if (canvas) {
+            statsCharts.bars[ch.id] = new Chart(canvas.getContext('2d'), {
+              type: 'bar',
+              data: {
+                labels: barData.map(x => x.name),
+                datasets: [{
+                  label: def.label,
+                  data: barData.map(x => x.val),
+                  backgroundColor: def.color,
+                  borderRadius: 4
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                  legend: { display: false }
+                },
+                scales: {
+                  x: { ticks: { font: { size: 10 }, maxRotation: 60, minRotation: 40 } },
+                  y: { beginAtZero: true, ticks: { precision: 0 } }
+                }
+              }
+            });
           }
         });
       }
 
-      // 2. Doughnut Chart: Non-Day-8 Shift Distribution (8F & EF separated, no double-counting EF)
+      // 2. Doughnut Chart: Non-Day-8 Shift Distribution
       const doughnutCanvas = document.getElementById('statsDoughnutChart');
       if (doughnutCanvas) {
         const eveNonEF = Math.max(0, totals.E - totals.EF);
@@ -14580,7 +14946,7 @@
         });
       }
 
-      // 3. Monthly Trend Line Chart: E(含EF), 12, 10, 10R, 換班給別人次數(原始有→正式無)
+      // 3. Monthly Trend Bar Chart (Req 1): E(含EF), 12, 10, 10R, 換班給別人次數
       const trendCanvas = document.getElementById('statsTrendChart');
       const trendStaffSel = document.getElementById('statsTrendStaffSelect');
       const visibleAll = getVisibleStaff();
@@ -14620,15 +14986,15 @@
         });
 
         statsCharts.trend = new Chart(trendCanvas.getContext('2d'), {
-          type: 'line',
+          type: 'bar',
           data: {
             labels: trendLabels,
             datasets: [
-              { label: '小夜 E (含EF)', data: seriesE, borderColor: '#F59E0B', backgroundColor: 'rgba(245,158,11,0.12)', tension: 0.25, fill: false, borderWidth: 2.5 },
-              { label: '12 班', data: series12, borderColor: '#EC4899', backgroundColor: 'rgba(236,72,153,0.12)', tension: 0.25, fill: false, borderWidth: 2.2 },
-              { label: '10 班', data: series10, borderColor: '#84CC16', backgroundColor: 'rgba(132,204,22,0.12)', tension: 0.25, fill: false, borderWidth: 2.2 },
-              { label: '10R', data: series10R, borderColor: '#2563EB', backgroundColor: 'rgba(37,99,235,0.12)', tension: 0.25, fill: false, borderWidth: 2.2 },
-              { label: '換班給別人次數 (原表有→正式無)', data: seriesGiven, borderColor: '#E11D48', backgroundColor: 'rgba(225,29,72,0.14)', tension: 0.25, borderDash: [5, 4], fill: false, borderWidth: 2.5 }
+              { label: '小夜 E (含EF)', data: seriesE, backgroundColor: '#F59E0B', borderRadius: 4 },
+              { label: '12 班', data: series12, backgroundColor: '#EC4899', borderRadius: 4 },
+              { label: '10 班', data: series10, backgroundColor: '#84CC16', borderRadius: 4 },
+              { label: '10R', data: series10R, backgroundColor: '#2563EB', borderRadius: 4 },
+              { label: '換班給別人次數 (原表有→正式無)', data: seriesGiven, backgroundColor: '#E11D48', borderRadius: 4 }
             ]
           },
           options: {
@@ -14646,6 +15012,257 @@
 
       // Render Given-Away Swaps Breakdown Table
       renderGivenAwayBreakdownPanel(allMonthKeys, givenAwayByMonth, focusSid);
+    }
+
+    function openStatsShiftDatesModal(staffName, shiftKey, dateList) {
+      const lbl = STATS_SHIFT_DATE_LABELS[shiftKey] || shiftKey;
+      const scopeTag = document.getElementById('statsMonthTag')?.textContent || '';
+      const chips = (dateList && dateList.length > 0)
+        ? dateList.map(d => `<span class="inline-block px-2.5 py-1 rounded-xl bg-teal-50 text-teal-900 border border-teal-200 font-bold text-xs">${escapeHtmlText(d)}</span>`).join('')
+        : '<div class="text-slate-400">無日期紀錄（可能來自歷史初始基數）</div>';
+      showModal(`📅 ${staffName} — ${lbl} 日期明細`, `
+        <div class="space-y-3 text-xs">
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-slate-700">統計範圍：${escapeHtmlText(scopeTag)}</span>
+            <span class="px-2 py-0.5 rounded-full bg-teal-600 text-white font-extrabold">共 ${dateList.length} 筆日期</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">${chips}</div>
+        </div>
+      `, [{ text: '關閉', onClick: closeModal }]);
+    }
+
+    function canvasToWhiteBgPngBase64(canvasEl) {
+      if (!canvasEl || !canvasEl.width || !canvasEl.height) return null;
+      const tmp = document.createElement('canvas');
+      tmp.width = canvasEl.width;
+      tmp.height = canvasEl.height;
+      const ctx = tmp.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, tmp.width, tmp.height);
+      ctx.drawImage(canvasEl, 0, 0);
+      return tmp.toDataURL('image/png');
+    }
+
+    async function exportStatsToExcel() {
+      if (typeof ExcelJS === 'undefined') {
+        showToast('⚠️ ExcelJS 函式庫尚未載入完成，請稍後再試');
+        return;
+      }
+      try {
+        const allKeys = getAllAvailableMonthKeys();
+        const isRange = state.statsQuery.mode === 'range';
+        const incBase = !!state.statsQuery.includeHistBase;
+        const useSwapped = state.statsQuery.sourceMode === 'swapped';
+        const preMode = state.statsQuery.preLeaveDisplayMode || 'both';
+        let targetKeys = [];
+        let scopeTitle = '';
+        if (!isRange) {
+          targetKeys = [state.statsQuery.singleKey || monthDocId(state.year, state.month)];
+          scopeTitle = formatMonthKeyLabel(targetKeys[0]);
+        } else {
+          const sKey = state.statsQuery.startKey <= state.statsQuery.endKey ? state.statsQuery.startKey : state.statsQuery.endKey;
+          const eKey = state.statsQuery.startKey <= state.statsQuery.endKey ? state.statsQuery.endKey : state.statsQuery.startKey;
+          targetKeys = allKeys.filter(k => k >= sKey && k <= eKey);
+          scopeTitle = `${formatMonthKeyLabel(sKey)}至${formatMonthKeyLabel(eKey)}`;
+        }
+
+        const { rows, totals } = computeStatsForMonthKeys(targetKeys, incBase);
+        const wb = new ExcelJS.Workbook();
+        wb.creator = '麻護班表管理系統(AN-duty)';
+        const borderThin = {
+          top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+        };
+
+        // ---- Sheet 1: 統計明細表 ----
+        const ws = wb.addWorksheet('統計明細表');
+        const srcTxt = useSwapped ? '正式班表' : '原始班表';
+        const preCols = preMode === 'split'
+          ? ['預假(紅V)', '預假(紅OFF)']
+          : (preMode === 'merged' ? ['預假次數/明細(合併)'] : ['預假(紅V)', '預假(紅OFF)', '預假合計(合併)']);
+        const headers = ['姓名', '小夜E(含Ea/Eb/EF)', '大夜N', '8R', '9R', '10R', 'JR', 'J1', 'J2', '8F', 'EF', '10', '12', ...preCols, 'OFF', '實休合計', '國定假日休息次數', '國定假日休息日期'];
+
+        ws.mergeCells(1, 1, 1, headers.length);
+        const titleCell = ws.getCell(1, 1);
+        titleCell.value = `麻醉護理師班別與假別統計表｜${scopeTitle}｜依據：${srcTxt}${incBase ? '（含歷史基數）' : ''}`;
+        titleCell.font = { name: '微軟正黑體', size: 14, bold: true, color: { argb: 'FF0F172A' } };
+        titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getRow(1).height = 28;
+
+        const hdrRow = ws.getRow(2);
+        hdrRow.height = 24;
+        headers.forEach((h, idx) => {
+          const c = hdrRow.getCell(idx + 1);
+          c.value = h;
+          c.font = { name: '微軟正黑體', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+          c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F766E' } };
+          c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+          c.border = borderThin;
+        });
+
+        let rPtr = 3;
+        rows.forEach(r => {
+          const preStr = r.pre > 0 ? `${r.pre}次 (` + Object.entries(r.preDetails).map(([k, v]) => `${k}×${v}`).join(', ') + ')' : '0';
+          const preVals = preMode === 'split'
+            ? [r.preRedV, r.preRedOff]
+            : (preMode === 'merged' ? [preStr] : [r.preRedV, r.preRedOff, preStr]);
+          const vals = [
+            r.name, r.E, r.N, r.R8, r.R9, r.R10, r.JR, r.J1, r.J2, r.F8, r.EF, r.S10, r.S12,
+            ...preVals, r.off, r.leaveAll, r.holRest, r.holRestDates.join('、')
+          ];
+          const rowObj = ws.getRow(rPtr++);
+          rowObj.height = 20;
+          vals.forEach((v, ci) => {
+            const cell = rowObj.getCell(ci + 1);
+            cell.value = v;
+            cell.font = { name: '微軟正黑體', size: 10, bold: ci === 0 };
+            cell.alignment = { horizontal: (ci === 0 || ci === vals.length - 1) ? 'left' : 'center', vertical: 'middle' };
+            cell.border = borderThin;
+          });
+        });
+
+        // Total Footer Row
+        const totPreVals = preMode === 'split'
+          ? [totals.preRedV, totals.preRedOff]
+          : (preMode === 'merged' ? [`總計 ${totals.pre} 次`] : [totals.preRedV, totals.preRedOff, `總計 ${totals.pre} 次`]);
+        const totVals = [
+          `全體合計 (${rows.length}人)`, totals.E, totals.N, totals.R8, totals.R9, totals.R10,
+          totals.JR, totals.J1, totals.J2, totals.F8, totals.EF, totals.S10, totals.S12,
+          ...totPreVals, totals.off, totals.leaveAll, totals.holRest, ''
+        ];
+        const totRow = ws.getRow(rPtr);
+        totRow.height = 22;
+        totVals.forEach((v, ci) => {
+          const cell = totRow.getCell(ci + 1);
+          cell.value = v;
+          cell.font = { name: '微軟正黑體', size: 10, bold: true, color: { argb: 'FF0F172A' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+          cell.alignment = { horizontal: ci === 0 ? 'left' : 'center', vertical: 'middle' };
+          cell.border = borderThin;
+        });
+
+        ws.columns.forEach((col, i) => {
+          col.width = i === 0 ? 14 : (i === headers.length - 1 ? 30 : 12);
+        });
+
+        // ---- Sheet 2: 班別日期明細 ----
+        const wsDates = wb.addWorksheet('班別日期明細');
+        const dateCols = [
+          { key: 'E', lbl: '小夜E日期' }, { key: 'N', lbl: '大夜N日期' },
+          { key: 'R8', lbl: '8R日期' }, { key: 'R9', lbl: '9R日期' }, { key: 'R10', lbl: '10R日期' },
+          { key: 'JR', lbl: 'JR日期' }, { key: 'J1', lbl: 'J1日期' }, { key: 'J2', lbl: 'J2日期' },
+          { key: 'F8', lbl: '8F日期' }, { key: 'EF', lbl: 'EF日期' },
+          { key: 'S10', lbl: '10班日期' }, { key: 'S12', lbl: '12班日期' },
+          { key: 'preRedV', lbl: '紅V日期' }, { key: 'preRedOff', lbl: '紅OFF日期' }
+        ];
+        const dHdr = wsDates.getRow(1);
+        dHdr.height = 22;
+        ['姓名', ...dateCols.map(c => c.lbl)].forEach((h, i) => {
+          const c = dHdr.getCell(i + 1);
+          c.value = h;
+          c.font = { name: '微軟正黑體', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+          c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0284C7' } };
+          c.alignment = { horizontal: 'center', vertical: 'middle' };
+          c.border = borderThin;
+        });
+        rows.forEach((r, idx) => {
+          const dr = wsDates.getRow(idx + 2);
+          dr.height = 20;
+          const vals = [r.name, ...dateCols.map(c => (r.dates && r.dates[c.key] ? r.dates[c.key].join('、') : ''))];
+          vals.forEach((v, ci) => {
+            const cell = dr.getCell(ci + 1);
+            cell.value = v;
+            cell.font = { name: '微軟正黑體', size: 9.5, bold: ci === 0 };
+            cell.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+            cell.border = borderThin;
+          });
+        });
+        wsDates.columns.forEach((col, i) => { col.width = i === 0 ? 14 : 22; });
+
+        // ---- Sheet 3: 換班讓出細項 (原始有→正式無) ----
+        const wsGa = wb.addWorksheet('換班讓出細項');
+        const gaMonthFilter = state.statsQuery.givenAwayMonthKey || '__all__';
+        const gaTargetKeys = gaMonthFilter === '__all__' ? allKeys : [gaMonthFilter];
+        const gaAgg = {};
+        gaTargetKeys.forEach(k => {
+          const ga = computeGivenAwaySwapsForMonth(k);
+          (ga.details || []).forEach(rec => {
+            if (!gaAgg[rec.staffId]) {
+              gaAgg[rec.staffId] = { name: rec.staffName, total: 0, E: 0, S12: 0, S10: 0, R10: 0, other: 0, items: [] };
+            }
+            const st = gaAgg[rec.staffId];
+            st.total++;
+            if (['E', 'S12', 'S10', 'R10'].includes(rec.cat)) st[rec.cat]++;
+            else st.other++;
+            st.items.push(`${rec.year}/${rec.month}/${rec.day} ${rec.fromShift}→${rec.toShift}`);
+          });
+        });
+        const gaHdr = wsGa.getRow(1);
+        gaHdr.height = 22;
+        ['姓名', '總讓出次數', 'E(含EF)', '12班', '10班', '10R', '其他/加班線', '換出明細 (原始→正式)'].forEach((h, i) => {
+          const c = gaHdr.getCell(i + 1);
+          c.value = h;
+          c.font = { name: '微軟正黑體', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+          c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFBE123C' } };
+          c.alignment = { horizontal: 'center', vertical: 'middle' };
+          c.border = borderThin;
+        });
+        Object.values(gaAgg).sort((a, b) => b.total - a.total).forEach((st, idx) => {
+          const gr = wsGa.getRow(idx + 2);
+          gr.height = 20;
+          [st.name, st.total, st.E, st.S12, st.S10, st.R10, st.other, st.items.join('、')].forEach((v, ci) => {
+            const cell = gr.getCell(ci + 1);
+            cell.value = v;
+            cell.font = { name: '微軟正黑體', size: 10, bold: ci <= 1 };
+            cell.alignment = { horizontal: (ci === 0 || ci === 7) ? 'left' : 'center', vertical: 'middle', wrapText: true };
+            cell.border = borderThin;
+          });
+        });
+        wsGa.columns.forEach((col, i) => { col.width = i === 7 ? 48 : (i === 0 ? 14 : 12); });
+
+        // ---- Sheet 4: 圖表統計 (Embed all rendered Chart.js canvases as crisp PNGs) ----
+        const wsCharts = wb.addWorksheet('圖表統計');
+        let chartRowCursor = 1;
+        const addChartPng = (title, canvasEl, widthPx = 760, heightPx = 320) => {
+          const dataUrl = canvasToWhiteBgPngBase64(canvasEl);
+          if (!dataUrl) return;
+          wsCharts.mergeCells(chartRowCursor, 1, chartRowCursor, 12);
+          const tCell = wsCharts.getCell(chartRowCursor, 1);
+          tCell.value = title;
+          tCell.font = { name: '微軟正黑體', size: 12, bold: true, color: { argb: 'FF0F172A' } };
+          tCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+          wsCharts.getRow(chartRowCursor).height = 24;
+          const imgId = wb.addImage({ base64: dataUrl, extension: 'png' });
+          wsCharts.addImage(imgId, {
+            tl: { col: 0, row: chartRowCursor },
+            ext: { width: widthPx, height: heightPx }
+          });
+          chartRowCursor += Math.ceil(heightPx / 20) + 3;
+        };
+
+        const barChartsList = ensureStatsBarChartsList();
+        barChartsList.forEach((ch, idx) => {
+          const def = STATS_METRIC_DEFS[ch.metric] || STATS_METRIC_DEFS.E;
+          const cEl = document.getElementById(`statsBarChart_${ch.id}`);
+          addChartPng(`📈 人員公平性比較 #${idx + 1}：${def.label}（${scopeTitle}・${srcTxt}）`, cEl, 800, 320);
+        });
+        addChartPng(`🍩 非白班班別佔比分布（${scopeTitle}・${srcTxt}）`, document.getElementById('statsDoughnutChart'), 480, 340);
+        addChartPng(`📉 歷月主要班別與換班讓出趨勢（E含EF・12・10・10R・換班給別人）`, document.getElementById('statsTrendChart'), 840, 320);
+
+        const buf = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `麻護統計報表_${scopeTitle}_${srcTxt}.xlsx`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        showToast(`✅ 已匯出含圖表的統計 Excel（${scopeTitle}）`);
+      } catch (err) {
+        console.error('Export stats Excel failed:', err);
+        showToast('⚠️ 匯出統計 Excel 時發生錯誤');
+      }
     }
 
     function renderGivenAwayBreakdownPanel(allMonthKeys, givenAwayByMonth, focusSid = '__all__') {
@@ -14896,6 +15513,19 @@
       const cols = ['姓名', '小夜E(含Ea/Eb/EF)', '大夜N', '8R', '9R', '10R', 'JR', 'J1', 'J2', '8F', 'EF', '10', '12', ...preHeaders, 'OFF/實休', '國定假日休息次數與日期'];
       let html = `<thead class="bg-slate-100 text-slate-700 sticky top-0 z-10"><tr>${cols.map(c => `<th class="p-2 border-b border-r border-slate-200 whitespace-nowrap">${c}</th>`).join('')}</tr></thead><tbody class="divide-y divide-slate-200">`;
 
+      const showDates = !!state.statsQuery.showDates;
+      const dateFocus = state.statsQuery.dateFocusShift || 'all';
+      const chkDatesEl = document.getElementById('chkStatsShowDates');
+      const focusDatesSel = document.getElementById('statsDateFocusSelect');
+      if (chkDatesEl) chkDatesEl.checked = showDates;
+      if (focusDatesSel) {
+        focusDatesSel.classList.toggle('hidden', !showDates);
+        focusDatesSel.value = dateFocus;
+      }
+
+      const rowByIdMap = {};
+      rows.forEach(r => { rowByIdMap[r.id] = r; });
+
       rows.forEach(r => {
         const preStr = r.pre > 0
           ? `${r.pre}次 (` + Object.entries(r.preDetails).map(([k, v]) => `${k}×${v}`).join(', ') + ')'
@@ -14903,6 +15533,17 @@
         const fmtWithBase = (val, baseVal) => {
           if (!val) return '';
           return baseVal > 0 ? `${val}<span class="text-[9px] text-amber-600 ml-0.5" title="含歷史基數 ${baseVal}">(+${baseVal})</span>` : `${val}`;
+        };
+        const renderStatDateCell = (shiftKey, displayHtml, extraCls = '', zeroFallback = '') => {
+          const dList = (r.dates && Array.isArray(r.dates[shiftKey])) ? r.dates[shiftKey] : [];
+          const hasDates = dList.length > 0;
+          const showInline = showDates && hasDates && (dateFocus === 'all' || dateFocus === shiftKey);
+          const dateBadgesHtml = showInline
+            ? `<div class="mt-0.5 flex flex-wrap justify-center gap-0.5 max-w-[130px] mx-auto">${dList.map(dt => `<span class="inline-block px-1 py-0.2 rounded bg-teal-50 text-teal-800 border border-teal-200 text-[9.5px] font-medium leading-tight">${escapeHtmlText(dt)}</span>`).join('')}</div>`
+            : '';
+          const clickAttr = hasDates ? ` data-stat-sid="${r.id}" data-stat-skey="${shiftKey}" title="點擊查看 ${escapeHtmlText(r.name)} 的 ${STATS_SHIFT_DATE_LABELS[shiftKey] || shiftKey} 日期明細（${dList.join('、')}）"` : '';
+          const hoverCls = hasDates ? ' stats-date-cell cursor-pointer hover:underline hover:bg-teal-50/70' : '';
+          return `<td class="p-1.5 border-r align-top ${extraCls}${hoverCls}"${clickAttr}><div>${displayHtml || zeroFallback}</div>${dateBadgesHtml}</td>`;
         };
 
         let holHtml = '<span class="text-slate-400">0</span>';
@@ -14917,30 +15558,30 @@
         const otherPreNote = r.preOther > 0
           ? `<span class="text-[9px] text-slate-500 ml-0.5" title="其他假別預假 ${r.preOther} 次">(+${r.preOther})</span>`
           : '';
-        const redVCell = `<td class="p-1.5 border-r ${r.preRedV ? 'text-rose-700 font-bold bg-rose-50/40' : 'text-slate-400'}">${r.preRedV || 0}</td>`;
-        const redOffCell = `<td class="p-1.5 border-r ${r.preRedOff ? 'text-red-600 font-bold bg-red-50/40' : 'text-slate-400'}">${r.preRedOff || 0}${preMode === 'split' ? otherPreNote : ''}</td>`;
-        const mergedPreCell = `<td class="p-1.5 border-r text-left ${r.pre ? 'text-rose-700 font-semibold' : 'text-slate-400'} whitespace-nowrap">${preStr}</td>`;
+        const redVCell = renderStatDateCell('preRedV', r.preRedV ? String(r.preRedV) : '0', r.preRedV ? 'text-rose-700 font-bold bg-rose-50/40' : 'text-slate-400');
+        const redOffCell = renderStatDateCell('preRedOff', (r.preRedOff ? String(r.preRedOff) : '0') + (preMode === 'split' ? otherPreNote : ''), r.preRedOff ? 'text-red-600 font-bold bg-red-50/40' : 'text-slate-400');
+        const mergedPreCell = `<td class="p-1.5 border-r text-left align-top ${r.pre ? 'text-rose-700 font-semibold' : 'text-slate-400'} whitespace-nowrap">${preStr}</td>`;
         const preCellsHtml = preMode === 'split'
           ? (redVCell + redOffCell)
           : (preMode === 'merged' ? mergedPreCell : (redVCell + redOffCell + mergedPreCell));
 
         html += `<tr class="hover:bg-slate-50 text-center">
-          <td class="p-1.5 border-r font-bold text-left whitespace-nowrap">${r.name}</td>
-          <td class="p-1.5 border-r ${r.E ? 'font-bold text-amber-800 bg-amber-50/40' : 'text-slate-400'}">${r.E ? fmtWithBase(r.E, r.baseE) : 0}</td>
-          <td class="p-1.5 border-r ${r.N ? 'font-bold text-indigo-800 bg-indigo-50/40' : 'text-slate-400'}">${r.N ? fmtWithBase(r.N, r.baseN) : 0}</td>
-          <td class="p-1.5 border-r">${r.R8 || ''}</td>
-          <td class="p-1.5 border-r">${fmtWithBase(r.R9, r.baseR9)}</td>
-          <td class="p-1.5 border-r">${fmtWithBase(r.R10, r.baseR10)}</td>
-          <td class="p-1.5 border-r">${r.JR || ''}</td>
-          <td class="p-1.5 border-r">${r.J1 || ''}</td>
-          <td class="p-1.5 border-r">${r.J2 || ''}</td>
-          <td class="p-1.5 border-r ${r.F8 ? 'font-semibold text-sky-900 bg-sky-50/40' : ''}">${r.F8 || ''}</td>
-          <td class="p-1.5 border-r ${r.EF ? 'font-semibold text-orange-900 bg-orange-50/40' : ''}">${r.EF || ''}</td>
-          <td class="p-1.5 border-r">${r.S10 || ''}</td>
-          <td class="p-1.5 border-r">${r.S12 || ''}</td>
+          <td class="p-1.5 border-r font-bold text-left align-top whitespace-nowrap">${r.name}</td>
+          ${renderStatDateCell('E', r.E ? fmtWithBase(r.E, r.baseE) : '0', r.E ? 'font-bold text-amber-800 bg-amber-50/40' : 'text-slate-400')}
+          ${renderStatDateCell('N', r.N ? fmtWithBase(r.N, r.baseN) : '0', r.N ? 'font-bold text-indigo-800 bg-indigo-50/40' : 'text-slate-400')}
+          ${renderStatDateCell('R8', r.R8 || '')}
+          ${renderStatDateCell('R9', fmtWithBase(r.R9, r.baseR9))}
+          ${renderStatDateCell('R10', fmtWithBase(r.R10, r.baseR10))}
+          ${renderStatDateCell('JR', r.JR || '')}
+          ${renderStatDateCell('J1', r.J1 || '')}
+          ${renderStatDateCell('J2', r.J2 || '')}
+          ${renderStatDateCell('F8', r.F8 || '', r.F8 ? 'font-semibold text-sky-900 bg-sky-50/40' : '')}
+          ${renderStatDateCell('EF', r.EF || '', r.EF ? 'font-semibold text-orange-900 bg-orange-50/40' : '')}
+          ${renderStatDateCell('S10', fmtWithBase(r.S10, r.baseS10), r.S10 ? 'font-semibold text-lime-900 bg-lime-50/30' : '')}
+          ${renderStatDateCell('S12', fmtWithBase(r.S12, r.baseS12), r.S12 ? 'font-semibold text-pink-900 bg-pink-50/40' : '')}
           ${preCellsHtml}
-          <td class="p-1.5 border-r font-bold">${r.off} / ${r.leaveAll}</td>
-          <td class="p-1.5 text-left">${holHtml}</td>
+          <td class="p-1.5 border-r align-top font-bold">${r.off} / ${r.leaveAll}</td>
+          <td class="p-1.5 text-left align-top">${holHtml}</td>
         </tr>`;
       });
 
@@ -14972,6 +15613,16 @@
         </tr>
       </tfoot>`;
       tbl.innerHTML = html;
+      tbl.querySelectorAll('.stats-date-cell').forEach(td => {
+        td.onclick = () => {
+          const sid = td.dataset.statSid;
+          const skey = td.dataset.statSkey;
+          const rowObj = rowByIdMap[sid];
+          if (rowObj && rowObj.dates && rowObj.dates[skey]) {
+            openStatsShiftDatesModal(rowObj.name, skey, rowObj.dates[skey]);
+          }
+        };
+      });
 
       // Render 6 KPI Summary Cards
       const staffCnt = Math.max(1, rows.length);
@@ -14992,8 +15643,6 @@
         </div>
       `).join('');
 
-      document.getElementById('statsBarMetricSelect').value = state.statsQuery.barMetric || 'E';
-      document.getElementById('statsBarSortSelect').value = state.statsQuery.barSort || 'desc';
       renderStatsCharts(rows, totals, allKeys);
     }
 
@@ -15458,32 +16107,31 @@
         logDetail = `${dispName} (${srcZone}) ➜ FREE（原位置由班表順序遞補）`;
         toastMsg = `✅ ${dispName} 已移至 FREE，房間自動依班表順序遞補`;
       } else if (WB_ROOM_LABELS.includes(tgtZone)) {
-        if (dropMode === 'pair' && curTgtOccs.length > 0) {
-          if (curTgtOccs.length >= 2) {
-            getWhiteboardUndoStack(dateKey).pop();
-            showToast(`⚠️ ${tgtZone} 最多可安排 2 名人員`);
-            return false;
-          }
+        if (curTgtNorms.includes(pNorm)) {
+          getWhiteboardUndoStack(dateKey).pop();
+          return false;
+        }
+        if (curTgtOccs.length >= 2) {
+          getWhiteboardUndoStack(dateKey).pop();
+          showToast(`⚠️ ${tgtZone} 已有 2 名人員並排（上限 2 人），請先將其中 1 人拖移至其他房間或 FREE`);
+          return false;
+        }
+        if (curTgtOccs.length === 1) {
+          // Directly drag into a 1-person room -> sit side-by-side (2 people), others reflow in roster order
           const nextPinned = [...curTgtNorms.filter(nm => nm !== pNorm), pNorm].slice(0, 2);
           ov.pinnedRooms[tgtZone] = nextPinned;
           ov.roomCaps[tgtZone] = 2;
           const pairedNames = [...curTgtNames.filter(nm => normalizeNameForMatch(nm) !== pNorm), dispName].slice(0, 2);
           logAction = '雙人房併房';
-          logDetail = `${dispName} (${srcZone}) ➜ 加入 ${tgtZone}（同房 2 人：${pairedNames.join('、')}），其餘依班表順序重排`;
-          toastMsg = `✅ ${tgtZone} 已安排 2 名人員（${pairedNames.join('、')}），其餘人員自動依班表順序重排`;
+          logDetail = `${dispName} (${srcZone}) ➜ 直接拖入 ${tgtZone} 並排（${pairedNames.join('、')}），其餘依班表順序重排`;
+          toastMsg = `✅ ${tgtZone} 已並排 2 人（${pairedNames.join('、')}），其餘依班表順序重排`;
         } else {
-          // Move into target room: pin dragged person in tgtZone, release original occupant(s) to reflow in roster order!
-          const displacedNames = curTgtNames.filter(nm => normalizeNameForMatch(nm) !== pNorm);
+          // Empty room -> place single occupant
           ov.pinnedRooms[tgtZone] = [pNorm];
           delete ov.roomCaps[tgtZone];
           logAction = '拖拉調房';
-          if (displacedNames.length > 0) {
-            logDetail = `${dispName} (${srcZone}) ➜ ${tgtZone}（原人員 ${displacedNames.join('、')} 依班表順序調整）`;
-            toastMsg = `✅ ${dispName} 已調至 ${tgtZone}，原人員（${displacedNames.join('、')}）已自動依班表順序調整`;
-          } else {
-            logDetail = `${dispName} (${srcZone}) ➜ ${tgtZone}`;
-            toastMsg = `✅ ${dispName} 已排入 ${tgtZone}，其餘依班表順序重排`;
-          }
+          logDetail = `${dispName} (${srcZone}) ➜ ${tgtZone}`;
+          toastMsg = `✅ ${dispName} 已排入 ${tgtZone}，其餘依班表順序重排`;
         }
       } else {
         getWhiteboardUndoStack(dateKey).pop();
@@ -16231,20 +16879,14 @@
 
       const roomsHtml = data.rooms.map(rm => {
         const occs = Array.isArray(rm.occupants) ? rm.occupants : (rm.occupant ? [rm.occupant] : []);
-        const capBadge = rm.capacity >= 2
-          ? `<span class="wb-print-hide px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 border border-indigo-300 font-sans text-[10px] font-extrabold">${rm.capacity}人</span>`
-          : (rm.capacity === 0 ? '<span class="wb-print-hide px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 font-sans text-[10px] font-bold">關房</span>' : '');
         const occHtml = occs.length > 0
           ? occs.map(it => renderMagnet(it, rm.label, { dragZone: rm.label })).join('')
           : '<span class="wb-magnet-empty">空</span>';
-        const pairPillHtml = (occs.length === 1)
-          ? `<span class="wb-pair-drop-pill wb-print-hide" data-wb-drop-zone="${rm.label}" data-wb-drop-mode="pair" title="可將人員拖拉至此格安排同房第 2 人">＋第2人</span>`
-          : '';
         return `
         <div class="wb-drop-zone flex items-center gap-1.5 min-h-[34px]" data-wb-drop-zone="${rm.label}" data-wb-drop-mode="move">
           <span class="wb-tag wb-tag-cream w-[46px]">${rm.label}</span>
           <div class="flex flex-wrap items-center gap-1.5 flex-1">
-            ${occHtml}${capBadge}${pairPillHtml}
+            ${occHtml}
           </div>
         </div>`;
       }).join('');
@@ -18743,7 +19385,10 @@
       applyRulerConfigStyles();
 
       const canEdit = canManageGlobalRuler();
-      const colInp = document.getElementById('rulerColorInput');
+      const rowInp = document.getElementById('rulerRowColorInput');
+      const colInp = document.getElementById('rulerColColorInput');
+      const dBgInp = document.getElementById('rulerDateBgInput');
+      const dTxInp = document.getElementById('rulerDateTextInput');
       const thSel = document.getElementById('rulerThicknessSelect');
       const animChk = document.getElementById('rulerAnimateChk');
       const resetBtn = document.getElementById('btnResetRulerConfig');
@@ -18751,7 +19396,19 @@
       const metaEl = document.getElementById('rulerPreviewMeta');
       const badgeEl = document.getElementById('rulerAdminBadge');
 
-      if (colInp) { colInp.value = cfg.color; colInp.disabled = !canEdit; }
+      if (rowInp) { rowInp.value = cfg.rowColor; rowInp.disabled = !canEdit; }
+      if (colInp) { colInp.value = cfg.colColor; colInp.disabled = !canEdit; }
+      if (dBgInp) { dBgInp.value = cfg.dateBg; dBgInp.disabled = !canEdit; }
+      if (dTxInp) { dTxInp.value = cfg.dateText; dTxInp.disabled = !canEdit; }
+      const rHex = document.getElementById('rulerRowHexLbl');
+      const cHex = document.getElementById('rulerColHexLbl');
+      const dbHex = document.getElementById('rulerDateBgHexLbl');
+      const dtHex = document.getElementById('rulerDateTextHexLbl');
+      if (rHex) rHex.textContent = cfg.rowColor.toUpperCase();
+      if (cHex) cHex.textContent = cfg.colColor.toUpperCase();
+      if (dbHex) dbHex.textContent = cfg.dateBg.toUpperCase();
+      if (dtHex) dtHex.textContent = cfg.dateText.toUpperCase();
+
       if (thSel) { thSel.value = String(cfg.thickness); thSel.disabled = !canEdit; }
       if (animChk) { animChk.checked = !!cfg.animate; animChk.disabled = !canEdit; }
       if (resetBtn) resetBtn.disabled = !canEdit;
@@ -18763,13 +19420,11 @@
           : 'px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10.5px] font-extrabold';
       }
       if (metaEl) {
-        metaEl.textContent = `${cfg.color.toUpperCase()} ｜ ${cfg.thickness}px ｜ ${cfg.animate ? '動畫ON' : '靜態'}`;
+        metaEl.textContent = `橫${cfg.rowColor.toUpperCase()} / 縱${cfg.colColor.toUpperCase()} ｜ ${cfg.thickness}px ｜ ${cfg.animate ? '動畫ON' : '靜態'}`;
       }
       document.querySelectorAll('.ruler-preset-btn').forEach(btn => {
         btn.disabled = !canEdit;
         btn.classList.toggle('opacity-40', !canEdit);
-        btn.classList.toggle('ring-2', (btn.dataset.rulerPreset || '').toLowerCase() === cfg.color.toLowerCase());
-        btn.classList.toggle('ring-slate-900', (btn.dataset.rulerPreset || '').toLowerCase() === cfg.color.toLowerCase());
       });
     }
 
@@ -18785,8 +19440,100 @@
       if (toastMsg) showToast(toastMsg);
     }
 
+    function renderDividerSettingsCard() {
+      const cfg = normalizeDividerConfig(state.dividerConfig);
+      state.dividerConfig = cfg;
+      applyDividerConfigStyles();
+
+      const enChk = document.getElementById('dividerEnabledChk');
+      const colInp = document.getElementById('dividerColorInput');
+      const thSel = document.getElementById('dividerThicknessSelect');
+      const spChk = document.getElementById('dividerSpecialGroupChk');
+      const spInp = document.getElementById('dividerSpecialNamesInput');
+      const fEChk = document.getElementById('dividerFixedEChk');
+      const fNChk = document.getElementById('dividerFixedNChk');
+      const evInp = document.getElementById('dividerEveryNInput');
+      const pickerWrap = document.getElementById('dividerStaffPickerWrap');
+
+      if (enChk) enChk.checked = !!cfg.enabled;
+      if (colInp) colInp.value = cfg.color;
+      if (thSel) thSel.value = String(cfg.thickness);
+      if (spChk) spChk.checked = !!cfg.specialGroupEnabled;
+      if (spInp) spInp.value = (cfg.specialGroupNames || []).join('、');
+      if (fEChk) fEChk.checked = !!cfg.splitAfterFixedE;
+      if (fNChk) fNChk.checked = !!cfg.splitAfterFixedN;
+      if (evInp) evInp.value = String(cfg.everyNCount);
+
+      if (pickerWrap) {
+        const visible = getVisibleStaff();
+        if (visible.length === 0) {
+          pickerWrap.innerHTML = '<span class="text-[11px] text-slate-400 p-1">尚未載入人員名單</span>';
+        } else {
+          const { autoSet, finalSet } = computeDividerStaffIdSet(visible);
+          const customSet = new Set(cfg.customAfterStaffIds || []);
+          const excludeSet = new Set(cfg.excludeAfterStaffIds || []);
+          pickerWrap.innerHTML = visible.map((n, idx) => {
+            const isLast = idx === visible.length - 1;
+            const isAuto = autoSet.has(n.id);
+            const isCustom = customSet.has(n.id);
+            const isExcluded = excludeSet.has(n.id);
+            const hasLine = finalSet.has(n.id);
+            let cls = 'bg-slate-50 text-slate-600 border-slate-300 hover:bg-slate-100';
+            let tag = '';
+            if (isCustom) {
+              cls = 'bg-indigo-600 text-white border-indigo-700 shadow-2xs';
+              tag = ' ━';
+            } else if (hasLine && isAuto) {
+              cls = 'bg-teal-600 text-white border-teal-700';
+              tag = ' ━';
+            } else if (isAuto && isExcluded) {
+              cls = 'bg-slate-100 text-slate-400 border-dashed border-slate-400 line-through';
+            }
+            return `<button type="button" data-div-staff-id="${n.id}" ${isLast ? 'disabled' : ''}
+              title="${isLast ? '最後一位人員下方不畫分隔線' : (isCustom ? '手動分隔線（點擊取消）' : (isAuto && !isExcluded ? '自動分隔線（點擊可隱藏）' : '點擊在此人員下方加上分隔線'))}"
+              class="px-2 py-0.5 rounded-lg border text-[11px] font-bold transition ${cls} ${isLast ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}">
+              ${idx + 1}.${escapeHtmlText(n.name)}${tag}
+            </button>`;
+          }).join('');
+
+          pickerWrap.querySelectorAll('[data-div-staff-id]').forEach(btn => {
+            btn.onclick = () => {
+              const sid = btn.dataset.divStaffId;
+              const cur = normalizeDividerConfig(state.dividerConfig);
+              const { autoSet } = computeDividerStaffIdSet(getVisibleStaff());
+              const cSet = new Set(cur.customAfterStaffIds);
+              const eSet = new Set(cur.excludeAfterStaffIds);
+              if (cSet.has(sid)) {
+                cSet.delete(sid);
+              } else if (autoSet.has(sid) && !eSet.has(sid)) {
+                eSet.add(sid);
+              } else if (eSet.has(sid)) {
+                eSet.delete(sid);
+              } else {
+                cSet.add(sid);
+              }
+              updateDividerConfig({
+                customAfterStaffIds: Array.from(cSet),
+                excludeAfterStaffIds: Array.from(eSet)
+              });
+            };
+          });
+        }
+      }
+    }
+
+    function updateDividerConfig(patch, toastMsg = '') {
+      state.dividerConfig = normalizeDividerConfig({ ...state.dividerConfig, ...patch });
+      renderDividerSettingsCard();
+      renderScheduleGrid();
+      if (state.isArchived) renderOfficialTab();
+      saveStateToStorage({ immediateCloud: true, forceSettingsOnly: true });
+      if (toastMsg) showToast(toastMsg);
+    }
+
     function renderColorsTab() {
       renderRulerSettingsCard();
+      renderDividerSettingsCard();
       const grid = document.getElementById('colorSettingsGrid');
       grid.innerHTML = Object.entries(state.colors).map(([key, cfg]) => `
         <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col gap-2">
@@ -19838,14 +20585,40 @@
         state.statsQuery.endKey = keys[keys.length - 1];
         renderStatsTab();
       };
-      document.getElementById('statsBarMetricSelect').onchange = e => {
-        state.statsQuery.barMetric = e.target.value;
-        renderStatsTab();
-      };
-      document.getElementById('statsBarSortSelect').onchange = e => {
-        state.statsQuery.barSort = e.target.value;
-        renderStatsTab();
-      };
+      const btnAddBarChart = document.getElementById('btnAddStatsBarChart');
+      if (btnAddBarChart) {
+        btnAddBarChart.onclick = () => {
+          const list = ensureStatsBarChartsList();
+          if (list.length >= 8) {
+            showToast('⚠️ 最多同時新增 8 張比較圖表');
+            return;
+          }
+          const used = new Set(list.map(c => c.metric));
+          const preferredOrder = ['E', 'S12', 'S10', 'R10', 'N', 'R9', 'pre', 'holRest', 'F8', 'EF', 'JR', 'JAll'];
+          const nextMetric = preferredOrder.find(m => !used.has(m)) || 'S12';
+          list.push({ id: 'bar_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), metric: nextMetric, sort: 'desc' });
+          renderStatsTab();
+          showToast(`📈 已新增圖表 #${list.length}（${STATS_METRIC_DEFS[nextMetric]?.label || nextMetric}）`);
+        };
+      }
+      const btnExpStatsExcel = document.getElementById('btnExportStatsExcel');
+      if (btnExpStatsExcel) {
+        btnExpStatsExcel.onclick = () => exportStatsToExcel();
+      }
+      const chkShowDates = document.getElementById('chkStatsShowDates');
+      if (chkShowDates) {
+        chkShowDates.onchange = e => {
+          state.statsQuery.showDates = e.target.checked;
+          renderStatsTab();
+        };
+      }
+      const selDateFocus = document.getElementById('statsDateFocusSelect');
+      if (selDateFocus) {
+        selDateFocus.onchange = e => {
+          state.statsQuery.dateFocusShift = e.target.value || 'all';
+          renderStatsTab();
+        };
+      }
       document.getElementById('chkStatsIncludeHistBase').onchange = e => {
         state.statsQuery.includeHistBase = e.target.checked;
         renderStatsTab();
@@ -19929,20 +20702,27 @@
         };
       }
 
-      // Global Crosshair Ruler Settings Controls (Admin Managed inside 配色排版設定)
-      const rulerColEl = document.getElementById('rulerColorInput');
-      if (rulerColEl) {
-        rulerColEl.oninput = e => {
+      // Global Crosshair Ruler Settings Controls (Row / Col / DateBg / DateText + Thickness + Animate)
+      const bindRulerColorPicker = (id, prop, toastLabel) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.oninput = e => {
           if (!canManageGlobalRuler()) return;
-          state.rulerConfig = normalizeRulerConfig({ ...state.rulerConfig, color: e.target.value });
-          applyRulerConfigStyles();
-          const m = document.getElementById('rulerPreviewMeta');
-          if (m) m.textContent = `${state.rulerConfig.color.toUpperCase()} ｜ ${state.rulerConfig.thickness}px ｜ ${state.rulerConfig.animate ? '動畫ON' : '靜態'}`;
+          state.rulerConfig = normalizeRulerConfig({ ...state.rulerConfig, [prop]: e.target.value });
+          renderRulerSettingsCard();
         };
-        rulerColEl.onchange = e => updateGlobalRulerConfig({ color: e.target.value }, '🎨 已更新全區塊班表尺規顏色');
-      }
+        el.onchange = e => updateGlobalRulerConfig({ [prop]: e.target.value }, `🎨 已更新${toastLabel}`);
+      };
+      bindRulerColorPicker('rulerRowColorInput', 'rowColor', '尺規橫軸顏色');
+      bindRulerColorPicker('rulerColColorInput', 'colColor', '尺規縱軸顏色');
+      bindRulerColorPicker('rulerDateBgInput', 'dateBg', '尺規日期底色');
+      bindRulerColorPicker('rulerDateTextInput', 'dateText', '尺規日期字色');
+
       document.querySelectorAll('.ruler-preset-btn').forEach(btn => {
-        btn.onclick = () => updateGlobalRulerConfig({ color: btn.dataset.rulerPreset }, '🎨 已套用預設尺規顏色');
+        btn.onclick = () => {
+          const preset = RULER_THEME_PRESETS[btn.dataset.rulerPreset];
+          if (preset) updateGlobalRulerConfig(preset, '🎨 已套用尺規主題配色');
+        };
       });
       const rulerThEl = document.getElementById('rulerThicknessSelect');
       if (rulerThEl) {
@@ -19957,6 +20737,47 @@
         rulerResetEl.onclick = () => updateGlobalRulerConfig({ ...DEFAULT_RULER_CONFIG }, '↺ 已恢復預設尺規樣式');
       }
       applyRulerConfigStyles();
+
+      // Global Schedule Divider Line Settings Controls (Req 8)
+      const divEnEl = document.getElementById('dividerEnabledChk');
+      if (divEnEl) divEnEl.onchange = e => updateDividerConfig({ enabled: e.target.checked }, e.target.checked ? '✅ 已啟用班表分隔線' : '已關閉班表分隔線');
+      const divColEl = document.getElementById('dividerColorInput');
+      if (divColEl) {
+        divColEl.oninput = e => {
+          state.dividerConfig = normalizeDividerConfig({ ...state.dividerConfig, color: e.target.value });
+          applyDividerConfigStyles();
+        };
+        divColEl.onchange = e => updateDividerConfig({ color: e.target.value }, '🎨 已更新班表分隔線顏色');
+      }
+      document.querySelectorAll('.div-color-preset').forEach(btn => {
+        btn.onclick = () => updateDividerConfig({ color: btn.dataset.divColor }, '🎨 已套用分隔線顏色');
+      });
+      const divThEl = document.getElementById('dividerThicknessSelect');
+      if (divThEl) divThEl.onchange = e => updateDividerConfig({ thickness: parseFloat(e.target.value) }, `📏 已更新分隔線粗度為 ${e.target.value}px`);
+      const divSpChk = document.getElementById('dividerSpecialGroupChk');
+      if (divSpChk) divSpChk.onchange = e => updateDividerConfig({ specialGroupEnabled: e.target.checked });
+      const divSpInp = document.getElementById('dividerSpecialNamesInput');
+      if (divSpInp) {
+        divSpInp.onchange = e => {
+          const names = String(e.target.value || '').split(/[、,，\s]+/).map(s => s.trim()).filter(Boolean);
+          updateDividerConfig({ specialGroupNames: names }, '✅ 已更新特定群組分隔線名單');
+        };
+      }
+      const divFEChk = document.getElementById('dividerFixedEChk');
+      if (divFEChk) divFEChk.onchange = e => updateDividerConfig({ splitAfterFixedE: e.target.checked });
+      const divFNChk = document.getElementById('dividerFixedNChk');
+      if (divFNChk) divFNChk.onchange = e => updateDividerConfig({ splitAfterFixedN: e.target.checked });
+      const divEvInp = document.getElementById('dividerEveryNInput');
+      if (divEvInp) divEvInp.onchange = e => updateDividerConfig({ everyNCount: parseInt(e.target.value, 10) || 0 });
+      const btnClrManDiv = document.getElementById('btnClearManualDividers');
+      if (btnClrManDiv) {
+        btnClrManDiv.onclick = () => updateDividerConfig({ customAfterStaffIds: [], excludeAfterStaffIds: [] }, '🧹 已清除所有手動分隔線設定');
+      }
+      const btnResetDiv = document.getElementById('btnResetDividerConfig');
+      if (btnResetDiv) {
+        btnResetDiv.onclick = () => updateDividerConfig({ ...DEFAULT_DIVIDER_CONFIG }, '↺ 已恢復預設分隔線設定（陳崴/吳郁祺/石琬勤、小夜、大夜、每5人）');
+      }
+      applyDividerConfigStyles();
 
       // Staff Tab Default General / 包E / 包N Name Cell Colors
       const bindDefaultNameColor = (id, key, prop) => {
@@ -21397,6 +22218,7 @@ service cloud.firestore {
           if (s.whiteboardConfig) state.whiteboardConfig = normalizeWhiteboardConfig(s.whiteboardConfig);
           if (s.scheduleRules) state.scheduleRules = normalizeScheduleRules(s.scheduleRules);
           if (s.rulerConfig) { state.rulerConfig = normalizeRulerConfig(s.rulerConfig); applyRulerConfigStyles(); }
+          if (s.dividerConfig) { state.dividerConfig = normalizeDividerConfig(s.dividerConfig); applyDividerConfigStyles(); }
           if (s.nurseTooltipConfig) state.nurseTooltipConfig = normalizeNurseTooltipConfig(s.nurseTooltipConfig);
           if (typeof s.enableExtra10 === 'boolean') state.enableExtra10 = s.enableExtra10;
           if (typeof s.showHolidayWorkStat === 'boolean') state.showHolidayWorkStat = s.showHolidayWorkStat;
