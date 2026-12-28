@@ -371,6 +371,22 @@
       box-shadow: 0 0 0 1.2px #ffffff, 0 1px 2px rgba(0, 0, 0, 0.35);
       display: inline-block;
     }
+    .swap-sun-badge {
+      position: absolute;
+      right: 1px;
+      bottom: 0px;
+      font-size: 9.5px;
+      line-height: 1;
+      pointer-events: none;
+      z-index: 5;
+      filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.95));
+    }
+    #swapTable .swap-sun-badge {
+      font-size: calc(9.5px * var(--swap-scale)) !important;
+    }
+    body.portal-preview:not(.print-measuring) #officialScheduleTable .swap-sun-badge {
+      font-size: calc(9.5px * var(--preview-scale)) !important;
+    }
     tr.swap-row-picked td.sticky-col {
       box-shadow: inset 4px 0 0 #0d9488 !important;
     }
@@ -1713,10 +1729,22 @@
     body.is-mobile-ui #swapMonthBanner,
     body.is-mobile-ui #swapDesktopControlBar,
     body.is-mobile-ui #swapModeBar,
-    body.is-mobile-ui #swapLivePresenceBar,
     body.is-mobile-ui #swapDesktopLegendBar,
     body.is-mobile-ui #swapStagingFloatBox {
       display: none !important;
+    }
+    body.is-mobile-ui #swapLivePresenceBar {
+      display: flex !important;
+      padding: 6px 8px !important;
+      gap: 6px !important;
+      font-size: 12px !important;
+    }
+    body.is-mobile-ui #swapPresenceList {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      max-width: 100%;
+      padding-bottom: 2px;
+      -webkit-overflow-scrolling: touch;
     }
     body.is-mobile-ui #mobileSwapTopBar {
       display: flex !important;
@@ -1728,12 +1756,12 @@
       display: flex !important;
     }
     body.is-mobile-ui #swapScrollWrap {
-      max-height: calc(100dvh - 140px) !important;
-      height: calc(100dvh - 140px) !important;
+      max-height: calc(100dvh - 224px) !important;
+      height: calc(100dvh - 224px) !important;
     }
     body.is-mobile-ui.mobile-action-visible #swapScrollWrap {
-      max-height: calc(100dvh - 246px) !important;
-      height: calc(100dvh - 246px) !important;
+      max-height: calc(100dvh - 332px) !important;
+      height: calc(100dvh - 332px) !important;
     }
     body.is-mobile-ui #swapTable .swap-staff-pick-chk {
       display: none !important;
@@ -1948,7 +1976,7 @@
 
     <!-- Clean 5-Card Image + Title Portal Grid -->
     <div id="portalCardsOuter" class="flex-1 max-w-7xl w-full mx-auto px-4 py-10 sm:py-14 flex items-center justify-center">
-      <div id="portalCardsGrid" class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-5">
+      <div id="portalCardsGrid" class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
 
         <!-- Card 1: 換班區塊 (Prominent pulsing border + clear month badge) -->
         <button type="button" id="btnPortalEnterSwap"
@@ -1996,9 +2024,9 @@
           </div>
         </button>
 
-        <!-- Card 2: 排班系統 -->
+        <!-- Card 2: 排班系統 (平常隱藏，管理員登入後顯示) -->
         <button type="button" id="btnPortalEnterScheduler"
-          class="portal-img-card group bg-white rounded-3xl border-2 border-teal-200 hover:border-teal-500 p-7 sm:p-8 flex flex-col items-center justify-center gap-5 cursor-pointer shadow-sm transition-all hover:-translate-y-1.5 hover:shadow-xl focus:outline-none">
+          class="hidden portal-img-card group bg-white rounded-3xl border-2 border-teal-200 hover:border-teal-500 p-7 sm:p-8 flex flex-col items-center justify-center gap-5 cursor-pointer shadow-sm transition-all hover:-translate-y-1.5 hover:shadow-xl focus:outline-none">
           <div class="w-full h-6"></div>
           <!-- Vector Illustration: Duty Scheduler Grid -->
           <div class="portal-card-svg w-36 h-32 flex items-center justify-center">
@@ -2328,7 +2356,7 @@
       <span>🏷️ 控台與標記底色設定</span>
     </button>
     <div class="my-1 border-t border-slate-200"></div>
-    <button type="button" id="btnOpenLineNotifyModal" class="w-full px-3.5 py-2 text-left hover:bg-emerald-50 text-emerald-800 font-bold flex items-center justify-between gap-2 transition">
+    <button type="button" id="btnOpenLineNotifyModal" class="hidden w-full px-3.5 py-2 text-left hover:bg-emerald-50 text-emerald-800 font-bold flex items-center justify-between gap-2 transition">
       <span>💬 LINE 群組推播設定</span>
       <span id="lineNotifyMenuBadge" class="hidden px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">ON</span>
     </button>
@@ -2691,58 +2719,57 @@
             🔒 立即封存原始班表並同步
           </button>
         </div>
-        <!-- MOBILE COMPACT SWAP TOP BAR (Shown only in mobile UI mode) -->
-        <div id="mobileSwapTopBar" class="flex-col gap-1.5 bg-white rounded-2xl border-2 border-amber-400 shadow-sm p-2">
+        <!-- MOBILE COMPACT SWAP TOP BAR (Shown only in mobile UI mode; enlarged thumb-friendly buttons) -->
+        <div id="mobileSwapTopBar" class="flex-col gap-2 bg-white rounded-2xl border-2 border-amber-400 shadow-sm p-2.5">
           <!-- Row 1: Home | Month Switcher | Pick Staff | Tools -->
-          <div class="flex items-center justify-between gap-1.5">
-            <button type="button" id="btnMobSwapHome" class="px-2.5 py-1.5 bg-slate-100 active:bg-slate-200 text-slate-800 border border-slate-300 rounded-xl text-xs font-extrabold shrink-0">🏠</button>
-            <div class="flex items-center gap-1 bg-amber-50 px-1.5 py-1 rounded-xl border border-amber-400 text-xs font-black text-slate-900 flex-1 justify-center min-w-0">
-              <button type="button" id="btnMobSwapPrevM" class="w-6 h-6 rounded-lg bg-white border border-amber-300 text-amber-900 font-black flex items-center justify-center shrink-0">‹</button>
-              <span id="mobSwapMonthLabel" class="truncate px-1 text-sm font-black text-slate-900">2027年1月</span>
-              <button type="button" id="btnMobSwapNextM" class="w-6 h-6 rounded-lg bg-white border border-amber-300 text-amber-900 font-black flex items-center justify-center shrink-0">›</button>
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" id="btnMobSwapHome" class="px-3.5 py-2.5 bg-slate-100 active:bg-slate-200 text-slate-800 border border-slate-300 rounded-xl text-base font-extrabold shrink-0">🏠</button>
+            <div class="flex items-center gap-1.5 bg-amber-50 px-2 py-1 rounded-xl border-2 border-amber-400 text-sm font-black text-slate-900 flex-1 justify-center min-w-0">
+              <button type="button" id="btnMobSwapPrevM" class="w-9 h-9 rounded-xl bg-white active:bg-amber-100 border border-amber-300 text-amber-900 text-lg font-black flex items-center justify-center shrink-0">‹</button>
+              <span id="mobSwapMonthLabel" class="truncate px-1 text-base font-black text-slate-900">2027年1月</span>
+              <button type="button" id="btnMobSwapNextM" class="w-9 h-9 rounded-xl bg-white active:bg-amber-100 border border-amber-300 text-amber-900 text-lg font-black flex items-center justify-center shrink-0">›</button>
             </div>
-            <button type="button" id="btnMobSwapPickStaff" class="px-2.5 py-1.5 bg-teal-600 active:bg-teal-700 text-white rounded-xl text-xs font-extrabold shadow-xs shrink-0 flex items-center gap-1">
+            <button type="button" id="btnMobSwapPickStaff" class="px-3.5 py-2.5 bg-teal-600 active:bg-teal-700 text-white rounded-xl text-sm font-extrabold shadow-xs shrink-0 flex items-center gap-1">
               <span>👥</span><span id="mobSwapPickBtnText">選對象</span>
             </button>
-            <button type="button" id="btnMobSwapToolsToggle" class="px-2.5 py-1.5 bg-slate-100 active:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold shrink-0">⚙️</button>
+            <button type="button" id="btnMobSwapToolsToggle" class="px-3.5 py-2.5 bg-slate-100 active:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl text-base font-bold shrink-0">⚙️</button>
           </div>
-          <!-- Row 2: View Switcher + Tap Mode Switcher -->
-          <div class="flex items-center justify-between gap-1 overflow-x-auto pb-0.5">
-            <div class="inline-flex bg-slate-100 p-0.5 rounded-xl border border-slate-200 shrink-0 text-[11px]">
-              <button type="button" data-mob-view="diff" class="mob-swap-view-btn px-2.5 py-1 rounded-lg font-extrabold bg-sky-600 text-white">🔄換班</button>
-              <button type="button" data-mob-view="final" class="mob-swap-view-btn px-2 py-1 rounded-lg font-bold text-slate-600">✅預覽</button>
-              <button type="button" data-mob-view="original" class="mob-swap-view-btn px-2 py-1 rounded-lg font-bold text-slate-600">📋原始</button>
-            </div>
-            <div class="inline-flex bg-teal-50 p-0.5 rounded-xl border border-teal-200 shrink-0 text-[11px]">
-              <button type="button" data-mob-mode="direct" class="mob-swap-mode-btn px-2.5 py-1 rounded-lg font-extrabold bg-teal-600 text-white">👆點換</button>
-              <button type="button" data-mob-mode="range" class="mob-swap-mode-btn px-2 py-1 rounded-lg font-bold text-slate-600">↔️整段</button>
-              <button type="button" data-mob-mode="multi" class="mob-swap-mode-btn px-2 py-1 rounded-lg font-bold text-slate-600">✂️拆線</button>
-              <button type="button" data-mob-mode="edit" class="mob-swap-mode-btn px-2 py-1 rounded-lg font-bold text-slate-600">✏️手動</button>
-            </div>
+          <!-- Row 2: Full-width Enlarged View Switcher -->
+          <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs sm:text-sm">
+            <button type="button" data-mob-view="diff" class="mob-swap-view-btn py-2 rounded-lg font-extrabold bg-sky-600 text-white shadow-2xs">🔄 換班</button>
+            <button type="button" data-mob-view="final" class="mob-swap-view-btn py-2 rounded-lg font-bold text-slate-600">✅ 預覽</button>
+            <button type="button" data-mob-view="original" class="mob-swap-view-btn py-2 rounded-lg font-bold text-slate-600">📋 原始</button>
+          </div>
+          <!-- Row 3: Full-width Enlarged Tap Mode Switcher -->
+          <div class="grid grid-cols-4 gap-1.5 bg-teal-50 p-1 rounded-xl border border-teal-200 text-xs sm:text-sm">
+            <button type="button" data-mob-mode="direct" class="mob-swap-mode-btn py-2 rounded-lg font-extrabold bg-teal-600 text-white shadow-2xs">👆 點換</button>
+            <button type="button" data-mob-mode="range" class="mob-swap-mode-btn py-2 rounded-lg font-bold text-slate-600">↔️ 整段</button>
+            <button type="button" data-mob-mode="multi" class="mob-swap-mode-btn py-2 rounded-lg font-bold text-slate-600">✂️ 拆線</button>
+            <button type="button" data-mob-mode="edit" class="mob-swap-mode-btn py-2 rounded-lg font-bold text-slate-600">✏️ 手動</button>
           </div>
         </div>
 
         <!-- MOBILE COLLAPSIBLE TOOLS DRAWER -->
-        <div id="mobileSwapToolsDrawer" class="flex-col gap-2 bg-white rounded-2xl border border-slate-300 shadow-md p-3 text-xs">
+        <div id="mobileSwapToolsDrawer" class="flex-col gap-2.5 bg-white rounded-2xl border border-slate-300 shadow-md p-3.5 text-sm">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="font-bold text-slate-700">🔤 班表字體大小</span>
-            <div class="inline-flex items-center gap-1.5 bg-slate-100 px-2 py-1 rounded-xl border border-slate-300">
-              <button type="button" id="btnMobFontDec" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-sm font-black">A-</button>
-              <span id="mobFontPctLabel" class="w-14 text-center text-sm font-extrabold text-slate-900">100%</span>
-              <button type="button" id="btnMobFontInc" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-sm font-black">A+</button>
+            <div class="inline-flex items-center gap-2 bg-slate-100 px-2 py-1 rounded-xl border border-slate-300">
+              <button type="button" id="btnMobFontDec" class="px-4 py-2 rounded-lg bg-white active:bg-slate-200 border border-slate-300 text-base font-black">A-</button>
+              <span id="mobFontPctLabel" class="w-16 text-center text-base font-extrabold text-slate-900">100%</span>
+              <button type="button" id="btnMobFontInc" class="px-4 py-2 rounded-lg bg-white active:bg-slate-200 border border-slate-300 text-base font-black">A+</button>
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="btnMobUndoSwap" class="py-2 px-2.5 bg-amber-50 active:bg-amber-100 text-amber-900 border border-amber-300 rounded-xl font-bold">↩️ 還原上一筆</button>
-            <button type="button" id="btnMobToggleLog" class="py-2 px-2.5 bg-slate-100 active:bg-slate-200 text-slate-800 border border-slate-300 rounded-xl font-bold">📜 換班 Log (<span id="mobLogCount">0</span>)</button>
-            <label class="col-span-2 flex items-center justify-between py-1.5 px-3 bg-sky-50 border border-sky-200 rounded-xl text-sky-900 font-bold cursor-pointer">
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="btnMobUndoSwap" class="py-3 px-3 bg-amber-50 active:bg-amber-100 text-amber-900 border border-amber-300 rounded-xl text-sm font-extrabold">↩️ 還原上一筆</button>
+            <button type="button" id="btnMobToggleLog" class="py-3 px-3 bg-slate-100 active:bg-slate-200 text-slate-800 border border-slate-300 rounded-xl text-sm font-extrabold">📜 換班 Log (<span id="mobLogCount">0</span>)</button>
+            <label class="col-span-2 flex items-center justify-between py-2.5 px-3.5 bg-sky-50 border border-sky-200 rounded-xl text-sky-900 text-sm font-bold cursor-pointer">
               <span>僅顯示有換班的人員</span>
-              <input id="chkMobSwapOnlyChanged" type="checkbox" class="accent-sky-600 w-4 h-4 rounded" />
+              <input id="chkMobSwapOnlyChanged" type="checkbox" class="accent-sky-600 w-5 h-5 rounded" />
             </label>
           </div>
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200">
-            <button type="button" id="btnMobEditOpName" class="px-2.5 py-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl font-bold">🟢 修改我的協作姓名</button>
-            <button type="button" id="btnMobSwitchDesktop" class="px-2.5 py-1.5 bg-slate-800 text-white rounded-xl font-bold">💻 切換電腦版</button>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+            <button type="button" id="btnMobEditOpName" class="px-3.5 py-2.5 bg-emerald-50 active:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-sm font-extrabold">🟢 修改我的協作姓名</button>
+            <button type="button" id="btnMobSwitchDesktop" class="px-3.5 py-2.5 bg-slate-800 active:bg-slate-900 text-white rounded-xl text-sm font-extrabold">💻 切換電腦版</button>
           </div>
         </div>
 
@@ -2916,8 +2943,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <span id="swapLedgerCountBadge" class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">共 0 筆紀錄</span>
-              <button type="button" id="btnSwapCopyLineSummary" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl text-xs font-bold transition" title="一鍵複製格式化換班 Log 文字，可直接貼至 LINE 群組（0 額度）">📋 複製 LINE 換班文字</button>
-              <button type="button" id="btnSwapOpenLineConfig" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-2xs transition" title="設定 LINE 群組收單前 5 日 09:00 自動推播換班 Log">💬 LINE 每日推播設定</button>
+              <button type="button" id="btnSwapCopyLineSummary" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl text-xs font-bold transition" title="一鍵複製格式化換班 Log 文字，可直接貼至 LINE 群組（0 額度）">📋 複製換班文字</button>
               <button type="button" id="btnHideSwapLog" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-300 rounded-xl text-xs font-semibold transition">✕ 隱藏 Log</button>
             </div>
           </div>
@@ -6051,6 +6077,12 @@
             const fSize = isChineseStr(s) ? 28 : 29;
             drawCentered(s, cx, curY, dayW, rowH, pickFont(s, fSize, bold), cellFg, 6);
           }
+          if (isOff && eff && eff.voluntaryWorkMap && eff.voluntaryWorkMap[k] && s === '8') {
+            ctx.font = `18px ${FONT_UI}`;
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText('☀️', cx + dayW - 3, curY + rowH - 2);
+          }
         }
 
         let rPtr = x0 + nameW + days * dayW;
@@ -7599,7 +7631,8 @@
           subHtml = escapeHtmlText(holName || dayEv || '');
         } else {
           // Primary display: Shift code (班別); bottom hint: Room label (房號提示)
-          mainText = rawShift;
+          const isVolSunMob = (!isOrig && eff && eff.voluntaryWorkMap && eff.voluntaryWorkMap[k] && rawShift === '8');
+          mainText = isVolSunMob ? '8☀️' : rawShift;
           mainCls = (rawShift === '8a')
             ? 'bg-emerald-600 text-white'
             : pillClassForShift(rawShift, isCtrl, false);
@@ -10633,12 +10666,15 @@
               inlineStyle += `background-color:${holCellBg};`;
             }
           }
+          const isVoluntarySun = !!(eff.voluntaryWorkMap && eff.voluntaryWorkMap[k]) && s === '8';
           const offDots = (eff.cellDiffMap && eff.cellDiffMap[k] && eff.cellDiffMap[k].dots) ? eff.cellDiffMap[k].dots : [];
-          const dotHtml = (showDiff && isChanged)
-            ? (offDots.length > 0
-              ? `<span class="swap-pair-dots">${offDots.slice(-3).map(dt => `<span class="swap-pair-dot" style="background-color:${dt.color};"></span>`).join('')}</span>`
-              : '<span class="official-swapped-dot"></span>')
-            : '';
+          const dotHtml = isVoluntarySun
+            ? '<span class="swap-sun-badge">☀️</span>'
+            : ((showDiff && isChanged)
+              ? (offDots.length > 0
+                ? `<span class="swap-pair-dots">${offDots.slice(-3).map(dt => `<span class="swap-pair-dot" style="background-color:${dt.color};"></span>`).join('')}</span>`
+                : '<span class="official-swapped-dot"></span>')
+              : '');
 
           let cellInnerHtml = escapeHtmlText(s);
           if (pLeaveType) {
@@ -10657,6 +10693,7 @@
           }
 
           const tipParts = [];
+          if (isVoluntarySun) tipParts.push('☀️ 取消 OFF 自願來上班（原 OFF → 8）');
           if (isChanged) tipParts.push(`🔄 已換班：原「${origS || '空'}」→ 正式「${s || '空'}」${curTagId !== origTagId ? '（含控台異動）' : ''}`);
           else if (tagObj) tipParts.push(`🏷️ ${tagObj.name}`);
           if (pHours < 0) tipParts.push(`⏱️ P休提前下班：${formatPLeaveHoursVal(pHours)} 小時`);
@@ -11578,6 +11615,7 @@
       const effTags = { ...baseTags };
       const cellHistory = {};
       const cellPairDots = {}; // cellKey -> [{ seq, color, partnersText, type }]
+      const voluntaryWorkMap = {}; // cellKey -> true (cancelled black OFF to work '8' -> ☀️ badge)
 
       (records || []).forEach((rec, rIdx) => {
         const dotColor = getSwapRecordDotColor(rec, rIdx);
@@ -11595,6 +11633,11 @@
           if (ch.toTag !== undefined) {
             if (ch.toTag) effTags[k] = ch.toTag;
             else delete effTags[k];
+          }
+          if (ch.voluntaryWork === true || (rec.type === '取消OFF上班☀️' && ch.toShift === '8')) {
+            voluntaryWorkMap[k] = true;
+          } else if (ch.voluntaryWork === false || (ch.toShift !== undefined && ch.toShift !== '8')) {
+            delete voluntaryWorkMap[k];
           }
           if (!cellHistory[k]) cellHistory[k] = [];
           cellHistory[k].push({
@@ -11649,9 +11692,98 @@
         preLeaveMarks: (baseline && baseline.preLeaveMarks) ? baseline.preLeaveMarks : {},
         cellTags: effTags,
         cellColors: (baseline && baseline.cellColors) ? baseline.cellColors : {},
+        voluntaryWorkMap,
         cellDiffMap,
         changedStaffIds
       };
+    }
+
+    // Check whether a swap cell is currently a BLACK OFF (excludes red pre-leave OFF)
+    function isBlackOffCellInSwap(sid, day, effOverride = null) {
+      if (!state.swapBaseline || !sid || !day) return false;
+      const eff = effOverride || computeEffectiveSwapData(state.swapBaseline, state.swapRecords);
+      const k = cellKey(sid, day);
+      const curS = String(eff.schedule[k] || '').trim();
+      if (curS !== 'OFF') return false;
+      const baseSched = (state.swapBaseline && state.swapBaseline.schedule) ? state.swapBaseline.schedule : {};
+      const baseTags = (state.swapBaseline && state.swapBaseline.cellTags) ? state.swapBaseline.cellTags : {};
+      const origS = String(baseSched[k] || '').trim();
+      const origT = String(baseTags[k] || '');
+      const curT = String((eff.cellTags && eff.cellTags[k]) || '');
+      const hasAnyDiffFromOrig = (origS !== curS || origT !== curT);
+      const preRed = !hasAnyDiffFromOrig && !!(eff.preLeaveMarks && eff.preLeaveMarks[k]);
+      return !preRed;
+    }
+
+    // 3-second countdown modal asking whether to cancel black OFF and come to work (shift 8 + ☀️)
+    function openCancelOffWorkModal(sid, day) {
+      if (!state.swapBaseline || state.swapUi.viewMode !== 'diff') return;
+      const effNow = computeEffectiveSwapData(state.swapBaseline, state.swapRecords);
+      if (!isBlackOffCellInSwap(sid, day, effNow)) return;
+      const nurse = state.staff.find(n => n.id === sid);
+      const nurseName = nurse ? nurse.name : sid;
+      const k = cellKey(sid, day);
+
+      showModal('☀️ 確認是否不要 OFF 來上班', `
+        <div class="space-y-3 text-xs">
+          <div class="p-3.5 rounded-xl bg-amber-50 border-2 border-amber-300 text-amber-950 space-y-1.5">
+            <div class="font-extrabold text-sm">請問「${escapeHtmlText(nurseName)}」在 ${state.month}/${day} 是否不要 OFF 要來上班？</div>
+            <p class="leading-relaxed text-amber-900">若選擇<strong>「是」</strong>，系統將自動安排為 <strong>8 班</strong>，並於 <strong>8</strong> 儲存格右下角標示 <strong>☀️ 小太陽符號</strong>（換班完成後於「✅ 正式班表」亦會同步顯示）。</p>
+          </div>
+          <p class="text-[11px] text-slate-500">⏳ 為防止誤觸，請等待 <strong>3 秒</strong> 倒數結束後再點擊確認按鈕。</p>
+        </div>
+      `, [
+        {
+          text: '否（維持 OFF）',
+          className: 'px-3.5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold',
+          onClick: closeModal
+        },
+        {
+          text: '是，安排 8 班 (3秒)',
+          className: 'px-4 py-2 bg-amber-400 text-white rounded-xl text-xs font-extrabold opacity-60 cursor-not-allowed transition',
+          onClick: () => {
+            const latestEff = computeEffectiveSwapData(state.swapBaseline, state.swapRecords);
+            if (!isBlackOffCellInSwap(sid, day, latestEff)) {
+              closeModal();
+              return;
+            }
+            const curTag = (latestEff.cellTags && latestEff.cellTags[k]) ? latestEff.cellTags[k] : '';
+            const rec = commitCustomSwapChanges([{
+              staffId: sid,
+              day,
+              fromShift: 'OFF',
+              toShift: '8',
+              fromTag: curTag,
+              toTag: curTag,
+              voluntaryWork: true
+            }], '取消OFF上班☀️', '取消OFF改上8班', [k]);
+            closeModal();
+            if (rec) {
+              clearMobileSwapSelection(false);
+              showToast(`☀️ 已將 ${nurseName} ${state.month}/${day} 由 OFF 改排為 8 班（已標示小太陽並同步正式班表）`);
+            }
+          }
+        }
+      ]);
+
+      const footerBtns = document.querySelectorAll('#modalFooter button');
+      const confirmBtn = footerBtns[footerBtns.length - 1];
+      if (confirmBtn) {
+        let remaining = 3;
+        confirmBtn.disabled = true;
+        modalCountdownTimer = setInterval(() => {
+          remaining--;
+          if (remaining > 0) {
+            confirmBtn.textContent = `是，安排 8 班 (${remaining}秒)`;
+          } else {
+            clearInterval(modalCountdownTimer);
+            modalCountdownTimer = null;
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = '☀️ 是，安排 8 班';
+            confirmBtn.className = 'px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold shadow-sm transition cursor-pointer';
+          }
+        }, 1000);
+      }
     }
 
     function lockSwapBaseline(confirmRelock = false) {
@@ -12711,15 +12843,22 @@
                 <div class="swap-staged-orig text-[9px] font-extrabold text-violet-950">原:${prevBeforeDraft || '空'}</div>
               </div>`;
             } else if (viewMode === 'final' && hasAnyDiffFromOrig) {
-              // 換班後預覽：改以右下角同色圓點標示同組互換對象（不加藍框）
-              const dots = (diffInfo && Array.isArray(diffInfo.dots) && diffInfo.dots.length > 0)
-                ? diffInfo.dots.slice(-3)
-                : [{ seq: 0, color: SWAP_DOT_PALETTE[0], partnersText: '' }];
-              const dotsHtml = `<span class="swap-pair-dots">${dots.map(dt => `<span class="swap-pair-dot" style="background-color:${dt.color};"></span>`).join('')}</span>`;
-              innerHtml = `${curS}${dotsHtml}`;
+              // 換班後預覽：若為取消黑色OFF來上班(8)則右下角標示☀️，否則以右下角同色圓點標示同組互換對象
+              const isVolSun = !!(eff.voluntaryWorkMap && eff.voluntaryWorkMap[k]) && curS === '8';
+              if (isVolSun) {
+                innerHtml = `${curS}<span class="swap-sun-badge">☀️</span>`;
+              } else {
+                const dots = (diffInfo && Array.isArray(diffInfo.dots) && diffInfo.dots.length > 0)
+                  ? diffInfo.dots.slice(-3)
+                  : [{ seq: 0, color: SWAP_DOT_PALETTE[0], partnersText: '' }];
+                const dotsHtml = `<span class="swap-pair-dots">${dots.map(dt => `<span class="swap-pair-dot" style="background-color:${dt.color};"></span>`).join('')}</span>`;
+                innerHtml = `${curS}${dotsHtml}`;
+              }
             } else if (viewMode === 'diff' && hasAnyDiffFromOrig) {
               // Outline border only; preserve the shift's normal background & text colors
               extraCls += isStagedMod ? ' swap-cell-staged' : ' swap-cell-changed';
+              const isVolSun = !!(eff.voluntaryWorkMap && eff.voluntaryWorkMap[k]) && curS === '8';
+              const sunBadgeHtml = isVolSun ? '<span class="swap-sun-badge">☀️</span>' : '';
               const shiftChanged = origS !== curS;
               const tagAdded = origTagId !== ctrlObj.id && curTagId === ctrlObj.id;
               const tagRemoved = origTagId === ctrlObj.id && curTagId !== ctrlObj.id;
@@ -12732,12 +12871,12 @@
                   <div class="swap-diff-orig text-[8.5px] line-through opacity-55 font-normal">${origS || '空'}</div>
                   <div class="swap-diff-cur text-[10.5px] ${curBoldCls}">${curS || '空'}</div>
                   ${tagBadgeHtml}
-                </div>`;
+                </div>${sunBadgeHtml}`;
               } else {
                 innerHtml = `<div class="leading-none py-0.5 pointer-events-none">
                   <div class="swap-diff-cur text-[10px] ${curBoldCls}">${curS || '空'}</div>
                   ${tagBadgeHtml}
-                </div>`;
+                </div>${sunBadgeHtml}`;
               }
             } else if (isStagedMod) {
               extraCls += ' swap-cell-staged';
@@ -12771,6 +12910,11 @@
               tipLines.push('👆 點一下此格即可把原班從暫存框丟回');
             }
             if (dispTagObj) tipLines.push(`🏷️ ${dispTagObj.name}`);
+            if (eff.voluntaryWorkMap && eff.voluntaryWorkMap[k] && curS === '8') {
+              tipLines.push('☀️ 取消 OFF 自願來上班（原 OFF → 8）');
+            } else if (viewMode === 'diff' && curS === 'OFF' && !preRed) {
+              tipLines.push('💡 點一下黑色 OFF 可申請不要休假改上 8 班');
+            }
             if (diffInfo && (diffInfo.origShift !== diffInfo.finalShift || diffInfo.origTag !== diffInfo.finalTag)) {
               const pairNotes = (diffInfo.dots || []).filter(dt => dt.seq).map(dt => `#${String(dt.seq).padStart(2, '0')}${dt.partnersText ? ' ' + dt.partnersText : ''}`);
               const pairTag = pairNotes.length > 0 ? ` [${pairNotes.join('、')}]` : '';
@@ -13412,13 +13556,17 @@
           }
         }
 
-        // Click without dragging on a staging token -> toggle click-to-assign selection!
+        // Click without dragging: staging token select OR black OFF voluntary-work prompt!
         if (!started) {
           if (kind === 'token-multi' && tokenId) {
             state.swapUi.activeTokenId = (state.swapUi.activeTokenId === tokenId) ? null : tokenId;
             renderSwapStagingBox();
             if (state.swapUi.activeTokenId) {
               showToast(`👆 已選取「${swapPtr.shift || '暫存項目'}」，直接點擊目標同仁班格即可丟入（或直接拖拉）`);
+            }
+          } else if (kind === 'cell-direct' && state.swapUi.viewMode === 'diff' && sid && day) {
+            if (isBlackOffCellInSwap(sid, day)) {
+              openCancelOffWorkModal(sid, day);
             }
           }
           return;
@@ -13677,9 +13825,13 @@
     }
 
     function openLineNotifyConfigModal() {
+      const canEdit = typeof canManageGlobalRuler === 'function' ? canManageGlobalRuler() : true;
+      if (!canEdit || state.portalMode !== 'scheduler') {
+        showToast('🔒 LINE 群組推播設定僅限管理員 (admin) 於「排班系統」內操作');
+        return;
+      }
       const cfg = normalizeLineNotifyConfig(state.lineNotifyConfig);
       state.lineNotifyConfig = cfg;
-      const canEdit = typeof canManageGlobalRuler === 'function' ? canManageGlobalRuler() : true;
       const mk = monthDocId(state.year, state.month);
       const curDeadline = getEffectiveLineDeadlineDate(state.year, state.month);
       const defaultSiteUrl = cfg.siteUrl || '';
@@ -14644,8 +14796,8 @@
               </div>
             </div>
             <div class="flex items-center gap-2">
-              <button type="button" id="btnMobActConfirmSplit" class="flex-1 py-2.5 bg-emerald-500 active:bg-emerald-600 text-white rounded-xl text-sm font-black shadow-md">✅ 確認移轉並儲存</button>
-              <button type="button" id="btnMobActCancel" class="px-3.5 py-2.5 bg-slate-700 active:bg-slate-600 rounded-xl font-bold">✕ 取消</button>
+              <button type="button" id="btnMobActConfirmSplit" class="flex-1 py-3 bg-emerald-500 active:bg-emerald-600 text-white rounded-xl text-base font-black shadow-md">✅ 確認移轉並儲存</button>
+              <button type="button" id="btnMobActCancel" class="px-4 py-3 bg-slate-700 active:bg-slate-600 rounded-xl text-sm font-bold">✕ 取消</button>
             </div>`;
         }
       } else if (src && tgt) {
@@ -14658,9 +14810,9 @@
             </div>
           </div>
           <div class="flex items-center gap-2">
-            <button type="button" id="btnMobActConfirmSwap" class="flex-1 py-2.5 bg-emerald-500 active:bg-emerald-600 text-white rounded-xl text-sm font-black shadow-md">✅ 確認交換並儲存</button>
-            <button type="button" id="btnMobActResetTgt" class="px-3 py-2.5 bg-slate-700 active:bg-slate-600 rounded-xl font-bold">↩️ 重選</button>
-            <button type="button" id="btnMobActCancel" class="px-3 py-2.5 bg-slate-700 active:bg-slate-600 rounded-xl font-bold">✕</button>
+            <button type="button" id="btnMobActConfirmSwap" class="flex-1 py-3 bg-emerald-500 active:bg-emerald-600 text-white rounded-xl text-base font-black shadow-md">✅ 確認交換並儲存</button>
+            <button type="button" id="btnMobActResetTgt" class="px-3.5 py-3 bg-slate-700 active:bg-slate-600 rounded-xl text-sm font-bold">↩️ 重選</button>
+            <button type="button" id="btnMobActCancel" class="px-3.5 py-3 bg-slate-700 active:bg-slate-600 rounded-xl text-sm font-bold">✕</button>
           </div>`;
       } else if (src) {
         const k = cellKey(src.staffId, src.day);
@@ -14669,19 +14821,23 @@
         const parsed = parseOvertimeShift(s1);
         const tagObj = t1 ? (state.customTags.find(x => x.id === t1) || ctrlObj) : null;
         const splitBtns = [];
+        const isBlackOff = isBlackOffCellInSwap(src.staffId, src.day, eff);
+        if (isBlackOff) {
+          splitBtns.push(`<button type="button" id="btnMobCancelOffWork" class="px-3.5 py-2.5 bg-amber-500 active:bg-amber-600 text-white rounded-xl text-sm font-black shadow-sm">☀️ 不要 OFF，改來上班 (排8)</button>`);
+        }
         if (parsed.line) {
-          splitBtns.push(`<button type="button" id="btnMobQuickSplitOt" class="px-2.5 py-1.5 bg-emerald-600 active:bg-emerald-700 text-white rounded-xl font-extrabold">✂️ 拆出 +${parsed.line}</button>`);
+          splitBtns.push(`<button type="button" id="btnMobQuickSplitOt" class="px-3.5 py-2.5 bg-emerald-600 active:bg-emerald-700 text-white rounded-xl text-sm font-extrabold">✂️ 拆出 +${parsed.line}</button>`);
         }
         if (tagObj) {
-          splitBtns.push(`<button type="button" id="btnMobQuickSplitTag" class="px-2.5 py-1.5 bg-amber-500 active:bg-amber-600 text-white rounded-xl font-extrabold">✂️ 拆出 ${tagObj.name}</button>`);
+          splitBtns.push(`<button type="button" id="btnMobQuickSplitTag" class="px-3.5 py-2.5 bg-amber-500 active:bg-amber-600 text-white rounded-xl text-sm font-extrabold">✂️ 拆出 ${tagObj.name}</button>`);
         }
         html = `
           <div class="flex items-center justify-between gap-2">
             <div class="min-w-0">
-              <div class="font-extrabold text-sky-300 truncate">👆 已選：${nameOf(src.staffId)} ${state.month}/${src.day}【${s1 || '空'}】${tagObj ? ` ＋${tagObj.name}` : ''}</div>
-              <div class="text-[11px] text-slate-300">${(mode === 'multi' && isMobileUiActive()) ? '請選擇下方要拆出的加班線或控台' : `請點擊同日 (${state.month}/${src.day}) 另一位同仁即可交換${splitBtns.length > 0 ? '，或點下方按鈕拆出加班線／控台' : ''}`}</div>
+              <div class="font-extrabold text-sm text-sky-300 truncate">👆 已選：${nameOf(src.staffId)} ${state.month}/${src.day}【${s1 || '空'}】${tagObj ? ` ＋${tagObj.name}` : ''}</div>
+              <div class="text-xs text-slate-300">${(mode === 'multi' && isMobileUiActive()) ? '請選擇下方要拆出的加班線或控台' : `請點同日 (${state.month}/${src.day}) 另一位同仁即可交換${isBlackOff ? '，或點下方小太陽改排 8 班' : (splitBtns.length > 0 ? '，或點下方拆出加班線／控台' : '')}`}</div>
             </div>
-            <button type="button" id="btnMobActCancel" class="px-3 py-2 bg-slate-700 active:bg-slate-600 rounded-xl font-bold shrink-0">✕ 取消</button>
+            <button type="button" id="btnMobActCancel" class="px-4 py-2.5 bg-slate-700 active:bg-slate-600 rounded-xl text-sm font-bold shrink-0">✕ 取消</button>
           </div>
           ${splitBtns.length > 0 ? `<div class="flex flex-wrap items-center gap-2 pt-0.5">${splitBtns.join('')}</div>` : ''}`;
       } else if (mode === 'range' && (rStart || rSel)) {
@@ -14712,8 +14868,8 @@
               ↔️ ${nameOf(rSel.staffId)} (${state.month}/${rSel.startDay}~${rSel.endDay}) ⇄ ${nameOf(rTgt.staffId)} (${state.month}/${rTgt.startDay}~${rTgt.endDay})・共${cnt}天
             </div>
             <div class="flex items-center gap-2">
-              <button type="button" id="btnMobActConfirmRange" class="flex-1 py-2.5 bg-emerald-500 active:bg-emerald-600 text-white rounded-xl text-sm font-black shadow-md">✅ 確認整段互換</button>
-              <button type="button" id="btnMobActCancel" class="px-3.5 py-2.5 bg-slate-700 rounded-xl font-bold">✕ 取消</button>
+              <button type="button" id="btnMobActConfirmRange" class="flex-1 py-3 bg-emerald-500 active:bg-emerald-600 text-white rounded-xl text-base font-black shadow-md">✅ 確認整段互換</button>
+              <button type="button" id="btnMobActCancel" class="px-4 py-3 bg-slate-700 rounded-xl text-sm font-bold">✕ 取消</button>
             </div>`;
         }
       }
@@ -14755,6 +14911,8 @@
         };
       }
 
+      const btnCancelOff = document.getElementById('btnMobCancelOffWork');
+      if (btnCancelOff && src) btnCancelOff.onclick = () => openCancelOffWorkModal(src.staffId, src.day);
       const btnQuickOt = document.getElementById('btnMobQuickSplitOt');
       if (btnQuickOt && src) btnQuickOt.onclick = () => startMobileSplitFromCell(src.staffId, src.day, 'ot');
       const btnQuickTag = document.getElementById('btnMobQuickSplitTag');
@@ -14795,8 +14953,8 @@
       if (pickTxt && pickBtn) {
         pickTxt.textContent = isFocused ? `已選(${pickCnt})` : (pickCnt > 0 ? `選(${pickCnt})` : '選對象');
         pickBtn.className = isFocused
-          ? 'px-2.5 py-1.5 bg-sky-600 active:bg-sky-700 text-white rounded-xl text-xs font-extrabold shadow-xs shrink-0 flex items-center gap-1 ring-2 ring-sky-300'
-          : 'px-2.5 py-1.5 bg-teal-600 active:bg-teal-700 text-white rounded-xl text-xs font-extrabold shadow-xs shrink-0 flex items-center gap-1';
+          ? 'px-3.5 py-2.5 bg-sky-600 active:bg-sky-700 text-white rounded-xl text-sm font-extrabold shadow-xs shrink-0 flex items-center gap-1 ring-2 ring-sky-300'
+          : 'px-3.5 py-2.5 bg-teal-600 active:bg-teal-700 text-white rounded-xl text-sm font-extrabold shadow-xs shrink-0 flex items-center gap-1';
       }
 
       const drawer = document.getElementById('mobileSwapToolsDrawer');
@@ -14815,8 +14973,8 @@
       document.querySelectorAll('.mob-swap-view-btn').forEach(btn => {
         const active = btn.dataset.mobView === curView;
         btn.className = active
-          ? 'mob-swap-view-btn px-2.5 py-1 rounded-lg font-extrabold bg-sky-600 text-white shadow-2xs'
-          : 'mob-swap-view-btn px-2 py-1 rounded-lg font-bold text-slate-600';
+          ? 'mob-swap-view-btn py-2 rounded-lg font-extrabold bg-sky-600 text-white shadow-2xs'
+          : 'mob-swap-view-btn py-2 rounded-lg font-bold text-slate-600';
       });
 
       const curMode = state.swapUi.mode || 'direct';
@@ -14824,8 +14982,8 @@
         const active = btn.dataset.mobMode === curMode;
         const activeColor = curMode === 'range' ? 'bg-indigo-600' : (curMode === 'multi' ? 'bg-violet-600' : (curMode === 'edit' ? 'bg-amber-500' : 'bg-teal-600'));
         btn.className = active
-          ? `mob-swap-mode-btn px-2.5 py-1 rounded-lg font-extrabold ${activeColor} text-white shadow-2xs`
-          : 'mob-swap-mode-btn px-2 py-1 rounded-lg font-bold text-slate-600';
+          ? `mob-swap-mode-btn py-2 rounded-lg font-extrabold ${activeColor} text-white shadow-2xs`
+          : 'mob-swap-mode-btn py-2 rounded-lg font-bold text-slate-600';
       });
 
       renderMobileSwapActionBar();
@@ -20840,8 +20998,6 @@
           openLineNotifyConfigModal();
         };
       }
-      const btnSwapOpenLine = document.getElementById('btnSwapOpenLineConfig');
-      if (btnSwapOpenLine) btnSwapOpenLine.onclick = () => openLineNotifyConfigModal();
       const btnSwapCopyLine = document.getElementById('btnSwapCopyLineSummary');
       if (btnSwapCopyLine) btnSwapCopyLine.onclick = () => copySwapLogTextForLine();
       updateLineNotifyMenuBadge();
@@ -22624,12 +22780,23 @@ service cloud.firestore {
         const b = el(id);
         if (b) b.classList.toggle('hidden', readOnlyLock);
       });
-      // 「🔄 重設基準」&「⚙️ 白板設定」are strictly limited to admin role only
+      // 入口網站「📋 排班系統」平常隱藏，管理員（含排班權限）登入後才顯示
+      const showPortalSched = isGoogle && canEdit;
+      const portalSchedBtn = el('btnPortalEnterScheduler');
+      const portalGrid = el('portalCardsGrid');
+      if (portalSchedBtn) portalSchedBtn.classList.toggle('hidden', !showPortalSched);
+      if (portalGrid) {
+        portalGrid.classList.toggle('lg:grid-cols-5', showPortalSched);
+        portalGrid.classList.toggle('lg:grid-cols-4', !showPortalSched);
+      }
+      // 「🔄 重設基準」、「⚙️ 白板設定」與「💬 LINE 群組推播設定」僅限 admin 管理員
       const isAdminOnly = isGoogle && cloud.role === 'admin';
       const relockBtn = el('btnRelockSwapBaseline');
       if (relockBtn) relockBtn.classList.toggle('hidden', !isAdminOnly);
       const wbSetBtn = el('btnWhereAmISettings');
       if (wbSetBtn) wbSetBtn.classList.toggle('hidden', !isAdminOnly);
+      const lineMenuBtn = el('btnOpenLineNotifyModal');
+      if (lineMenuBtn) lineMenuBtn.classList.toggle('hidden', !isAdminOnly);
       if (typeof renderRulerSettingsCard === 'function') renderRulerSettingsCard();
       // Re-render P-Leave tab if visible so admin unlock controls & edit guards sync immediately
       const plTabEl = el('tab-pleave');
