@@ -18,6 +18,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- ExcelJS for styled .xlsx export -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+  <!-- SheetJS for reading .xlsx / .xls / .xlsm / .csv imports -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <!-- Chart.js for statistics visualization -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   <!-- Google Fonts: Inter & Noto Sans TC -->
@@ -3250,6 +3252,7 @@
             <p class="text-xs text-slate-500">可按住左側 <strong class="text-slate-700">⋮⋮</strong> 直接上下拖曳調整人名排序；一般人員與包 E／包 N 的姓名格顏色皆可自訂預設色或個別微調。</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnImportCumHoursExcel" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-xl text-xs font-bold shadow-2xs transition" title="自動解析 Excel（B4:B114 去除職級排頭人名，AP4:AP115 截至本月底累計積欠(時)）匯入累積時數">📥 匯入時數 (Excel)</button>
             <button type="button" id="btnAddStaff" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-semibold transition">＋ 新增人員</button>
             <button type="button" id="btnBatchStaff" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl text-xs font-semibold transition">📋 批次貼上</button>
           </div>
@@ -3290,7 +3293,12 @@
                 <th class="p-2 border-b text-center text-violet-700 whitespace-nowrap" title="勾選後該同仁不參與所有自動化排班（加班線／控台／恢復室／小夜）">不列入自動排班</th>
                 <th class="p-2 border-b text-center text-rose-700" id="thAnnualLeaveMonth">特休月</th>
                 <th class="p-2 border-b text-center min-w-[140px]">姓名格自訂配色</th>
-                <th class="p-2 border-b text-right min-w-[84px]">累積時數</th>
+                <th class="p-2 border-b text-right min-w-[112px]">
+                  <div class="flex flex-col items-end gap-0.5">
+                    <span>累積時數</span>
+                    <button type="button" id="btnImportCumHoursExcelTh" class="px-1.5 py-0.5 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-md text-[10px] font-bold transition whitespace-nowrap" title="從 Excel 自動解析匯入「截至本月底累計積欠(時)」">📥 匯入時數(Excel)</button>
+                  </div>
+                </th>
                 <th class="p-2 border-b text-center">歷史基數</th>
                 <th class="p-2 border-b text-center w-24">排序 / 刪除</th>
               </tr>
@@ -21656,6 +21664,701 @@
       document.getElementById('chkEnableExtra10').onchange = e => { state.enableExtra10 = e.target.checked; renderScheduleGrid(); };
       document.getElementById('chkShowHolidayWorkStat').onchange = e => { state.showHolidayWorkStat = e.target.checked; renderScheduleGrid(); };
       document.getElementById('chkShowOvertimeStats').onchange = e => { state.showOvertimeStats = e.target.checked; renderScheduleGrid(); };
+
+
+      // =====================================================================
+      // STAFF CUMULATIVE HOURS EXCEL AUTO-IMPORT (B4:B114 人名 / AP4:AP115 積欠時數)
+      // =====================================================================
+      function excelColLettersToIndex(colStr) {
+        const clean = String(colStr || '').toUpperCase().replace(/[^A-Z]/g, '');
+        if (!clean) return -1;
+        let idx = 0;
+        for (let i = 0; i < clean.length; i++) {
+          idx = idx * 26 + (clean.charCodeAt(i) - 64);
+        }
+        return idx - 1; // 0-based
+      }
+
+      function excelColIndexToLetters(idx) {
+        if (!Number.isInteger(idx) || idx < 0) return '';
+        let n = idx + 1;
+        let out = '';
+        while (n > 0) {
+          const r = (n - 1) % 26;
+          out = String.fromCharCode(65 + r) + out;
+          n = Math.floor((n - 1) / 26);
+        }
+        return out;
+      }
+
+      // Strip leading nursing rank prefixes (NPI, NPII, NPIII, NPIV, NP1-4, N0-N4, HN, AHN, RN, SN, CRNA, etc.)
+      function stripNurseRankPrefix(rawStr) {
+        let s = String(rawStr ?? '').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/[\u3000\s]+/g, ' ').trim();
+        if (!s) return '';
+        // Strip optional leading serial number followed by separator (e.g. "1. NPIII林采欣")
+        s = s.replace(/^\d+[\.\-_:：、\s]+/, '').trim();
+        // Iteratively strip leading rank prefixes (supports Roman numerals I/II/III/IV, full-width ⅠⅡⅢⅣ, brackets & separators)
+        const prefixRe = /^(?:[\(\（\[【]?\s*(?:NP\s*(?:IV|III|II|I|Ⅳ|Ⅲ|Ⅱ|Ⅰ|[0-4])?|N[0-4]|AHN|HN|RN|SN|CRNA)\s*[\)\）\]】\-_\/、\.。:：\s]*)+/i;
+        const stripped = s.replace(prefixRe, '').trim();
+        return stripped.replace(/\s+/g, '');
+      }
+
+      function parseNumericHoursCell(val) {
+        if (val === null || val === undefined || val === '') return null;
+        if (typeof val === 'number') {
+          return Number.isFinite(val) ? Math.round(val * 100) / 100 : null;
+        }
+        let s = String(val).trim();
+        if (!s) return null;
+        if (/^#(?:REF|N\/A|VALUE|DIV\/0|NAME\?|NUM|NULL)!?$/i.test(s)) return null;
+        s = s
+          .replace(/[\u3000\s,]/g, '')
+          .replace(/[－−–—]/g, '-')
+          .replace(/＋/g, '+')
+          .replace(/(?:小時|時|hrs?|h)$/i, '');
+        if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(s)) return null;
+        const num = parseFloat(s);
+        return Number.isFinite(num) ? Math.round(num * 100) / 100 : null;
+      }
+
+      function unwrapExcelJsCellVal(v) {
+        if (v === null || v === undefined) return '';
+        if (typeof v === 'object') {
+          if (v.result !== undefined && v.result !== null) {
+            if (typeof v.result === 'object' && v.result.error) return String(v.result.error);
+            return v.result;
+          }
+          if (Array.isArray(v.richText)) return v.richText.map(t => t.text || '').join('');
+          if (typeof v.text === 'string') return v.text;
+          if (v instanceof Date) return '';
+          if (v.error) return String(v.error);
+          return '';
+        }
+        return v;
+      }
+
+      async function loadExcelWorkbookForHours(file) {
+        const buf = await file.arrayBuffer();
+        if (typeof window.XLSX !== 'undefined' && typeof window.XLSX.read === 'function') {
+          const wb = window.XLSX.read(buf, { type: 'array', cellFormula: false, cellStyles: false });
+          return { engine: 'xlsx', wb, sheetNames: wb.SheetNames || [] };
+        }
+        if (typeof window.ExcelJS !== 'undefined' && window.ExcelJS.Workbook) {
+          const wb = new window.ExcelJS.Workbook();
+          await wb.xlsx.load(buf);
+          const sheetNames = wb.worksheets.map(ws => ws.name);
+          return { engine: 'exceljs', wb, sheetNames };
+        }
+        throw new Error('Excel 解析元件尚未載入，請確認網路連線後重新整理頁面。');
+      }
+
+      function buildSheetAccessor(loadedWb, sheetName) {
+        if (loadedWb.engine === 'xlsx') {
+          const ws = loadedWb.wb.Sheets[sheetName];
+          const range = ws && ws['!ref'] ? window.XLSX.utils.decode_range(ws['!ref']) : { s: { r: 0, c: 0 }, e: { r: 0, c: 0 } };
+          const merges = (ws && Array.isArray(ws['!merges'])) ? ws['!merges'] : [];
+          const findMerge = (r0, c0) => merges.find(m => r0 >= m.s.r && r0 <= m.e.r && c0 >= m.s.c && c0 <= m.e.c) || null;
+          const readCell = (r0, c0) => {
+            if (!ws) return '';
+            const addr = window.XLSX.utils.encode_cell({ r: r0, c: c0 });
+            const cell = ws[addr];
+            if (!cell) return '';
+            if (cell.t === 'e') return cell.w || '#ERR';
+            if (cell.v !== undefined && cell.v !== null) return cell.v;
+            return cell.w !== undefined ? cell.w : '';
+          };
+          return {
+            maxRow: Math.max(range.e.r + 1, 115),
+            maxCol: Math.max(range.e.c + 1, 45),
+            getDirectVal: (r0, c0) => {
+              const mg = findMerge(r0, c0);
+              if (mg && (mg.s.r !== r0 || mg.s.c !== c0)) return '';
+              return readCell(r0, c0);
+            },
+            getResolvedVal: (r0, c0) => {
+              const v = readCell(r0, c0);
+              if (v !== '' && v !== null && v !== undefined) return v;
+              const mg = findMerge(r0, c0);
+              if (mg) return readCell(mg.s.r, mg.s.c);
+              return '';
+            },
+            getMergeEndRow: (r0, c0) => {
+              const mg = findMerge(r0, c0);
+              return mg ? (mg.e.r + 1) : (r0 + 1);
+            }
+          };
+        }
+        // ExcelJS fallback
+        const ws = loadedWb.wb.getWorksheet(sheetName);
+        const maxRow = Math.max((ws && ws.rowCount) || 0, 115);
+        const maxCol = Math.max((ws && ws.columnCount) || 0, 45);
+        return {
+          maxRow,
+          maxCol,
+          getDirectVal: (r0, c0) => {
+            if (!ws) return '';
+            const cell = ws.getRow(r0 + 1).getCell(c0 + 1);
+            if (!cell) return '';
+            if (cell.isMerged && cell.master && cell.master !== cell) return '';
+            return unwrapExcelJsCellVal(cell.value);
+          },
+          getResolvedVal: (r0, c0) => {
+            if (!ws) return '';
+            const cell = ws.getRow(r0 + 1).getCell(c0 + 1);
+            if (!cell) return '';
+            const target = (cell.isMerged && cell.master) ? cell.master : cell;
+            return unwrapExcelJsCellVal(target.value);
+          },
+          getMergeEndRow: (r0, c0) => r0 + 1
+        };
+      }
+
+      function normalizeHeaderTextForHours(val) {
+        return String(val ?? '')
+          .replace(/[\r\n\u3000\s]+/g, '')
+          .replace(/（/g, '(')
+          .replace(/）/g, ')')
+          .trim();
+      }
+
+      function detectCumHoursColumnMeta(acc) {
+        const scanRows = Math.min(acc.maxRow, 8);
+        const scanCols = Math.min(acc.maxCol, 80);
+        let bestHoursCol = -1;
+        let bestHoursScore = 0;
+        let bestHoursHeader = '';
+        let nameCol = 1; // Default Column B (0-based 1)
+
+        for (let c = 0; c < scanCols; c++) {
+          let combinedColHeader = '';
+          for (let r = 0; r < scanRows; r++) {
+            const txt = normalizeHeaderTextForHours(acc.getResolvedVal(r, c));
+            if (!txt) continue;
+            if (!combinedColHeader.includes(txt)) combinedColHeader += txt;
+
+            let score = 0;
+            if (txt.includes('截至本月底累計積欠(時)') || combinedColHeader.includes('截至本月底累計積欠(時)')) score = 100;
+            else if (txt.includes('截至本月底累計積欠') || combinedColHeader.includes('截至本月底累計積欠')) score = 95;
+            else if (txt.includes('累計積欠') || combinedColHeader.includes('累計積欠')) score = 85;
+            else if (txt.includes('累積積欠') || combinedColHeader.includes('累積積欠')) score = 80;
+            else if (txt.includes('積欠(時)') || combinedColHeader.includes('積欠(時)')) score = 70;
+            else if (txt.includes('累積時數') || txt.includes('累計時數')) score = 50;
+
+            if (score > bestHoursScore || (score === bestHoursScore && score > 0 && c === 41)) {
+              bestHoursScore = score;
+              bestHoursCol = c;
+              bestHoursHeader = txt.includes('積欠') || txt.includes('時數') ? txt : combinedColHeader;
+            }
+          }
+        }
+
+        // Check if column AP (41) itself has a header label when fallback is used
+        if (bestHoursCol === -1) {
+          bestHoursCol = 41; // Column AP
+          for (let r = 0; r < scanRows; r++) {
+            const t = normalizeHeaderTextForHours(acc.getResolvedVal(r, 41));
+            if (t) { bestHoursHeader = t; break; }
+          }
+        }
+
+        return {
+          nameCol,
+          hoursCol: bestHoursCol,
+          hoursHeader: bestHoursHeader || '截至本月底累計積欠(時)',
+          headerMatched: bestHoursScore >= 70
+        };
+      }
+
+      function pickBestSheetForCumHours(loadedWb) {
+        const names = loadedWb.sheetNames || [];
+        if (names.length <= 1) return names[0] || '';
+        for (const sn of names) {
+          const acc = buildSheetAccessor(loadedWb, sn);
+          const meta = detectCumHoursColumnMeta(acc);
+          if (meta.headerMatched) return sn;
+        }
+        return names[0];
+      }
+
+      function parseCumHoursFromSheet(acc, { nameCol = 1, hoursCol = 41, nameStartRow = 4, nameEndRow = 114, hoursEndRow = 115 } = {}) {
+        const SKIP_LABEL_RE = /^(?:姓名|名字|人員|員工|職稱|備註|合計|總計|小計|人數|日期|星期|班別|白班|小夜|大夜|單位|科室|護理師|序號|編號|NO\.?)$/i;
+
+        // Build lookup maps for state.staff (match exact normalized name & rank-stripped normalized name)
+        const staffExactMap = new Map();
+        const staffCleanMap = new Map();
+        (state.staff || []).forEach(n => {
+          if (!n || !n.name) return;
+          const exactNorm = normalizeNameForMatch(n.name);
+          const stripped = stripNurseRankPrefix(n.name);
+          const cleanNorm = normalizeNameForMatch(stripped || n.name);
+          if (exactNorm && !staffExactMap.has(exactNorm)) staffExactMap.set(exactNorm, n);
+          if (cleanNorm && !staffCleanMap.has(cleanNorm)) staffCleanMap.set(cleanNorm, n);
+        });
+
+        const maxScanRow = Math.min(Math.max(nameEndRow, hoursEndRow), Math.max(acc.maxRow, 115));
+        const nameColLetter = excelColIndexToLetters(nameCol);
+        const hoursColLetter = excelColIndexToLetters(hoursCol);
+
+        // Step 1: Collect non-empty name anchor rows in [nameStartRow .. nameEndRow]
+        const nameAnchors = [];
+        for (let r = nameStartRow; r <= Math.min(nameEndRow, maxScanRow); r++) {
+          const rawVal = acc.getDirectVal(r - 1, nameCol);
+          if (rawVal === null || rawVal === undefined) continue;
+          const rawStr = String(rawVal).trim();
+          if (!rawStr) continue;
+          if (/^[+-]?\d+(?:\.\d+)?$/.test(rawStr.replace(/[\s,]/g, ''))) continue;
+          if (SKIP_LABEL_RE.test(rawStr.replace(/\s+/g, ''))) continue;
+
+          const cleanName = stripNurseRankPrefix(rawStr);
+          if (!cleanName || SKIP_LABEL_RE.test(cleanName)) continue;
+          const mergeEnd = acc.getMergeEndRow(r - 1, nameCol);
+          nameAnchors.push({ row: r, mergeEnd, rawName: rawStr, cleanName });
+        }
+
+        // Step 2: Pair each name anchor with its hours cell in [r .. min(nextAnchor-1, hoursEndRow)]
+        const matchedByStaffId = new Map();
+        const unmatchedRows = [];
+
+        nameAnchors.forEach((anc, idx) => {
+          const nextRow = (idx + 1 < nameAnchors.length) ? nameAnchors[idx + 1].row : (hoursEndRow + 1);
+          const blockLimit = Math.min(hoursEndRow, Math.max(anc.mergeEnd, Math.min(nextRow - 1, anc.row + 3)));
+
+          let hoursVal = parseNumericHoursCell(acc.getResolvedVal(anc.row - 1, hoursCol));
+          let hoursRow = anc.row;
+
+          // If same row is empty/non-numeric, check subsequent sub-rows within the same person's block (supports B4:B114 paired with AP4:AP115)
+          if (hoursVal === null) {
+            for (let r2 = anc.row + 1; r2 <= blockLimit; r2++) {
+              const cand = parseNumericHoursCell(acc.getResolvedVal(r2 - 1, hoursCol));
+              if (cand !== null) {
+                hoursVal = cand;
+                hoursRow = r2;
+                break;
+              }
+            }
+          }
+
+          // Match staff member
+          const normRaw = normalizeNameForMatch(anc.rawName);
+          const normClean = normalizeNameForMatch(anc.cleanName);
+          const normNoParen = normalizeNameForMatch(anc.cleanName.replace(/[\(\（\[【].*?[\)\）\]】]/g, ''));
+          const matchedStaff =
+            staffExactMap.get(normClean) ||
+            staffCleanMap.get(normClean) ||
+            staffExactMap.get(normRaw) ||
+            (normNoParen ? (staffExactMap.get(normNoParen) || staffCleanMap.get(normNoParen)) : null) ||
+            null;
+
+          const entry = {
+            nameRow: anc.row,
+            hoursRow,
+            nameRef: `${nameColLetter}${anc.row}`,
+            hoursRef: `${hoursColLetter}${hoursRow}`,
+            rawName: anc.rawName,
+            cleanName: anc.cleanName,
+            hoursVal,
+            matchedStaff
+          };
+
+          if (matchedStaff && hoursVal !== null) {
+            matchedByStaffId.set(matchedStaff.id, entry);
+          } else {
+            unmatchedRows.push({
+              ...entry,
+              reason: !matchedStaff ? '系統人員名單無此人' : '該列時數格無有效數值'
+            });
+          }
+        });
+
+        // Order matched rows following state.staff roster order for easy visual comparison
+        const matchedRows = [];
+        const missingStaff = [];
+        (state.staff || []).forEach(n => {
+          if (!n) return;
+          if (matchedByStaffId.has(n.id)) {
+            matchedRows.push(matchedByStaffId.get(n.id));
+          } else if (!n.hidden) {
+            missingStaff.push(n);
+          }
+        });
+
+        return {
+          matchedRows,
+          unmatchedRows,
+          missingStaff,
+          totalAnchors: nameAnchors.length
+        };
+      }
+
+      function openImportCumHoursExcelModal() {
+        let loadedWb = null;
+        let currentFileName = '';
+        let currentSheet = '';
+        let curNameColStr = 'B';
+        let curHoursColStr = 'AP';
+        let curStartRow = 4;
+        let curNameEndRow = 114;
+        let curHoursEndRow = 115;
+        let lastParsed = null;
+        let selectedStaffIds = new Set();
+
+        const renderBody = () => {
+          return `
+            <div class="space-y-3 text-xs">
+              <!-- Dropzone & File Picker -->
+              <div id="cumHoursDropZone" class="p-4 rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50/60 hover:bg-amber-50 transition text-center space-y-2 cursor-pointer">
+                <input id="cumHoursExcelFileInp" type="file" accept=".xlsx,.xls,.xlsm,.csv" class="hidden" />
+                <div class="text-2xl leading-none">📊</div>
+                <div id="cumHoursFileTitle" class="font-extrabold text-sm text-amber-950">
+                  點擊選擇或拖曳 Excel 檔案到此處（支援 .xlsx / .xls）
+                </div>
+                <div class="text-[11px] text-amber-900/90 leading-relaxed">
+                  自動解析 <strong>B4:B114 人名</strong>（自動去除前面 <code>NPI / NPII / NPIII / N2</code> 等職級排頭）與 <strong>AP4:AP115「截至本月底累計積欠(時)」</strong>
+                </div>
+              </div>
+
+              <!-- Auto-Detected Mapping Controls (shown once file loaded) -->
+              <div id="cumHoursMappingBar" class="hidden p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <label class="inline-flex items-center gap-1 font-bold text-slate-700">
+                    <span>工作表：</span>
+                    <select id="cumHoursSheetSel" class="px-2 py-1 border border-slate-300 rounded-lg bg-white font-bold text-slate-900 max-w-[180px]"></select>
+                  </label>
+                  <label class="inline-flex items-center gap-1 font-bold text-slate-700">
+                    <span>姓名欄：</span>
+                    <input id="cumHoursNameColInp" type="text" value="B" class="w-12 text-center px-1.5 py-1 border border-slate-300 rounded-lg bg-white font-mono font-bold uppercase" />
+                  </label>
+                  <label class="inline-flex items-center gap-1 font-bold text-slate-700">
+                    <span>時數欄：</span>
+                    <input id="cumHoursHrsColInp" type="text" value="AP" class="w-12 text-center px-1.5 py-1 border border-slate-300 rounded-lg bg-white font-mono font-bold uppercase" />
+                  </label>
+                  <label class="inline-flex items-center gap-1 font-bold text-slate-700">
+                    <span>列範圍：</span>
+                    <input id="cumHoursStartRowInp" type="number" min="1" max="500" value="4" class="w-14 text-center px-1 py-1 border border-slate-300 rounded-lg bg-white font-mono font-bold" />
+                    <span>～</span>
+                    <input id="cumHoursEndRowInp" type="number" min="1" max="1000" value="115" class="w-14 text-center px-1 py-1 border border-slate-300 rounded-lg bg-white font-mono font-bold" />
+                  </label>
+                </div>
+                <div id="cumHoursDetectedHeaderInfo" class="text-[11px] text-teal-800 font-semibold"></div>
+              </div>
+
+              <!-- Parse Error Box -->
+              <div id="cumHoursErrorBox" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 font-bold"></div>
+
+              <!-- Summary & Preview Table -->
+              <div id="cumHoursPreviewWrap" class="hidden space-y-2.5">
+                <div id="cumHoursSummaryBadges" class="flex flex-wrap items-center gap-1.5"></div>
+                <div class="overflow-auto max-h-[38vh] border border-slate-200 rounded-xl bg-white">
+                  <table class="w-full text-xs border-collapse">
+                    <thead class="bg-slate-100 text-slate-700 sticky top-0 z-10">
+                      <tr>
+                        <th class="p-1.5 border-b text-center w-8">
+                          <input id="chkCumHoursSelectAll" type="checkbox" checked class="accent-teal-600 rounded" title="全選 / 全不選" />
+                        </th>
+                        <th class="p-1.5 border-b text-center whitespace-nowrap">Excel 位置</th>
+                        <th class="p-1.5 border-b text-left">原始儲存格</th>
+                        <th class="p-1.5 border-b text-left">去除排頭人名</th>
+                        <th class="p-1.5 border-b text-right whitespace-nowrap">原累積時數</th>
+                        <th class="p-1.5 border-b text-right whitespace-nowrap">新匯入時數</th>
+                        <th class="p-1.5 border-b text-right whitespace-nowrap">差額</th>
+                      </tr>
+                    </thead>
+                    <tbody id="cumHoursPreviewBody" class="divide-y divide-slate-200"></tbody>
+                  </table>
+                </div>
+                <div id="cumHoursUnmatchedBox" class="hidden p-2.5 rounded-xl bg-amber-50/80 border border-amber-200 space-y-1"></div>
+                <div id="cumHoursMissingStaffBox" class="hidden p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600"></div>
+              </div>
+            </div>
+          `;
+        };
+
+        showModal('📥 匯入累積時數 (Excel 自動解析)', renderBody(), [
+          {
+            text: '取消',
+            className: 'px-3.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-semibold',
+            onClick: closeModal
+          },
+          {
+            text: '✅ 確認套用匯入',
+            className: 'px-4 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold shadow-sm transition disabled:opacity-45 disabled:cursor-not-allowed',
+            onClick: () => {
+              if (!lastParsed || selectedStaffIds.size === 0) return;
+              let updatedCount = 0;
+              lastParsed.matchedRows.forEach(row => {
+                if (!selectedStaffIds.has(row.matchedStaff.id)) return;
+                row.matchedStaff.cumHours = row.hoursVal;
+                updatedCount++;
+              });
+              if (updatedCount > 0) {
+                saveStateToStorage({ immediateCloud: true });
+                renderStaffTable();
+                renderScheduleGrid();
+                if (typeof renderOfficialTab === 'function') renderOfficialTab();
+                if (typeof renderSwapTab === 'function') renderSwapTab();
+                closeModal();
+                showToast(`✅ 已從 Excel 自動匯入並更新 ${updatedCount} 位同仁的累積時數`);
+              } else {
+                showToast('⚠️ 請至少勾選 1 位欲更新的人員');
+              }
+            }
+          }
+        ]);
+
+        const footerBtns = document.querySelectorAll('#modalFooter button');
+        const applyBtn = footerBtns[footerBtns.length - 1];
+        if (applyBtn) applyBtn.disabled = true;
+
+        const dropZone = document.getElementById('cumHoursDropZone');
+        const fileInp = document.getElementById('cumHoursExcelFileInp');
+        const fileTitle = document.getElementById('cumHoursFileTitle');
+        const mappingBar = document.getElementById('cumHoursMappingBar');
+        const sheetSel = document.getElementById('cumHoursSheetSel');
+        const nameColInp = document.getElementById('cumHoursNameColInp');
+        const hrsColInp = document.getElementById('cumHoursHrsColInp');
+        const startRowInp = document.getElementById('cumHoursStartRowInp');
+        const endRowInp = document.getElementById('cumHoursEndRowInp');
+        const headerInfo = document.getElementById('cumHoursDetectedHeaderInfo');
+        const errBox = document.getElementById('cumHoursErrorBox');
+        const previewWrap = document.getElementById('cumHoursPreviewWrap');
+        const badgesEl = document.getElementById('cumHoursSummaryBadges');
+        const tbodyEl = document.getElementById('cumHoursPreviewBody');
+        const selectAllChk = document.getElementById('chkCumHoursSelectAll');
+        const unmatchedBox = document.getElementById('cumHoursUnmatchedBox');
+        const missingBox = document.getElementById('cumHoursMissingStaffBox');
+
+        const syncApplyBtn = () => {
+          if (!applyBtn) return;
+          const cnt = selectedStaffIds.size;
+          applyBtn.disabled = cnt === 0;
+          applyBtn.textContent = cnt > 0 ? `✅ 確認匯入並更新 (${cnt} 人)` : '✅ 確認套用匯入';
+        };
+
+        const runParseAndRender = () => {
+          if (!loadedWb || !currentSheet) return;
+          errBox.classList.add('hidden');
+          try {
+            const acc = buildSheetAccessor(loadedWb, currentSheet);
+            const nCol = excelColLettersToIndex(curNameColStr);
+            const hCol = excelColLettersToIndex(curHoursColStr);
+            if (nCol < 0 || hCol < 0) {
+              throw new Error('欄位代號格式錯誤，請輸入英文字母（例如 B 與 AP）。');
+            }
+            const sRow = Math.max(1, parseInt(curStartRow, 10) || 4);
+            const eRow = Math.max(sRow, parseInt(curHoursEndRow, 10) || 115);
+            const nEndRow = Math.min(eRow, Math.max(sRow, curNameEndRow || eRow));
+
+            // Read actual header text of selected hours column
+            let colHdrTxt = '';
+            for (let r = 0; r < Math.min(sRow, 8); r++) {
+              const t = normalizeHeaderTextForHours(acc.getResolvedVal(r, hCol));
+              if (t && (t.includes('積欠') || t.includes('時數') || t.includes('累計') || t.includes('累積'))) {
+                colHdrTxt = t;
+                break;
+              }
+              if (t && !colHdrTxt) colHdrTxt = t;
+            }
+            if (headerInfo) {
+              headerInfo.innerHTML = `📌 目前讀取：工作表 <strong>${escapeHtmlText(currentSheet)}</strong> ｜ 姓名 <code>${excelColIndexToLetters(nCol)}${sRow}:${excelColIndexToLetters(nCol)}${nEndRow}</code> ｜ 時數 <code>${excelColIndexToLetters(hCol)}${sRow}:${excelColIndexToLetters(hCol)}${eRow}</code>${colHdrTxt ? `（標題：<strong>${escapeHtmlText(colHdrTxt)}</strong>）` : ''}`;
+            }
+
+            lastParsed = parseCumHoursFromSheet(acc, {
+              nameCol: nCol,
+              hoursCol: hCol,
+              nameStartRow: sRow,
+              nameEndRow: nEndRow,
+              hoursEndRow: eRow
+            });
+
+            selectedStaffIds = new Set(lastParsed.matchedRows.map(r => r.matchedStaff.id));
+            previewWrap.classList.remove('hidden');
+
+            const changedCnt = lastParsed.matchedRows.filter(r => Number(r.matchedStaff.cumHours) !== Number(r.hoursVal)).length;
+            badgesEl.innerHTML = `
+              <span class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-extrabold">✅ 比對成功：${lastParsed.matchedRows.length} 人（${changedCnt} 人有變動）</span>
+              <span class="px-2.5 py-1 rounded-xl ${lastParsed.unmatchedRows.length > 0 ? 'bg-amber-50 text-amber-900 border-amber-300' : 'bg-slate-100 text-slate-600 border-slate-200'} border font-bold">⚠️ Excel 未比對：${lastParsed.unmatchedRows.length} 筆</span>
+              <span class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 font-bold">ℹ️ 系統名單未出現：${lastParsed.missingStaff.length} 人</span>
+            `;
+
+            if (lastParsed.matchedRows.length === 0) {
+              tbodyEl.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-400 font-semibold">此工作表／欄位範圍內查無可比對的系統同仁，請確認工作表或欄位代號（姓名欄 B、時數欄 AP）。</td></tr>`;
+            } else {
+              tbodyEl.innerHTML = lastParsed.matchedRows.map(row => {
+                const n = row.matchedStaff;
+                const oldVal = Number(n.cumHours) || 0;
+                const newVal = row.hoursVal;
+                const diff = Math.round((newVal - oldVal) * 100) / 100;
+                const diffHtml = diff === 0
+                  ? '<span class="text-slate-400">無變動</span>'
+                  : (diff > 0
+                      ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">+${diff}</span>`
+                      : `<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-bold">${diff}</span>`);
+                return `
+                  <tr class="hover:bg-slate-50 ${diff !== 0 ? 'bg-amber-50/30' : ''}">
+                    <td class="p-1.5 text-center">
+                      <input type="checkbox" data-cum-sid="${escapeHtmlText(n.id)}" checked class="cum-hrs-row-chk accent-teal-600 rounded" />
+                    </td>
+                    <td class="p-1.5 text-center font-mono text-[10.5px] text-slate-500 whitespace-nowrap">${escapeHtmlText(row.nameRef)} / ${escapeHtmlText(row.hoursRef)}</td>
+                    <td class="p-1.5 text-slate-600">${escapeHtmlText(row.rawName)}</td>
+                    <td class="p-1.5 font-extrabold text-slate-900">
+                      ${escapeHtmlText(n.name)}${n.hidden ? ' <span class="px-1 py-0.2 rounded bg-rose-100 text-rose-700 text-[9px]">隱藏</span>' : ''}
+                    </td>
+                    <td class="p-1.5 text-right font-mono text-slate-500">${oldVal}</td>
+                    <td class="p-1.5 text-right font-mono font-extrabold text-teal-800">${newVal}</td>
+                    <td class="p-1.5 text-right font-mono text-[11px]">${diffHtml}</td>
+                  </tr>`;
+              }).join('');
+            }
+
+            if (selectAllChk) {
+              selectAllChk.checked = lastParsed.matchedRows.length > 0;
+              selectAllChk.onchange = () => {
+                const chks = tbodyEl.querySelectorAll('.cum-hrs-row-chk');
+                selectedStaffIds.clear();
+                chks.forEach(c => {
+                  c.checked = selectAllChk.checked;
+                  if (selectAllChk.checked) selectedStaffIds.add(c.dataset.cumSid);
+                });
+                syncApplyBtn();
+              };
+            }
+            tbodyEl.querySelectorAll('.cum-hrs-row-chk').forEach(chk => {
+              chk.onchange = () => {
+                if (chk.checked) selectedStaffIds.add(chk.dataset.cumSid);
+                else selectedStaffIds.delete(chk.dataset.cumSid);
+                if (selectAllChk) selectAllChk.checked = selectedStaffIds.size === lastParsed.matchedRows.length;
+                syncApplyBtn();
+              };
+            });
+
+            if (lastParsed.unmatchedRows.length > 0) {
+              unmatchedBox.classList.remove('hidden');
+              unmatchedBox.innerHTML = `
+                <details>
+                  <summary class="cursor-pointer font-bold text-amber-900 select-none">⚠️ 查看 Excel 未比對項目（共 ${lastParsed.unmatchedRows.length} 筆，點此展開）</summary>
+                  <div class="mt-1.5 max-h-28 overflow-y-auto space-y-0.5 text-[11px] text-amber-900/90 font-mono">
+                    ${lastParsed.unmatchedRows.map(u => `<div>• [${escapeHtmlText(u.nameRef)}] ${escapeHtmlText(u.rawName)} → <strong>${escapeHtmlText(u.cleanName)}</strong>（${u.hoursVal !== null ? `時數 ${u.hoursVal}` : '無數值'}｜${escapeHtmlText(u.reason)}）</div>`).join('')}
+                  </div>
+                </details>`;
+            } else {
+              unmatchedBox.classList.add('hidden');
+            }
+
+            if (lastParsed.missingStaff.length > 0) {
+              missingBox.classList.remove('hidden');
+              missingBox.innerHTML = `<strong>ℹ️ 本次 Excel 未出現之系統在職人員（維持原時數，共 ${lastParsed.missingStaff.length} 人）：</strong>${lastParsed.missingStaff.map(n => escapeHtmlText(n.name)).join('、')}`;
+            } else {
+              missingBox.classList.add('hidden');
+            }
+
+            syncApplyBtn();
+          } catch (err) {
+            errBox.textContent = '⚠️ 解析失敗：' + (err.message || err);
+            errBox.classList.remove('hidden');
+            previewWrap.classList.add('hidden');
+            selectedStaffIds.clear();
+            syncApplyBtn();
+          }
+        };
+
+        const handleExcelFile = async file => {
+          if (!file) return;
+          errBox.classList.add('hidden');
+          fileTitle.textContent = `⏳ 正在自動解析「${file.name}」...`;
+          try {
+            loadedWb = await loadExcelWorkbookForHours(file);
+            if (!loadedWb.sheetNames || loadedWb.sheetNames.length === 0) {
+              throw new Error('此檔案內沒有任何工作表。');
+            }
+            currentFileName = file.name;
+            currentSheet = pickBestSheetForCumHours(loadedWb);
+            const acc = buildSheetAccessor(loadedWb, currentSheet);
+            const det = detectCumHoursColumnMeta(acc);
+
+            curNameColStr = excelColIndexToLetters(det.nameCol) || 'B';
+            curHoursColStr = excelColIndexToLetters(det.hoursCol) || 'AP';
+            curStartRow = 4;
+            curNameEndRow = Math.max(114, Math.min(acc.maxRow, 114));
+            curHoursEndRow = Math.max(115, acc.maxRow);
+
+            fileTitle.innerHTML = `✅ 已載入：<strong>${escapeHtmlText(currentFileName)}</strong>（點擊可重新選擇檔案）`;
+            mappingBar.classList.remove('hidden');
+            sheetSel.innerHTML = loadedWb.sheetNames.map(sn => `<option value="${escapeHtmlText(sn)}" ${sn === currentSheet ? 'selected' : ''}>${escapeHtmlText(sn)}</option>`).join('');
+            nameColInp.value = curNameColStr;
+            hrsColInp.value = curHoursColStr;
+            startRowInp.value = curStartRow;
+            endRowInp.value = curHoursEndRow;
+            runParseAndRender();
+          } catch (err) {
+            fileTitle.textContent = '點擊選擇或拖曳 Excel 檔案到此處（支援 .xlsx / .xls）';
+            errBox.textContent = '⚠️ 無法讀取此 Excel 檔案：' + (err.message || err);
+            errBox.classList.remove('hidden');
+            mappingBar.classList.add('hidden');
+            previewWrap.classList.add('hidden');
+            selectedStaffIds.clear();
+            syncApplyBtn();
+          }
+        };
+
+        if (dropZone && fileInp) {
+          dropZone.onclick = () => fileInp.click();
+          fileInp.onchange = e => {
+            const f = e.target.files && e.target.files[0];
+            if (f) handleExcelFile(f);
+            fileInp.value = '';
+          };
+          dropZone.ondragover = e => {
+            e.preventDefault();
+            dropZone.classList.add('bg-amber-100', 'border-teal-500');
+          };
+          dropZone.ondragleave = () => {
+            dropZone.classList.remove('bg-amber-100', 'border-teal-500');
+          };
+          dropZone.ondrop = e => {
+            e.preventDefault();
+            dropZone.classList.remove('bg-amber-100', 'border-teal-500');
+            const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+            if (f) handleExcelFile(f);
+          };
+        }
+
+        if (sheetSel) {
+          sheetSel.onchange = () => {
+            currentSheet = sheetSel.value;
+            const acc = buildSheetAccessor(loadedWb, currentSheet);
+            const det = detectCumHoursColumnMeta(acc);
+            curNameColStr = excelColIndexToLetters(det.nameCol) || 'B';
+            curHoursColStr = excelColIndexToLetters(det.hoursCol) || 'AP';
+            curHoursEndRow = Math.max(115, acc.maxRow);
+            curNameEndRow = Math.max(114, curHoursEndRow);
+            nameColInp.value = curNameColStr;
+            hrsColInp.value = curHoursColStr;
+            endRowInp.value = curHoursEndRow;
+            runParseAndRender();
+          };
+        }
+        if (nameColInp) {
+          nameColInp.onchange = () => { curNameColStr = nameColInp.value.trim().toUpperCase() || 'B'; nameColInp.value = curNameColStr; runParseAndRender(); };
+        }
+        if (hrsColInp) {
+          hrsColInp.onchange = () => { curHoursColStr = hrsColInp.value.trim().toUpperCase() || 'AP'; hrsColInp.value = curHoursColStr; runParseAndRender(); };
+        }
+        if (startRowInp) {
+          startRowInp.onchange = () => { curStartRow = Math.max(1, parseInt(startRowInp.value, 10) || 4); runParseAndRender(); };
+        }
+        if (endRowInp) {
+          endRowInp.onchange = () => {
+            curHoursEndRow = Math.max(curStartRow, parseInt(endRowInp.value, 10) || 115);
+            curNameEndRow = curHoursEndRow;
+            runParseAndRender();
+          };
+        }
+      }
+
+      const btnImportCumHours = document.getElementById('btnImportCumHoursExcel');
+      const btnImportCumHoursTh = document.getElementById('btnImportCumHoursExcelTh');
+      if (btnImportCumHours) btnImportCumHours.onclick = openImportCumHoursExcelModal;
+      if (btnImportCumHoursTh) btnImportCumHoursTh.onclick = openImportCumHoursExcelModal;
 
       // Staff Add & Batch Paste
       document.getElementById('btnAddStaff').onclick = () => {
