@@ -1949,6 +1949,361 @@
         display: none !important;
       }
     }
+
+    /* =========================================================
+       IN-PAGE INTERACTIVE GUIDED TOUR & ANIMATED WALKTHROUGH (v45)
+       ========================================================= */
+    .guide-mask-pane {
+      position: fixed;
+      background: rgba(15, 23, 42, 0.34);
+      pointer-events: none !important; /* Never blocks clicking prev/next month or real buttons */
+      z-index: 94;
+      transition: top 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                  left 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                  width 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                  height 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.2s ease;
+    }
+    #guideTourCircleLayer {
+      position: fixed;
+      z-index: 95;
+      pointer-events: none;
+      transition: top 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                  left 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                  width 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                  height 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    /* Crisp outer box frame mode (never cuts into nurse names or Log buttons) */
+    #guideTourCircleLayer.guide-box-mode #guideTourCircleSvg {
+      display: none !important;
+    }
+    #guideTourCircleLayer.guide-box-mode {
+      border: 3px solid #f97316;
+      border-radius: 10px;
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.92), 0 0 16px rgba(249, 115, 22, 0.55);
+      animation: guideBoxPulse 1.5s ease-in-out infinite;
+    }
+    #guideTourCircleLayer.guide-box-emerald {
+      border-color: #059669 !important;
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.95), 0 0 18px rgba(16, 185, 129, 0.65) !important;
+    }
+    @keyframes guideBoxPulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.92), 0 0 10px rgba(249, 115, 22, 0.45); }
+      50% { box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.96), 0 0 22px rgba(239, 68, 68, 0.8); }
+    }
+    @keyframes guideDrawRing {
+      0% { stroke-dashoffset: 1000; opacity: 0.25; }
+      18% { opacity: 1; }
+      100% { stroke-dashoffset: 0; opacity: 1; }
+    }
+    @keyframes guideHaloPulse {
+      0%, 100% { filter: drop-shadow(0 0 6px rgba(249, 115, 22, 0.72)); transform: scale(1); }
+      50% { filter: drop-shadow(0 0 14px rgba(239, 68, 68, 0.92)); transform: scale(1.018); }
+    }
+    @keyframes guideBadgeBounce {
+      0%, 100% { transform: translate(-50%, 0); }
+      50% { transform: translate(-50%, -5px); }
+    }
+    @keyframes guideBadgeSideBounce {
+      0%, 100% { transform: translate(0, -50%); }
+      50% { transform: translate(4px, -50%); }
+    }
+    .guide-ring-path-1 {
+      stroke-dasharray: 1000;
+      stroke-dashoffset: 1000;
+      animation: guideDrawRing 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .guide-ring-path-2 {
+      stroke-dasharray: 1000;
+      stroke-dashoffset: 1000;
+      animation: guideDrawRing 0.95s 0.14s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .guide-ring-svg-pulse {
+      animation: guideHaloPulse 1.7s ease-in-out infinite;
+      transform-origin: center;
+    }
+    #guideTourPointerBadge {
+      position: absolute;
+      left: 50%;
+      top: -34px;
+      transform: translateX(-50%);
+      background: linear-gradient(135deg, #ea580c, #e11d48);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(225, 29, 72, 0.42);
+      border: 2px solid #ffffff;
+      animation: guideBadgeBounce 1.15s ease-in-out infinite;
+      pointer-events: none;
+    }
+    #guideTourPointerBadge.badge-below {
+      top: auto;
+      bottom: -36px;
+    }
+    #guideTourPointerBadge.badge-right {
+      left: calc(100% + 12px);
+      top: 50%;
+      bottom: auto;
+      transform: translateY(-50%);
+      animation: guideBadgeSideBounce 1.15s ease-in-out infinite;
+    }
+    #guideTourPointerBadge.badge-left {
+      left: auto;
+      right: calc(100% + 12px);
+      top: 50%;
+      bottom: auto;
+      transform: translateY(-50%);
+      animation: guideBadgeSideBounce 1.15s ease-in-out infinite;
+    }
+    #guideTourPointerBadge.badge-emerald {
+      background: linear-gradient(135deg, #059669, #0d9488);
+      box-shadow: 0 6px 18px rgba(5, 150, 105, 0.42);
+    }
+    /* CRITICAL FIX: Ensure .hidden ALWAYS wins over ID selectors */
+    #guideTourOverlay.hidden,
+    #guideTourCircleLayer.hidden,
+    #guideTourCard.hidden,
+    #guideInlineNav.hidden,
+    #guideLiveCursor.hidden,
+    #guideDemoOffModal.hidden {
+      display: none !important;
+    }
+    #guideTourCard {
+      position: fixed;
+      z-index: 96;
+      width: min(468px, calc(100vw - 20px));
+      max-height: calc(100vh - 20px);
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      border: 2px solid #0284c7;
+      border-radius: 22px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.42), 0 0 0 4px rgba(14, 165, 233, 0.16);
+      overflow: hidden;
+      transition: top 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    /* Ultra-Compact In-Page Floating "下一步" Pill (NO window/panel blocking the page!) */
+    #guideInlineNav {
+      position: fixed;
+      top: 10px;
+      right: 12px;
+      z-index: 98;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      border: 2px solid #38bdf8;
+      border-radius: 9999px;
+      padding: 5px 8px 5px 10px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.42);
+      transition: top 0.25s ease, bottom 0.25s ease, right 0.25s ease;
+    }
+    #guideInlineNav.nav-bottom {
+      top: auto;
+      bottom: 12px;
+      right: 12px;
+    }
+    /* Live Animated Hand Cursor Directly on Webpage */
+    #guideLiveCursor {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 99;
+      pointer-events: none;
+      font-size: 26px;
+      line-height: 1;
+      filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.55));
+      transition: left 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+                  top 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.18s ease,
+                  opacity 0.2s ease;
+    }
+    #guideLiveCursor.clicking {
+      transform: scale(0.8) rotate(-10deg);
+    }
+    @keyframes guideCursorRipple {
+      0% { transform: translate(-50%, -50%) scale(0.35); opacity: 0.95; }
+      100% { transform: translate(-50%, -50%) scale(2.1); opacity: 0; }
+    }
+    .guide-cursor-ripple-ring {
+      position: absolute;
+      left: 10px;
+      top: 8px;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      border: 3px solid #f97316;
+      background: rgba(249, 115, 22, 0.22);
+      pointer-events: none;
+      opacity: 0;
+    }
+    #guideLiveCursor.clicking .guide-cursor-ripple-ring {
+      animation: guideCursorRipple 0.45s ease-out forwards;
+    }
+    @keyframes guideCellRestoredFlash {
+      0% { box-shadow: inset 0 0 0 3px #059669, 0 0 0 0 rgba(16, 185, 129, 0.75); }
+      45% { box-shadow: inset 0 0 0 3px #10b981, 0 0 12px 3px rgba(16, 185, 129, 0.55); }
+      100% { box-shadow: inset 0 0 0 2.5px #059669, 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .guide-cell-restored {
+      animation: guideCellRestoredFlash 0.9s ease 2;
+      box-shadow: inset 0 0 0 2.5px #059669 !important;
+      z-index: 21 !important;
+    }
+    /* Realistic In-Page Demo Modal for Step 6 (Black OFF -> 8☀️ simulation) */
+    #guideDemoOffModal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 97;
+      width: min(390px, calc(100vw - 24px));
+      background: #ffffff;
+      border: 2.5px solid #f59e0b;
+      border-radius: 22px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.45), 0 0 0 4px rgba(245, 158, 11, 0.22);
+      overflow: hidden;
+      pointer-events: none;
+    }
+    /* Animated Mini-Demo Stage Inside Coach Card */
+    .gdemo-stage {
+      position: relative;
+      background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+      border: 1.5px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 10px;
+      overflow: hidden;
+      user-select: none;
+    }
+    .gdemo-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      background: #ffffff;
+      font-size: 11px;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .gdemo-tbl th,
+    .gdemo-tbl td {
+      border: 1px solid #475569;
+      text-align: center;
+      padding: 4px 3px;
+      height: 29px;
+      position: relative;
+      transition: background-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease, color 0.22s ease;
+    }
+    .gdemo-tbl th {
+      background: #e2e8f0;
+      color: #1e293b;
+      font-weight: 800;
+      font-size: 10.5px;
+      height: 24px;
+    }
+    .gdemo-tbl td.gdemo-name {
+      text-align: left;
+      padding: 4px 6px;
+      font-weight: 800;
+      color: #0f172a;
+      background: #f8fafc;
+      white-space: nowrap;
+      width: 82px;
+    }
+    .gdemo-row-hidden {
+      display: none !important;
+    }
+    .gdemo-cell-ctrl {
+      background: #ffff00 !important;
+      color: #000000 !important;
+      font-weight: 900;
+    }
+    .gdemo-cell-off {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .gdemo-cell-pick {
+      box-shadow: inset 0 0 0 2.5px #0284c7, inset 0 0 0 999px rgba(14, 165, 233, 0.22) !important;
+    }
+    .gdemo-cell-range {
+      box-shadow: inset 0 0 0 2.5px #4f46e5, inset 0 0 0 999px rgba(99, 102, 241, 0.24) !important;
+    }
+    .gdemo-cell-target {
+      box-shadow: inset 0 0 0 2.5px #059669, inset 0 0 0 999px rgba(16, 185, 129, 0.22) !important;
+    }
+    .gdemo-cell-changed {
+      box-shadow: inset 0 0 0 2.5px #0284c7 !important;
+      background: #f0f9ff !important;
+    }
+    @keyframes gdemoFlashPop {
+      0% { transform: scale(0.92); box-shadow: inset 0 0 0 3px #0284c7, 0 0 0 0 rgba(14, 165, 233, 0.75); }
+      45% { transform: scale(1.06); box-shadow: inset 0 0 0 3px #0ea5e9, 0 0 12px 3px rgba(14, 165, 233, 0.5); }
+      100% { transform: scale(1); box-shadow: inset 0 0 0 2px #0284c7, 0 0 0 0 rgba(14, 165, 233, 0); }
+    }
+    .gdemo-flash {
+      animation: gdemoFlashPop 0.65s ease;
+    }
+    .gdemo-cursor {
+      position: absolute;
+      z-index: 20;
+      pointer-events: none;
+      font-size: 20px;
+      line-height: 1;
+      filter: drop-shadow(0 3px 5px rgba(15, 23, 42, 0.45));
+      transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  top 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.16s ease,
+                  opacity 0.2s ease;
+    }
+    .gdemo-cursor.pressing {
+      transform: scale(0.84) rotate(-8deg);
+    }
+    .gdemo-ghost {
+      position: absolute;
+      z-index: 19;
+      pointer-events: none;
+      padding: 3px 8px;
+      border-radius: 9px;
+      background: rgba(15, 23, 42, 0.94);
+      color: #ffffff;
+      border: 2px solid #2dd4bf;
+      font-size: 10.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.35);
+      transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  top 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.18s ease;
+    }
+    .gdemo-step-caption {
+      margin-top: 7px;
+      padding: 5px 9px;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    @media print {
+      #guideTourOverlay,
+      #guideTourCircleLayer,
+      #guideTourCard,
+      #guideInlineNav,
+      #guideLiveCursor,
+      #guideDemoOffModal,
+      #btnPortalOpenGuide,
+      #btnSwapOpenGuide,
+      #btnMobSwapOpenGuide {
+        display: none !important;
+      }
+    }
   </style>
   <style id="dynamicPrintPageStyle"></style>
 </head>
@@ -1985,6 +2340,9 @@
             <button type="button" id="btnPortalNextMonth" class="w-7 h-7 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-amber-800 font-black flex items-center justify-center transition" title="下個月">›</button>
           </div>
 
+          <button type="button" id="btnPortalOpenGuide" class="px-3 py-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-xl text-xs font-extrabold shadow-sm transition flex items-center gap-1" title="開啟頁面互動動畫導引說明">
+            <span>📖</span><span>操作說明</span>
+          </button>
           <button type="button" id="btnToggleMobileLayoutPortal" class="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold transition flex items-center gap-1" title="切換手機版／電腦版操作介面">
             <span>📱</span><span id="portalLayoutModeLabel">手機版</span>
           </button>
@@ -2782,6 +3140,7 @@
             </label>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+            <button type="button" id="btnMobSwapOpenGuide" class="px-3.5 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-xl text-sm font-extrabold shadow-xs">📖 換班操作導覽</button>
             <button type="button" id="btnMobEditOpName" class="px-3.5 py-2.5 bg-emerald-50 active:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-sm font-extrabold">🟢 修改我的協作姓名</button>
             <button type="button" id="btnMobSwitchDesktop" class="px-3.5 py-2.5 bg-slate-800 active:bg-slate-900 text-white rounded-xl text-sm font-extrabold">💻 切換電腦版</button>
           </div>
@@ -2829,6 +3188,9 @@
               </select>
               <button type="button" id="btnSwapFontInc" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-100 border border-sky-300 text-sm font-black leading-none text-slate-900 shadow-2xs transition cursor-pointer" title="放大字體">A+</button>
             </div>
+            <button type="button" id="btnSwapOpenGuide" class="px-2.5 py-1.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-xl font-extrabold shadow-xs transition flex items-center gap-1" title="開啟換班區 1~6 步互動動畫導引">
+              <span>📖</span><span>操作導覽</span>
+            </button>
             <button type="button" id="btnSaveOfficialSchedule" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow-sm transition flex items-center gap-1" title="每次換班皆會自動儲存為正式班表；點擊亦可手動立即確認同步">
               <span>✅ 已自動儲存正式班表</span>
               <span id="swapUnsavedBadge" class="hidden px-1.5 py-0.2 rounded-full bg-amber-300 text-slate-900 text-[10px]">未儲存</span>
@@ -3949,6 +4311,73 @@
     </button>
   </div>
 
+
+  <!-- IN-PAGE INTERACTIVE GUIDED TOUR OVERLAY (Spotlight + Hand-Drawn Animated Circle + Coach Card) -->
+  <div id="guideTourOverlay" class="hidden no-print" style="display:none;">
+    <div id="guideMaskTop" class="guide-mask-pane"></div>
+    <div id="guideMaskLeft" class="guide-mask-pane"></div>
+    <div id="guideMaskRight" class="guide-mask-pane"></div>
+    <div id="guideMaskBottom" class="guide-mask-pane"></div>
+  </div>
+  <div id="guideTourCircleLayer" class="hidden no-print" style="display:none;">
+    <div id="guideTourPointerBadge">👆 點擊這裡</div>
+    <svg id="guideTourCircleSvg" viewBox="0 0 220 120" preserveAspectRatio="none" class="w-full h-full overflow-visible guide-ring-svg-pulse">
+      <path id="guideRingPath1" class="guide-ring-path-1"
+        d="M 18,16 C 65,4 165,3 204,17 C 221,36 221,88 202,106 C 156,120 56,119 16,104 C -1,84 -1,33 22,14"
+        fill="none" stroke="#F97316" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+      <path id="guideRingPath2" class="guide-ring-path-2"
+        d="M 24,11 C 74,2 172,5 208,21 C 223,44 218,93 196,109 C 148,118 48,116 12,99 C -2,78 4,28 29,12"
+        fill="none" stroke="#EF4444" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.88" />
+    </svg>
+  </div>
+  <div id="guideTourCard" class="hidden no-print text-xs" style="display:none;">
+    <div class="px-4 py-2.5 bg-gradient-to-r from-sky-600 via-teal-600 to-emerald-600 text-white flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="guideCardStepBadge" class="px-2 py-0.5 rounded-full bg-white/20 text-white font-black text-[11px] whitespace-nowrap">步驟 1 / 6</span>
+        <span id="guideCardAreaTitle" class="font-extrabold text-sm truncate">換班區塊互動導覽</span>
+      </div>
+      <button type="button" id="btnGuideTourClose" class="px-2 py-0.5 rounded-lg bg-white/15 hover:bg-white/30 text-white font-extrabold text-xs transition shrink-0" title="結束導覽 (ESC)">✕ 關閉</button>
+    </div>
+    <div id="guideCardStepDots" class="px-4 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center gap-1 overflow-x-auto shrink-0"></div>
+    <div id="guideCardBody" class="p-3.5 overflow-y-auto space-y-2.5 flex-1 text-slate-700"></div>
+    <div class="px-3.5 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+      <button type="button" id="btnGuideTourPrev" class="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl font-bold transition disabled:opacity-40">← 上一步</button>
+      <button type="button" id="btnGuideTourMenu" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl font-semibold transition text-[11px]">📂 選其他區塊</button>
+      <button type="button" id="btnGuideTourNext" class="px-4 py-1.5 bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-700 hover:to-teal-700 text-white rounded-xl font-extrabold shadow-sm transition">下一步 →</button>
+    </div>
+  </div>
+
+  <!-- ULTRA-COMPACT IN-PAGE "下一步" FLOATING CAPSULE (Steps 1, 2, 3, 5, 6 — zero panel clutter!) -->
+  <div id="guideInlineNav" class="hidden no-print text-xs" style="display:none;">
+    <span id="guideInlineBadge" class="px-2 py-0.5 rounded-full bg-sky-500 text-white font-black text-[11px] shrink-0">1/6</span>
+    <span id="guideInlineLabel" class="font-bold text-[11.5px] text-sky-100 whitespace-nowrap max-w-[200px] sm:max-w-[280px] truncate">確認日期</span>
+    <button type="button" id="btnGuideInlinePrev" class="px-2 py-1 bg-slate-700 hover:bg-slate-600 text-white rounded-full font-bold transition disabled:opacity-35" title="上一步">←</button>
+    <button type="button" id="btnGuideInlineNext" class="px-3.5 py-1 bg-gradient-to-r from-sky-500 to-teal-500 hover:from-sky-400 hover:to-teal-400 text-white rounded-full font-extrabold shadow-sm transition whitespace-nowrap">下一步 →</button>
+    <button type="button" id="btnGuideInlineClose" class="w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-black flex items-center justify-center transition shrink-0" title="結束導覽 (ESC)">✕</button>
+  </div>
+
+  <!-- LIVE FLOATING HAND CURSOR ON REAL WEBPAGE -->
+  <div id="guideLiveCursor" class="hidden no-print" style="display:none;">
+    <span class="guide-cursor-ripple-ring"></span>
+    <span>👆</span>
+  </div>
+
+  <!-- IN-PAGE REALISTIC SIMULATION DIALOG FOR STEP 6 (BLACK OFF -> 8☀️) -->
+  <div id="guideDemoOffModal" class="hidden no-print text-xs" style="display:none;">
+    <div class="px-4 py-2.5 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
+      <span class="font-extrabold text-amber-950 text-sm">☀️ 確認是否不要 OFF 來上班</span>
+      <span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[10px] font-black">模擬示範</span>
+    </div>
+    <div class="p-3.5 space-y-2 text-slate-700">
+      <div id="guideDemoOffText" class="font-extrabold text-sm text-amber-950"></div>
+      <p class="text-[11px] text-slate-600">選擇「是」將自動安排為 <strong>8 班</strong>，並於右下角標示 <strong>☀️ 小太陽</strong>同步正式班表。</p>
+    </div>
+    <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+      <span class="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-600 font-bold">否（維持 OFF）</span>
+      <span id="guideDemoOffConfirmBtn" class="px-3.5 py-1.5 rounded-xl bg-amber-400 text-white font-extrabold transition">是，安排 8 班 (3秒)</span>
+    </div>
+  </div>
+
   <!-- TOAST NOTIFICATION -->
   <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -3958,19 +4387,23 @@
     <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-sm p-6 space-y-4 text-center">
       <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-sky-600 to-teal-600 text-white font-extrabold flex items-center justify-center text-2xl shadow-md">🔑</div>
       <div>
-        <h2 id="passcodeModalTitle" class="text-lg font-extrabold text-slate-900">請輸入操作密碼</h2>
-        <p id="passcodeModalSubtitle" class="text-xs text-slate-500 mt-1">無須 Google 登入，驗證通過即可使用</p>
+        <h2 id="passcodeModalTitle" class="text-lg font-extrabold text-slate-900">請輸入稱號／代號與密碼</h2>
+        <p id="passcodeModalSubtitle" class="text-xs text-slate-500 mt-1">進入前請輸入您的稱號／代號及操作密碼</p>
       </div>
       <div class="space-y-2.5 text-left">
-        <div>
-          <input id="passcodeOperatorNameInput" type="text" maxlength="16" autocomplete="off" placeholder="您的姓名（選填，換班時即時顯示給他人看）"
-            class="w-full px-3.5 py-2 text-center text-xs font-bold border border-slate-300 focus:border-sky-500 focus:outline-none rounded-xl bg-slate-50 focus:bg-white transition" />
+        <div class="space-y-1">
+          <label for="passcodeOperatorNameInput" class="block text-[11px] font-extrabold text-slate-700 pl-1">👤 稱號／代號（必填）</label>
+          <input id="passcodeOperatorNameInput" type="text" maxlength="16" autocomplete="off" placeholder="請輸入您的稱號或代號（例：小美、陳崴）"
+            class="w-full px-3.5 py-2 text-center text-sm font-bold border-2 border-slate-300 focus:border-sky-500 focus:outline-none rounded-2xl bg-slate-50 focus:bg-white transition" />
         </div>
-        <div class="relative">
-          <input id="passcodeInput" type="password" inputmode="numeric" autocomplete="off" placeholder="輸入操作密碼"
-            class="w-full px-4 py-2.5 pr-11 text-center text-lg font-extrabold tracking-[0.25em] border-2 border-slate-300 focus:border-sky-500 focus:outline-none rounded-2xl bg-slate-50 focus:bg-white transition" />
-          <button type="button" id="btnTogglePasscodeVis" title="顯示 / 隱藏密碼"
-            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-sm px-1">👁️</button>
+        <div class="space-y-1">
+          <label for="passcodeInput" class="block text-[11px] font-extrabold text-slate-700 pl-1">🔑 操作密碼（必填）</label>
+          <div class="relative">
+            <input id="passcodeInput" type="password" inputmode="numeric" autocomplete="off" placeholder="請輸入操作密碼"
+              class="w-full px-4 py-2.5 pr-11 text-center text-lg font-extrabold tracking-[0.25em] border-2 border-slate-300 focus:border-sky-500 focus:outline-none rounded-2xl bg-slate-50 focus:bg-white transition" />
+            <button type="button" id="btnTogglePasscodeVis" title="顯示 / 隱藏密碼"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-sm px-1">👁️</button>
+          </div>
         </div>
         <label class="flex items-center justify-center gap-1.5 text-[11px] text-slate-600 cursor-pointer select-none">
           <input id="chkPasscodeRemember" type="checkbox" class="accent-sky-600 rounded" />
@@ -20896,6 +21329,9 @@
       if (typeof window.syncCloudMonthSubscription === 'function') {
         window.syncCloudMonthSubscription();
       }
+      if (typeof window.onMonthSwitchedForGuide === 'function') {
+        window.onMonthSwitchedForGuide();
+      }
     }
 
     function initSelectors() {
@@ -22767,6 +23203,9 @@
       } finally {
         state._suppressCloudPush = prevSuppress;
       }
+      if (typeof window.onPortalModeEnteredForGuide === 'function') {
+        window.onPortalModeEnteredForGuide(mode);
+      }
     }
     window.enterPortalMode = enterPortalMode;
     window.updatePortalHomeSummary = updatePortalHomeSummary;
@@ -23260,6 +23699,1634 @@
       });
     }
 
+
+    // =========================================================================
+    // SECTION 15: IN-PAGE INTERACTIVE GUIDED TOUR & LIVE SIMULATION ENGINE (v45)
+    // =========================================================================
+    const guideTour = {
+      active: false,
+      area: null,          // 'swap' | 'preview' | 'pleave' | 'whereami'
+      stepIdx: 0,
+      step4Sub: 'direct',  // 'direct' | 'range' | 'split' | 'manual'
+      pendingArea: null,   // resumes automatically after entering section / passcode unlock
+      demoTimers: [],
+      repositionRaf: null,
+      targetSpec: null,    // Element | Element[] | null
+      pointerLabel: '',
+      frameMode: 'ring',   // 'ring' | 'box' | 'box-emerald' | 'none'
+      badgePos: 'auto',    // 'auto' | 'top' | 'below' | 'right' | 'left'
+      noMask: false,       // true = 100% clear unblurred page (no dark panes!)
+      useCardModal: false, // ONLY Step 4 shows popup window (#guideTourCard); all other steps show compact "下一步" pill!
+      listenersBound: false,
+      swapUiSnapshot: null,
+      tempCellsRestore: [] // [{ cellEl, origHtml, origClass, origStyle }]
+    };
+
+    function clearGuideDemoTimers() {
+      (guideTour.demoTimers || []).forEach(id => {
+        clearTimeout(id);
+        clearInterval(id);
+      });
+      guideTour.demoTimers = [];
+    }
+
+    function addGuideDemoTimer(fn, ms) {
+      const id = setTimeout(() => {
+        if (!guideTour.active) return;
+        fn();
+      }, ms);
+      guideTour.demoTimers.push(id);
+      return id;
+    }
+
+    function setGuideElVisible(id, show) {
+      const el = document.getElementById(id);
+      if (!el) return null;
+      if (show) {
+        el.classList.remove('hidden');
+        el.style.display = '';
+      } else {
+        el.classList.add('hidden');
+        el.style.display = 'none';
+      }
+      return el;
+    }
+
+    function setGuideInlineLabel(text) {
+      const el = document.getElementById('guideInlineLabel');
+      if (el && typeof text === 'string') el.textContent = text;
+    }
+
+    function hideLiveGuideCursor() {
+      const c = setGuideElVisible('guideLiveCursor', false);
+      if (c) c.classList.remove('clicking');
+    }
+
+    function moveLiveGuideCursorTo(targetSpec, { click = false, ox = 0.55, oy = 0.65 } = {}) {
+      const rect = resolveGuideTargetRect(targetSpec);
+      if (!rect) {
+        hideLiveGuideCursor();
+        return;
+      }
+      const c = setGuideElVisible('guideLiveCursor', true);
+      if (!c) return;
+      c.style.left = Math.round(rect.left + rect.width * ox) + 'px';
+      c.style.top = Math.round(rect.top + rect.height * oy) + 'px';
+      if (click) {
+        c.classList.remove('clicking');
+        void c.offsetWidth;
+        c.classList.add('clicking');
+        addGuideDemoTimer(() => { c.classList.remove('clicking'); }, 440);
+      }
+    }
+
+    function saveTempDemoCell(cellEl) {
+      if (!cellEl) return;
+      if (guideTour.tempCellsRestore.some(r => r.cellEl === cellEl)) return;
+      guideTour.tempCellsRestore.push({
+        cellEl,
+        origHtml: cellEl.innerHTML,
+        origClass: cellEl.className,
+        origStyle: cellEl.getAttribute('style') || ''
+      });
+    }
+
+    function restoreGuideTempCells() {
+      (guideTour.tempCellsRestore || []).forEach(rec => {
+        if (rec && rec.cellEl && rec.cellEl.isConnected) {
+          rec.cellEl.innerHTML = rec.origHtml;
+          rec.cellEl.className = rec.origClass;
+          rec.cellEl.setAttribute('style', rec.origStyle || '');
+        }
+      });
+      guideTour.tempCellsRestore = [];
+      setGuideElVisible('guideDemoOffModal', false);
+    }
+
+    function removeGuideDemoLogRow() {
+      document.querySelectorAll('#swapLedgerBody tr[data-guide-demo-log="1"]').forEach(tr => tr.remove());
+    }
+
+    function saveGuideSwapUiSnapshot() {
+      if (guideTour.swapUiSnapshot) return;
+      const sw = document.getElementById('swapScrollWrap');
+      guideTour.swapUiSnapshot = {
+        viewMode: state.swapUi.viewMode,
+        mode: state.swapUi.mode,
+        checkedStaffIds: Array.isArray(state.swapUi.checkedStaffIds) ? [...state.swapUi.checkedStaffIds] : [],
+        focusCheckedStaff: !!state.swapUi.focusCheckedStaff,
+        onlyChangedStaff: !!state.swapUi.onlyChangedStaff,
+        showLog: !!state.swapUi.showLog,
+        scrollTop: sw ? sw.scrollTop : 0,
+        scrollLeft: sw ? sw.scrollLeft : 0
+      };
+    }
+
+    function restoreGuideSwapUiSnapshot({ clearSnapshot = false } = {}) {
+      restoreGuideTempCells();
+      removeGuideDemoLogRow();
+      hideLiveGuideCursor();
+      const snap = guideTour.swapUiSnapshot;
+      if (!snap) return;
+      state.swapUi.viewMode = snap.viewMode || 'diff';
+      state.swapUi.mode = snap.mode || 'direct';
+      state.swapUi.checkedStaffIds = [...(snap.checkedStaffIds || [])];
+      state.swapUi.focusCheckedStaff = !!snap.focusCheckedStaff;
+      state.swapUi.onlyChangedStaff = !!snap.onlyChangedStaff;
+      state.swapUi.showLog = !!snap.showLog;
+      if (clearSnapshot) guideTour.swapUiSnapshot = null;
+      if (state.portalMode === 'swap' || document.getElementById('tab-swap')?.classList.contains('flex')) {
+        if (typeof renderSwapTab === 'function') renderSwapTab();
+        if (typeof updateSwapPickFocusUI === 'function') updateSwapPickFocusUI();
+        if (typeof updateSwapLogVisibility === 'function') updateSwapLogVisibility();
+        const sw = document.getElementById('swapScrollWrap');
+        if (sw) {
+          sw.scrollTop = snap.scrollTop || 0;
+          sw.scrollLeft = snap.scrollLeft || 0;
+        }
+      }
+    }
+
+    function hideGuideTourVisuals() {
+      setGuideElVisible('guideTourOverlay', false);
+      setGuideElVisible('guideTourCircleLayer', false);
+      setGuideElVisible('guideTourCard', false);
+      setGuideElVisible('guideInlineNav', false);
+      setGuideElVisible('guideDemoOffModal', false);
+      hideLiveGuideCursor();
+    }
+
+    function stopGuideTour(clearPending = true) {
+      guideTour.active = false;
+      clearGuideDemoTimers();
+      restoreGuideSwapUiSnapshot({ clearSnapshot: true });
+      guideTour.targetSpec = null;
+      guideTour.useCardModal = false;
+      if (clearPending) guideTour.pendingArea = null;
+      hideGuideTourVisuals();
+      if (guideTour.repositionRaf) {
+        cancelAnimationFrame(guideTour.repositionRaf);
+        guideTour.repositionRaf = null;
+      }
+    }
+
+    function retriggerGuideRingAnimation() {
+      const p1 = document.getElementById('guideRingPath1');
+      const p2 = document.getElementById('guideRingPath2');
+      [p1, p2].forEach(p => {
+        if (!p) return;
+        const cls = p.getAttribute('class');
+        p.setAttribute('class', '');
+        void p.getBoundingClientRect();
+        p.setAttribute('class', cls);
+      });
+    }
+
+    function isElVisibleForGuide(el) {
+      if (!el || !el.isConnected) return false;
+      const style = window.getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) === 0) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 4 && r.height > 4;
+    }
+
+    function resolveGuideTargetRect(targetSpec) {
+      const list = Array.isArray(targetSpec)
+        ? targetSpec.filter(isElVisibleForGuide)
+        : (isElVisibleForGuide(targetSpec) ? [targetSpec] : []);
+      if (list.length === 0) return null;
+      let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+      list.forEach(el => {
+        const r = el.getBoundingClientRect();
+        if (r.left < left) left = r.left;
+        if (r.top < top) top = r.top;
+        if (r.right > right) right = r.right;
+        if (r.bottom > bottom) bottom = r.bottom;
+      });
+      if (!Number.isFinite(left) || right <= left || bottom <= top) return null;
+      return { left, top, right, bottom, width: right - left, height: bottom - top, primaryEl: list[0] };
+    }
+
+    function clearGuideSpotlightCompletely() {
+      guideTour.targetSpec = null;
+      guideTour.noMask = true;
+      guideTour.frameMode = 'none';
+      setGuideElVisible('guideTourOverlay', false);
+      setGuideElVisible('guideTourCircleLayer', false);
+    }
+
+    function highlightGuideTarget(targetSpec, pointerLabel, {
+      scroll = true,
+      retrigger = true,
+      frameMode = 'ring',
+      badgePos = 'auto',
+      noMask = false
+    } = {}) {
+      guideTour.targetSpec = targetSpec;
+      if (pointerLabel !== undefined) guideTour.pointerLabel = pointerLabel;
+      guideTour.frameMode = frameMode;
+      guideTour.badgePos = badgePos;
+      guideTour.noMask = !!noMask;
+
+      const rect = resolveGuideTargetRect(targetSpec);
+      if (scroll && rect && rect.primaryEl) {
+        try {
+          rect.primaryEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+        } catch (_) {}
+      }
+      positionGuideTourElements(targetSpec, guideTour.pointerLabel);
+      if (retrigger && frameMode === 'ring') retriggerGuideRingAnimation();
+      addGuideDemoTimer(() => {
+        positionGuideTourElements(guideTour.targetSpec, guideTour.pointerLabel);
+      }, 240);
+    }
+
+    function getStep1MonthTarget() {
+      const isMob = document.body.classList.contains('is-mobile-ui');
+      // Support BOTH active swap workspace AND unarchived locked pending card!
+      const candidates = isMob
+        ? [
+            document.getElementById('mobSwapYearSelect')?.closest('div.bg-amber-50'),
+            document.getElementById('swapLockedYearSelect')?.parentElement,
+            document.getElementById('mobileSwapTopBar')
+          ]
+        : [
+            document.getElementById('swapYearSelect')?.parentElement,
+            document.getElementById('swapLockedYearSelect')?.parentElement
+          ];
+      for (const el of candidates) {
+        if (isElVisibleForGuide(el)) return el;
+      }
+      return null;
+    }
+
+    function getRealSwapViewBtn(viewKey) {
+      const isMob = document.body.classList.contains('is-mobile-ui');
+      if (isMob) {
+        return document.querySelector(`#mobileSwapTopBar .mob-swap-view-btn[data-mob-view="${viewKey}"]`) || document.getElementById('mobileSwapTopBar');
+      }
+      return document.querySelector(`#swapDesktopControlBar .swap-view-btn[data-swap-view="${viewKey}"]`) || document.getElementById('swapDesktopControlBar');
+    }
+
+    function findStaffRowInSwapTableById(staffId) {
+      const tbl = document.getElementById('swapTable');
+      if (!tbl) return null;
+      const chk = tbl.querySelector(`.swap-staff-pick-chk[data-swap-pick-staff="${staffId}"]`);
+      if (chk) return chk.closest('tr');
+      const cell = tbl.querySelector(`td.swap-grid-cell[data-swap-staff="${staffId}"]`);
+      return cell ? cell.closest('tr') : null;
+    }
+
+    function pickDemoStaffForStep3() {
+      const vis = (typeof getVisibleStaff === 'function' ? getVisibleStaff() : (state.staff || []));
+      const wantNames = ['徐惠珠', '鄭于宣'];
+      const picked = [];
+      wantNames.forEach(nm => {
+        const targetNorm = normalizeNameForMatch(nm);
+        const found = vis.find(n => n && normalizeNameForMatch(n.name) === targetNorm);
+        if (found) picked.push(found);
+      });
+      for (const n of vis) {
+        if (picked.length >= 2) break;
+        if (n && !picked.some(x => x.id === n.id)) picked.push(n);
+      }
+      return picked;
+    }
+
+    function pickRandomBlackOffCellInSwapTable(excludeKey = '') {
+      const tbl = document.getElementById('swapTable');
+      if (!tbl || !isElVisibleForGuide(tbl)) return null;
+      const cells = Array.from(tbl.querySelectorAll('td.swap-grid-cell'));
+      const candidates = [];
+      for (const c of cells) {
+        if (c.dataset.swapShift !== 'OFF') continue;
+        const sid = c.dataset.swapStaff;
+        const d = parseInt(c.dataset.swapDay, 10);
+        if (!sid || !d) continue;
+        if (typeof isBlackOffCellInSwap === 'function' && isBlackOffCellInSwap(sid, d)) {
+          candidates.push({ cell: c, sid, day: d, key: cellKey(sid, d) });
+        }
+      }
+      if (candidates.length === 0) return null;
+      const filtered = candidates.filter(x => x.key !== excludeKey);
+      const pool = filtered.length > 0 ? filtered : candidates;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function getSwapTourSteps() {
+      const isMob = document.body.classList.contains('is-mobile-ui');
+      return [
+        // Step 1: 確認日期（可直接點上下月份，無導覽視窗）
+        {
+          id: 'swap-step-1',
+          useCardModal: false,
+          shortLabel: '1.日期',
+          badgeText: '1/6',
+          inlineTitle: '確認月份（可直接點 ◀ ▶ 切換）',
+          pointerLabel: '👇 確認年份與月份（可直接點 ◀ ▶）',
+          getTarget: () => getStep1MonthTarget(),
+          demoType: 'step1_month_direct'
+        },
+        // Step 2: 檢視切換（原始 → 換班區 → 預覽班表，無導覽視窗）
+        {
+          id: 'swap-step-2',
+          useCardModal: false,
+          shortLabel: '2.檢視',
+          badgeText: '2/6',
+          inlineTitle: '唯有換班區可操作，其餘僅瀏覽',
+          pointerLabel: '👇 原始 → 換班區 → 預覽',
+          getTarget: () => getRealSwapViewBtn('original'),
+          demoType: 'step2_views_direct'
+        },
+        // Step 3: 選擇人員自動演示（徐惠珠、鄭于宣；不擋人名；兩人班表全部顯示不模糊）
+        {
+          id: 'swap-step-3',
+          useCardModal: false,
+          shortLabel: '3.選人員',
+          badgeText: '3/6',
+          inlineTitle: '勾選對象 → 只顯示勾選者／取消',
+          pointerLabel: '👇 勾選欲換班對象',
+          getTarget: () => isMob ? document.getElementById('btnMobSwapPickStaff') : document.getElementById('swapTable'),
+          demoType: 'step3_filter_direct'
+        },
+        // Step 4: 換班方式操作（唯一保留彈出導覽視窗）
+        {
+          id: 'swap-step-4',
+          useCardModal: true,
+          shortLabel: '4.換班方式',
+          badgeText: '步驟 4 / 6',
+          pointerLabel: '👇 換班方式操作',
+          title: '4. 換班方式操作',
+          getTarget: () => {
+            const sub = guideTour.step4Sub || 'direct';
+            if (isMob) {
+              const mapMob = { direct: 'direct', range: 'range', split: 'multi', manual: 'edit' };
+              return document.querySelector(`.mob-swap-mode-btn[data-mob-mode="${mapMob[sub]}"]`) || document.getElementById('mobileSwapTopBar');
+            }
+            const mapDesk = {
+              direct: 'btnSwapModeDirect',
+              range: 'btnSwapModeRange',
+              split: 'btnSwapModeMulti',
+              manual: 'btnSwapModeEdit'
+            };
+            return document.getElementById(mapDesk[sub]) || document.getElementById('swapModeBar');
+          },
+          demoType: 'step4_modes_card'
+        },
+        // Step 5: LOG 直接於頁面展示（不擋人名/還原，且同時顯示班表還原項目！）
+        {
+          id: 'swap-step-5',
+          useCardModal: false,
+          shortLabel: '5.LOG還原',
+          badgeText: '5/6',
+          inlineTitle: 'LOG 點「還原」同步回復班表',
+          pointerLabel: '👇 點「📜 顯示 Log」',
+          getTarget: () => isMob ? document.getElementById('btnMobSwapToolsToggle') : document.getElementById('btnToggleSwapLog'),
+          demoType: 'step5_log_direct'
+        },
+        // Step 6: OFF 改上班直接在頁面隨機真實模擬操作（無導覽視窗、不模糊）
+        {
+          id: 'swap-step-6',
+          useCardModal: false,
+          shortLabel: '6.OFF改上班',
+          badgeText: '6/6',
+          inlineTitle: '點黑色 OFF → 3秒確認 → 8☀️',
+          pointerLabel: '👇 點一下黑色 OFF',
+          getTarget: () => document.getElementById('swapScrollWrap') || document.getElementById('swapTable'),
+          demoType: 'step6_off_direct'
+        }
+      ];
+    }
+
+    function getQuickAreaTourSteps(area) {
+      if (area === 'preview') {
+        return [
+          {
+            useCardModal: false, shortLabel: '1.切換/P休', badgeText: '1/2',
+            inlineTitle: '切換正式/原始與P休篩選',
+            pointerLabel: '👇 班表切換與P休篩選',
+            getTarget: () => document.getElementById('previewOnlyPLeaveWrap') || document.getElementById('navTabOfficial') || document.getElementById('mobilePreviewTopBar')
+          },
+          {
+            useCardModal: false, shortLabel: '2.列印/JPG', badgeText: '2/2',
+            inlineTitle: '滿版 A4 列印或下載 JPG',
+            pointerLabel: '👇 列印 A4 / 下載 JPG',
+            getTarget: () => document.getElementById('btnPrintSchedule') || document.getElementById('btnMobPrevPrint')
+          }
+        ];
+      }
+      if (area === 'pleave') {
+        return [
+          {
+            useCardModal: false, shortLabel: '1.今日紅框', badgeText: '1/2',
+            inlineTitle: '點今日紅框登錄時數/假別',
+            pointerLabel: '👇 今日紅框自動定位',
+            getTarget: () => document.getElementById('btnPLeaveJumpToday') || document.getElementById('pLeaveTable')
+          },
+          {
+            useCardModal: false, shortLabel: '2.立即封存', badgeText: '2/2',
+            inlineTitle: '登記完點「立即封存」',
+            pointerLabel: '👇 登錄後按立即封存',
+            getTarget: () => document.getElementById('pLeaveSealBanner')
+          }
+        ];
+      }
+      if (area === 'whereami') {
+        return [
+          {
+            useCardModal: false, shortLabel: '1.找自己/開房', badgeText: '1/2',
+            inlineTitle: '輸入姓名找自己／房間開關',
+            pointerLabel: '👇 搜尋姓名 / 房間開關',
+            getTarget: () => document.getElementById('whereAmISearchInput') || document.getElementById('whereAmIToolbar')
+          },
+          {
+            useCardModal: false, shortLabel: '2.拖拉調整', badgeText: '2/2',
+            inlineTitle: '拖拉磁鐵對調房間位置',
+            pointerLabel: '👇 拖拉磁鐵調整房間',
+            getTarget: () => document.getElementById('whereAmIBoardContainer')
+          }
+        ];
+      }
+      return getSwapTourSteps();
+    }
+
+    function getCurrentGuideSteps() {
+      return guideTour.area === 'swap' ? getSwapTourSteps() : getQuickAreaTourSteps(guideTour.area);
+    }
+
+    function positionGuideTourElements(targetSpec, pointerLabel) {
+      if (!guideTour.active) return;
+      const mTop = document.getElementById('guideMaskTop');
+      const mLeft = document.getElementById('guideMaskLeft');
+      const mRight = document.getElementById('guideMaskRight');
+      const mBottom = document.getElementById('guideMaskBottom');
+      const badge = document.getElementById('guideTourPointerBadge');
+      const card = document.getElementById('guideTourCard');
+      const inlineNav = document.getElementById('guideInlineNav');
+
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const raw = resolveGuideTargetRect(targetSpec);
+
+      if (!raw || guideTour.frameMode === 'none') {
+        if (guideTour.noMask) {
+          setGuideElVisible('guideTourOverlay', false);
+        } else {
+          setGuideElVisible('guideTourOverlay', true);
+          mTop.style.cssText = `top:0;left:0;width:${vw}px;height:${vh}px;`;
+          mLeft.style.cssText = 'top:0;left:0;width:0;height:0;';
+          mRight.style.cssText = 'top:0;left:0;width:0;height:0;';
+          mBottom.style.cssText = 'top:0;left:0;width:0;height:0;';
+        }
+        setGuideElVisible('guideTourCircleLayer', false);
+
+        if (guideTour.useCardModal && card) {
+          setGuideElVisible('guideTourCard', true);
+          const cw = Math.min(468, vw - 20);
+          card.style.width = cw + 'px';
+          const ch = Math.min(card.offsetHeight || 380, vh - 20);
+          card.style.left = Math.max(10, Math.round((vw - cw) / 2)) + 'px';
+          card.style.top = Math.max(10, Math.round((vh - ch) / 2)) + 'px';
+        }
+        if (inlineNav && !guideTour.useCardModal) {
+          inlineNav.classList.remove('nav-bottom');
+        }
+        return;
+      }
+
+      const isBox = guideTour.frameMode === 'box' || guideTour.frameMode === 'box-emerald';
+      const pad = isBox ? 4 : 8;
+      const holeL = Math.max(3, Math.floor(raw.left - pad));
+      const holeT = Math.max(3, Math.floor(raw.top - pad));
+      const holeR = Math.min(vw - 3, Math.ceil(raw.right + pad));
+      const holeB = Math.min(vh - 3, Math.ceil(raw.bottom + pad));
+      const holeW = Math.max(20, holeR - holeL);
+      const holeH = Math.max(20, holeB - holeT);
+
+      if (guideTour.noMask) {
+        setGuideElVisible('guideTourOverlay', false);
+      } else {
+        setGuideElVisible('guideTourOverlay', true);
+        mTop.style.cssText = `top:0;left:0;width:${vw}px;height:${holeT}px;`;
+        mBottom.style.cssText = `top:${holeB}px;left:0;width:${vw}px;height:${Math.max(0, vh - holeB)}px;`;
+        mLeft.style.cssText = `top:${holeT}px;left:0;width:${holeL}px;height:${holeH}px;`;
+        mRight.style.cssText = `top:${holeT}px;left:${holeR}px;width:${Math.max(0, vw - holeR)}px;height:${holeH}px;`;
+      }
+
+      const ringLayer = setGuideElVisible('guideTourCircleLayer', true);
+      if (ringLayer) {
+        ringLayer.classList.toggle('guide-box-mode', isBox);
+        ringLayer.classList.toggle('guide-box-emerald', guideTour.frameMode === 'box-emerald');
+        const offset = isBox ? 0 : 6;
+        ringLayer.style.left = (holeL - offset) + 'px';
+        ringLayer.style.top = (holeT - offset) + 'px';
+        ringLayer.style.width = (holeW + offset * 2) + 'px';
+        ringLayer.style.height = (holeH + offset * 2) + 'px';
+      }
+
+      if (badge) {
+        badge.textContent = pointerLabel || '👇 看這邊';
+        badge.classList.remove('badge-below', 'badge-right', 'badge-left', 'badge-emerald');
+        if (guideTour.frameMode === 'box-emerald') badge.classList.add('badge-emerald');
+
+        let pos = guideTour.badgePos || 'auto';
+        if (pos === 'auto') {
+          if (holeT < 48) pos = 'below';
+          else pos = 'top';
+        }
+        // Guard against clipping off right/left viewport edge
+        if (pos === 'right' && (vw - holeR) < 190) pos = (holeT < 48 ? 'below' : 'top');
+        if (pos === 'left' && holeL < 190) pos = (holeT < 48 ? 'below' : 'top');
+
+        if (pos === 'below') badge.classList.add('badge-below');
+        else if (pos === 'right') badge.classList.add('badge-right');
+        else if (pos === 'left') badge.classList.add('badge-left');
+      }
+
+      // Smartly avoid top-right overlap for the compact inline "下一步" pill
+      if (inlineNav && !guideTour.useCardModal) {
+        const overlapsTopRight = (holeT < 68 && holeR > vw - 390);
+        inlineNav.classList.toggle('nav-bottom', overlapsTopRight);
+      }
+
+      // Position popup card ONLY when Step 4 (useCardModal === true)
+      if (guideTour.useCardModal && card) {
+        setGuideElVisible('guideTourCard', true);
+        const cw = Math.min(468, vw - 20);
+        card.style.width = cw + 'px';
+        const ch = Math.min(card.offsetHeight || 380, vh - 24);
+        const gap = 18;
+        let cx = Math.round(holeL + holeW / 2 - cw / 2);
+        let cy = 0;
+
+        if (vh - holeB - gap >= ch + 8) {
+          cy = holeB + gap;
+        } else if (holeT - gap >= ch + 8) {
+          cy = holeT - ch - gap;
+        } else if (vw - holeR - gap >= cw + 12) {
+          cx = holeR + gap;
+          cy = Math.round(holeT + holeH / 2 - ch / 2);
+        } else {
+          cx = Math.max(10, vw - cw - 12);
+          cy = (holeT > vh / 2) ? 12 : Math.max(10, vh - ch - 12);
+        }
+        cx = Math.max(10, Math.min(vw - cw - 10, cx));
+        cy = Math.max(10, Math.min(vh - ch - 10, cy));
+        card.style.left = cx + 'px';
+        card.style.top = cy + 'px';
+      } else {
+        setGuideElVisible('guideTourCard', false);
+      }
+    }
+
+    function scheduleGuideReposition() {
+      if (!guideTour.active) return;
+      if (guideTour.repositionRaf) cancelAnimationFrame(guideTour.repositionRaf);
+      guideTour.repositionRaf = requestAnimationFrame(() => {
+        guideTour.repositionRaf = null;
+        if (!guideTour.active) return;
+        positionGuideTourElements(guideTour.targetSpec, guideTour.pointerLabel);
+      });
+    }
+
+    // =========================================================================
+    // DIRECT IN-PAGE LIVE SIMULATIONS (Steps 1, 2, 3, 5, 6 — NO POPUP WINDOW!)
+    // =========================================================================
+    function runDirectInPageDemo(demoType) {
+      clearGuideDemoTimers();
+      hideLiveGuideCursor();
+
+      const isMob = document.body.classList.contains('is-mobile-ui');
+      const hasRealSwap = !!(state.isArchived && state.swapBaseline && isElVisibleForGuide(document.getElementById('swapWorkspace')));
+
+      // ---- STEP 1: 確認日期（可直接點擊上下月份，完全不阻擋操作！） ----
+      if (demoType === 'step1_month_direct') {
+        const el = getStep1MonthTarget();
+        const lockNote = !state.isArchived ? '（本月未封存，請點 ◀ / ▶ 切換）' : '（可直接點 ◀ / ▶ 切換）';
+        setGuideInlineLabel(`確認日期：${state.year}年${state.month}月`);
+        highlightGuideTarget(el, `📅 ${state.year} 年 ${state.month} 月${lockNote}`, {
+          scroll: true,
+          retrigger: true,
+          frameMode: 'box',
+          badgePos: 'below',
+          noMask: true // 100% clear & clickable!
+        });
+        return;
+      }
+
+      // ---- STEP 2: 直接於頁面上慢速輪播 原始班表 → 換班區 → 預覽班表 ----
+      if (demoType === 'step2_views_direct') {
+        if (!hasRealSwap) {
+          setGuideInlineLabel('請先點 ◀ ▶ 切至已封存月份');
+          highlightGuideTarget(getStep1MonthTarget(), '👇 請先切至已封存月份查看班表', {
+            scroll: true, frameMode: 'box', badgePos: 'below', noMask: true
+          });
+          return;
+        }
+        saveGuideSwapUiSnapshot();
+
+        const applyView = phase => {
+          const btn = getRealSwapViewBtn(phase);
+          const info = {
+            original: { ptr: '① 📋 原始班表（僅供瀏覽）', lbl: '① 原始班表（僅供瀏覽）' },
+            diff:     { ptr: '② 🔄 換班區（⚠️ 唯有此區可換班！）', lbl: '② 換班區（唯一可操作！）' },
+            final:    { ptr: '③ ✅ 換班後預覽（僅供瀏覽）', lbl: '③ 預覽班表（僅供瀏覽）' }
+          }[phase];
+
+          setGuideInlineLabel(info.lbl);
+          highlightGuideTarget(btn, info.ptr, {
+            scroll: false,
+            retrigger: true,
+            frameMode: 'box',
+            badgePos: 'below',
+            noMask: true // Keep the real schedule table 100% crisp & unblurred!
+          });
+          moveLiveGuideCursorTo(btn, { click: false, ox: 0.55, oy: 0.72 });
+
+          addGuideDemoTimer(() => {
+            moveLiveGuideCursorTo(btn, { click: true, ox: 0.55, oy: 0.72 });
+            state.swapUi.viewMode = phase;
+            if (typeof renderSwapTab === 'function') renderSwapTab();
+          }, 800);
+
+          const nxt = { original: 'diff', diff: 'final', final: 'original' }[phase];
+          addGuideDemoTimer(() => applyView(nxt), 3300);
+        };
+
+        addGuideDemoTimer(() => applyView('original'), 150);
+        return;
+      }
+
+      // ---- STEP 3: 自動慢速演示勾選「徐惠珠、鄭于宣」（不擋人名，兩人班表全部顯示不模糊！） ----
+      if (demoType === 'step3_filter_direct') {
+        if (!hasRealSwap) {
+          setGuideInlineLabel('請先切至已封存月份');
+          highlightGuideTarget(getStep1MonthTarget(), '👇 請先切至已封存月份查看篩選示範', {
+            scroll: true, frameMode: 'box', badgePos: 'below', noMask: true
+          });
+          return;
+        }
+        saveGuideSwapUiSnapshot();
+        const picked = pickDemoStaffForStep3();
+        if (picked.length === 0) return;
+        const p1 = picked[0];
+        const p2 = picked[1] || null;
+        const pickedNames = picked.map(n => n.name).join('、');
+
+        const runCycle = () => {
+          state.swapUi.viewMode = 'diff';
+          state.swapUi.onlyChangedStaff = false;
+          state.swapUi.checkedStaffIds = [];
+          state.swapUi.focusCheckedStaff = false;
+          if (typeof renderSwapTab === 'function') renderSwapTab();
+          if (typeof updateSwapPickFocusUI === 'function') updateSwapPickFocusUI();
+
+          // Helper: Scroll to person, frame name cleanly with badge on RIGHT (NEVER blocks name!)
+          const scrollToPersonAndCheck = (person, label, onAfterScroll) => {
+            const row = findStaffRowInSwapTableById(person.id);
+            const nameTd = row ? row.querySelector('td.sticky-col') : null;
+            if (nameTd) {
+              try { nameTd.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' }); } catch (_) {}
+            }
+            addGuideDemoTimer(() => {
+              const rNow = findStaffRowInSwapTableById(person.id);
+              const tdNow = rNow ? rNow.querySelector('td.sticky-col') : null;
+              const chkEl = rNow ? rNow.querySelector('.swap-staff-pick-chk') : null;
+              // Use crisp outer box + badge on RIGHT + NO blur/mask so ALL names stay crystal clear!
+              highlightGuideTarget(tdNow || document.getElementById('btnMobSwapPickStaff'), label, {
+                scroll: false,
+                retrigger: false,
+                frameMode: 'box',
+                badgePos: 'right',
+                noMask: true
+              });
+              // Point cursor neatly at checkbox on far left edge so it doesn't sit over the name text!
+              moveLiveGuideCursorTo(chkEl || tdNow || document.getElementById('btnMobSwapPickStaff'), { click: false, ox: 0.35, oy: 0.85 });
+              if (onAfterScroll) onAfterScroll(rNow, tdNow, chkEl);
+            }, 460);
+          };
+
+          // Phase 1: Check 徐惠珠
+          setGuideInlineLabel(`① 勾選欲換班對象：${p1.name}`);
+          addGuideDemoTimer(() => {
+            scrollToPersonAndCheck(p1, `① 勾選「${p1.name}」`, () => {
+              addGuideDemoTimer(() => {
+                const r1 = findStaffRowInSwapTableById(p1.id);
+                const chk1 = r1 ? r1.querySelector('.swap-staff-pick-chk') : null;
+                moveLiveGuideCursorTo(chk1 || (r1 && r1.querySelector('td.sticky-col')), { click: true, ox: 0.35, oy: 0.85 });
+                state.swapUi.checkedStaffIds = [p1.id];
+                if (typeof renderSwapGrid === 'function') renderSwapGrid();
+                if (typeof updateSwapPickFocusUI === 'function') updateSwapPickFocusUI();
+                const r1New = findStaffRowInSwapTableById(p1.id);
+                if (r1New) {
+                  highlightGuideTarget(r1New.querySelector('td.sticky-col'), `☑️ 已勾選「${p1.name}」`, {
+                    scroll: false, retrigger: false, frameMode: 'box-emerald', badgePos: 'right', noMask: true
+                  });
+                }
+                addGuideDemoTimer(hideLiveGuideCursor, 500);
+              }, 1250);
+            });
+          }, 200);
+
+          // Phase 2: Check 鄭于宣
+          const afterCheckT = p2 ? 5900 : 3000;
+          if (p2) {
+            addGuideDemoTimer(() => {
+              setGuideInlineLabel(`② 勾選欲換班對象：${p2.name}`);
+              scrollToPersonAndCheck(p2, `② 勾選「${p2.name}」`, () => {
+                addGuideDemoTimer(() => {
+                  const r2 = findStaffRowInSwapTableById(p2.id);
+                  const chk2 = r2 ? r2.querySelector('.swap-staff-pick-chk') : null;
+                  moveLiveGuideCursorTo(chk2 || (r2 && r2.querySelector('td.sticky-col')), { click: true, ox: 0.35, oy: 0.85 });
+                  state.swapUi.checkedStaffIds = [p1.id, p2.id];
+                  if (typeof renderSwapGrid === 'function') renderSwapGrid();
+                  if (typeof updateSwapPickFocusUI === 'function') updateSwapPickFocusUI();
+                  const r2New = findStaffRowInSwapTableById(p2.id);
+                  if (r2New) {
+                    highlightGuideTarget(r2New.querySelector('td.sticky-col'), `☑️ 已勾選「${pickedNames}」`, {
+                      scroll: false, retrigger: false, frameMode: 'box-emerald', badgePos: 'right', noMask: true
+                    });
+                  }
+                  addGuideDemoTimer(hideLiveGuideCursor, 500);
+                }, 1250);
+              });
+            }, 3000);
+          }
+
+          // Phase 3: Slowly guide to 「🔍 只顯示勾選者」 -> Click -> Show FULL CLEAR 2-PERSON SCHEDULE (NO BLUR / NO MASK!)
+          addGuideDemoTimer(() => {
+            const focusBtn = isMob
+              ? document.getElementById('btnMobSwapPickStaff')
+              : (document.getElementById('btnSwapFocusPickedNow') || document.getElementById('swapPickFocusBar'));
+            setGuideInlineLabel('③ 點「只顯示勾選者」精簡畫面');
+            highlightGuideTarget(focusBtn, '③ 點「🔍 只顯示勾選者」', {
+              scroll: true, retrigger: false, frameMode: 'box', badgePos: 'below', noMask: true
+            });
+            addGuideDemoTimer(() => moveLiveGuideCursorTo(focusBtn, { click: false, ox: 0.5, oy: 0.72 }), 420);
+
+            addGuideDemoTimer(() => {
+              moveLiveGuideCursorTo(focusBtn, { click: true, ox: 0.5, oy: 0.72 });
+              state.swapUi.focusCheckedStaff = true;
+              if (typeof renderSwapGrid === 'function') renderSwapGrid();
+              if (typeof updateSwapPickFocusUI === 'function') updateSwapPickFocusUI();
+              const sw = document.getElementById('swapScrollWrap');
+              if (sw) sw.scrollTop = 0;
+
+              // FULL CLEAR VIEW — ZERO MASK, ZERO BLUR, ZERO BLOCKING OVERLAY!
+              addGuideDemoTimer(() => {
+                clearGuideSpotlightCompletely();
+                hideLiveGuideCursor();
+                setGuideInlineLabel(`✨ 只顯示 ${pickedNames} 完整班表`);
+              }, 450);
+            }, 2100);
+          }, afterCheckT);
+
+          // Phase 4: Slowly guide to 「👥 顯示所有人員」 to cancel filter!
+          addGuideDemoTimer(() => {
+            const allBtn = isMob
+              ? document.getElementById('btnMobSwapPickStaff')
+              : (document.getElementById('btnSwapShowAllStaff') || document.getElementById('swapPickFocusBar'));
+            setGuideInlineLabel('④ 點「顯示所有人員」取消篩選');
+            highlightGuideTarget(allBtn, '④ 點「👥 顯示所有人員」取消', {
+              scroll: true, retrigger: false, frameMode: 'box', badgePos: 'below', noMask: true
+            });
+            addGuideDemoTimer(() => moveLiveGuideCursorTo(allBtn, { click: false, ox: 0.5, oy: 0.72 }), 420);
+
+            addGuideDemoTimer(() => {
+              moveLiveGuideCursorTo(allBtn, { click: true, ox: 0.5, oy: 0.72 });
+              state.swapUi.focusCheckedStaff = false;
+              state.swapUi.checkedStaffIds = [];
+              if (typeof renderSwapGrid === 'function') renderSwapGrid();
+              if (typeof updateSwapPickFocusUI === 'function') updateSwapPickFocusUI();
+              clearGuideSpotlightCompletely();
+              setGuideInlineLabel('✅ 已恢復顯示所有人員');
+              addGuideDemoTimer(hideLiveGuideCursor, 500);
+            }, 2200);
+          }, afterCheckT + 6400);
+
+          // Repeat gently
+          addGuideDemoTimer(runCycle, afterCheckT + 10800);
+        };
+
+        runCycle();
+        return;
+      }
+
+      // ---- STEP 5: LOG 直接於頁面展示（不擋人名/還原，且同時呈現班表還原項目！） ----
+      if (demoType === 'step5_log_direct') {
+        if (!hasRealSwap) {
+          setGuideInlineLabel('請先切至已封存月份');
+          highlightGuideTarget(getStep1MonthTarget(), '👇 請先切至已封存月份查看 LOG 示範', {
+            scroll: true, frameMode: 'box', badgePos: 'below', noMask: true
+          });
+          return;
+        }
+        saveGuideSwapUiSnapshot();
+        const picked = pickDemoStaffForStep3();
+        const p1 = picked[0] || (state.staff && state.staff[0]);
+        const p2 = picked[1] || (state.staff && state.staff[1]) || p1;
+        if (!p1 || !p2) return;
+
+        // Pick a real day (1..15) where p1 & p2 have visible, preferably different shifts
+        const effNow = computeEffectiveSwapData(state.swapBaseline, state.swapRecords);
+        let demoDay = 5;
+        let origS1 = '10', origS2 = '8';
+        for (let d = 1; d <= Math.min(15, getDaysInMonth(state.year, state.month)); d++) {
+          const a = effNow.schedule[cellKey(p1.id, d)] || '';
+          const b = effNow.schedule[cellKey(p2.id, d)] || '';
+          if (a && b && a !== b) {
+            demoDay = d;
+            origS1 = a;
+            origS2 = b;
+            break;
+          }
+        }
+        if (origS1 === origS2) { origS1 = '10'; origS2 = '8'; }
+
+        const applySimulatedSwappedCellsOnTable = () => {
+          restoreGuideTempCells();
+          const c1 = document.querySelector(`#swapTable td.swap-grid-cell[data-swap-staff="${p1.id}"][data-swap-day="${demoDay}"]`);
+          const c2 = document.querySelector(`#swapTable td.swap-grid-cell[data-swap-staff="${p2.id}"][data-swap-day="${demoDay}"]`);
+          if (c1) {
+            saveTempDemoCell(c1);
+            c1.classList.add('swap-cell-changed');
+            c1.innerHTML = `<div class="swap-diff-orig text-slate-400 line-through leading-none">${escapeHtmlText(origS1)}</div><div class="swap-diff-cur text-sky-700 font-black leading-tight">${escapeHtmlText(origS2)}</div>`;
+          }
+          if (c2) {
+            saveTempDemoCell(c2);
+            c2.classList.add('swap-cell-changed');
+            c2.innerHTML = `<div class="swap-diff-orig text-slate-400 line-through leading-none">${escapeHtmlText(origS2)}</div><div class="swap-diff-cur text-sky-700 font-black leading-tight">${escapeHtmlText(origS1)}</div>`;
+          }
+          return [c1, c2].filter(Boolean);
+        };
+
+        const runLogCycle = () => {
+          restoreGuideTempCells();
+          removeGuideDemoLogRow();
+
+          // Filter #swapTable to ONLY the 2 demo staff so BOTH the schedule cells AND bottom Log fit cleanly on ONE screen!
+          state.swapUi.viewMode = 'diff';
+          state.swapUi.onlyChangedStaff = false;
+          state.swapUi.checkedStaffIds = p1.id === p2.id ? [p1.id] : [p1.id, p2.id];
+          state.swapUi.focusCheckedStaff = true;
+          state.swapUi.showLog = false;
+          if (typeof renderSwapTab === 'function') renderSwapTab();
+          if (typeof updateSwapPickFocusUI === 'function') updateSwapPickFocusUI();
+          if (typeof updateSwapLogVisibility === 'function') updateSwapLogVisibility();
+
+          // Show the simulated swapped state on the 2 real cells on #swapTable
+          applySimulatedSwappedCellsOnTable();
+
+          // Phase 1: Point to top 「📜 顯示 Log」
+          const toggleBtn = isMob ? document.getElementById('btnMobSwapToolsToggle') : document.getElementById('btnToggleSwapLog');
+          setGuideInlineLabel('① 要取消換班：點「顯示 Log」');
+          highlightGuideTarget(toggleBtn, '① 點「📜 顯示 Log」展開紀錄', {
+            scroll: true, retrigger: false, frameMode: 'box', badgePos: 'below', noMask: true
+          });
+          addGuideDemoTimer(() => moveLiveGuideCursorTo(toggleBtn, { click: false, ox: 0.5, oy: 0.7 }), 350);
+
+          // Phase 2: Click 「📜 顯示 Log」 -> Show bottom Log cleanly with NO overlapping overlay!
+          addGuideDemoTimer(() => {
+            moveLiveGuideCursorTo(toggleBtn, { click: true, ox: 0.5, oy: 0.7 });
+            state.swapUi.showLog = true;
+            if (typeof renderSwapLedger === 'function') renderSwapLedger();
+            if (typeof updateSwapLogVisibility === 'function') updateSwapLogVisibility();
+
+            const tbody = document.getElementById('swapLedgerBody');
+            if (tbody) {
+              removeGuideDemoLogRow();
+              const demoTr = document.createElement('tr');
+              demoTr.dataset.guideDemoLog = '1';
+              demoTr.className = 'bg-amber-50/90 transition-all duration-300';
+              demoTr.innerHTML = `
+                <td class="p-2 border-r text-center font-mono font-bold text-sky-700">#範例</td>
+                <td class="p-2 border-r text-center text-[11px] text-slate-500 whitespace-nowrap">模擬示範</td>
+                <td class="p-2 border-r text-center whitespace-nowrap"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 text-sky-900 border border-sky-200 font-bold text-[11px]">👤 ${escapeHtmlText(p1.name)}</span></td>
+                <td class="p-2 border-r text-center"><span class="px-2 py-0.5 rounded-full bg-violet-50 text-violet-800 border border-violet-200 font-bold text-[11px]">單格拖拉交換</span></td>
+                <td class="p-2 border-r"><span class="inline-block px-1.5 py-0.2 mr-1 rounded bg-slate-100 text-slate-700 font-bold">${state.month}/${demoDay}</span><strong>${escapeHtmlText(p1.name)}</strong> (<span class="text-slate-400 line-through">${escapeHtmlText(origS1)}</span>→<span class="text-sky-700 font-bold">${escapeHtmlText(origS2)}</span>)、<strong>${escapeHtmlText(p2.name)}</strong> (<span class="text-slate-400 line-through">${escapeHtmlText(origS2)}</span>→<span class="text-sky-700 font-bold">${escapeHtmlText(origS1)}</span>)</td>
+                <td class="p-2 border-r text-amber-800 font-semibold" id="guideDemoLogStatusCell">導覽模擬列</td>
+                <td class="p-2 text-center whitespace-nowrap">
+                  <span class="inline-block px-2 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-300 font-semibold mr-1">👁️ 定位</span>
+                  <span id="guideDemoLogUndoBtn" class="inline-block px-2.5 py-1 rounded-lg bg-rose-600 text-white font-extrabold shadow-xs transition">↩️ 還原</span>
+                </td>`;
+              tbody.insertBefore(demoTr, tbody.firstChild);
+            }
+
+            // Highlight ONLY the 「↩️ 還原」 button with badge on LEFT/TOP — NEVER blocking front names OR the button!
+            addGuideDemoTimer(() => {
+              const undoEl = document.getElementById('guideDemoLogUndoBtn');
+              if (!undoEl) return;
+              setGuideInlineLabel('② 點「↩️ 還原」取消該筆換班');
+              highlightGuideTarget(undoEl, '② 點「↩️ 還原」回復原班', {
+                scroll: false, retrigger: false, frameMode: 'box', badgePos: 'left', noMask: true
+              });
+              addGuideDemoTimer(() => moveLiveGuideCursorTo(undoEl, { click: false, ox: 0.55, oy: 0.72 }), 350);
+
+              // Phase 3: Click 「↩️ 還原」 -> Simultaneously restore the REAL cells on #swapTable above & highlight them!
+              addGuideDemoTimer(() => {
+                moveLiveGuideCursorTo(undoEl, { click: true, ox: 0.55, oy: 0.72 });
+                undoEl.textContent = '✓ 已還原';
+                undoEl.className = 'inline-block px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-extrabold shadow-xs transition';
+                const row = undoEl.closest('tr');
+                const stCell = document.getElementById('guideDemoLogStatusCell');
+                if (stCell) stCell.innerHTML = '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold">✅ 已還原</span>';
+                if (row) row.className = 'bg-emerald-50/75 transition-all duration-300';
+
+                // Restore BOTH cells on #swapTable back to original shifts & highlight the restored schedule items!
+                const restoredCells = [];
+                (guideTour.tempCellsRestore || []).forEach(rec => {
+                  if (rec && rec.cellEl && rec.cellEl.isConnected) {
+                    rec.cellEl.innerHTML = rec.origHtml;
+                    rec.cellEl.className = rec.origClass + ' guide-cell-restored';
+                    rec.cellEl.setAttribute('style', rec.origStyle || '');
+                    restoredCells.push(rec.cellEl);
+                  }
+                });
+
+                addGuideDemoTimer(() => {
+                  hideLiveGuideCursor();
+                  setGuideInlineLabel(`✅ 班表已還原：${state.month}/${demoDay} 回復原班`);
+                  if (restoredCells.length > 0) {
+                    highlightGuideTarget(restoredCells, `✅ 班表已還原：${p1.name}(${origS1})、${p2.name}(${origS2})`, {
+                      scroll: false, retrigger: false, frameMode: 'box-emerald', badgePos: 'right', noMask: true
+                    });
+                  }
+                }, 420);
+              }, 2000);
+            }, 600);
+          }, 1700);
+
+          addGuideDemoTimer(runLogCycle, 9400);
+        };
+
+        runLogCycle();
+        return;
+      }
+
+      // ---- STEP 6: OFF 改上班 — 直接在頁面隨機找真實黑色 OFF 格實境模擬（無導覽視窗、不模糊） ----
+      if (demoType === 'step6_off_direct') {
+        if (!hasRealSwap) {
+          setGuideInlineLabel('請先切至已封存月份');
+          highlightGuideTarget(getStep1MonthTarget(), '👇 請先切至已封存月份查看 OFF 改上班示範', {
+            scroll: true, frameMode: 'box', badgePos: 'below', noMask: true
+          });
+          return;
+        }
+        saveGuideSwapUiSnapshot();
+        state.swapUi.viewMode = 'diff';
+        state.swapUi.mode = 'direct';
+        state.swapUi.showLog = false;
+        state.swapUi.focusCheckedStaff = false;
+        state.swapUi.checkedStaffIds = [];
+        if (typeof renderSwapTab === 'function') renderSwapTab();
+
+        let lastPickedKey = '';
+        const runRandomOffCycle = () => {
+          restoreGuideTempCells();
+          const picked = pickRandomBlackOffCellInSwapTable(lastPickedKey);
+          if (!picked) {
+            setGuideInlineLabel('點黑色 OFF → 3秒確認 → 排 8☀️');
+            clearGuideSpotlightCompletely();
+            return;
+          }
+          lastPickedKey = picked.key;
+          const cellEl = picked.cell;
+          const nurse = (state.staff || []).find(n => n.id === picked.sid);
+          const nurseName = nurse ? nurse.name : '同仁';
+
+          try { cellEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' }); } catch (_) {}
+
+          addGuideDemoTimer(() => {
+            setGuideInlineLabel(`① 點一下 ${nurseName} ${state.month}/${picked.day} 黑色 OFF`);
+            highlightGuideTarget(cellEl, `① 點一下黑色 OFF（${nurseName} ${state.month}/${picked.day}）`, {
+              scroll: false, retrigger: false, frameMode: 'box', badgePos: 'auto', noMask: true
+            });
+            moveLiveGuideCursorTo(cellEl, { click: false, ox: 0.55, oy: 0.7 });
+
+            addGuideDemoTimer(() => {
+              moveLiveGuideCursorTo(cellEl, { click: true, ox: 0.55, oy: 0.7 });
+              saveTempDemoCell(cellEl);
+              cellEl.classList.add('swap-mobile-src-picked');
+
+              const demoTxt = document.getElementById('guideDemoOffText');
+              const demoBtn = document.getElementById('guideDemoOffConfirmBtn');
+              if (demoTxt) demoTxt.textContent = `請問「${nurseName}」在 ${state.month}/${picked.day} 是否不要 OFF 要來上班？`;
+              if (demoBtn) {
+                demoBtn.textContent = '是，安排 8 班 (3秒)';
+                demoBtn.className = 'px-3.5 py-1.5 rounded-xl bg-amber-400 text-white font-extrabold transition';
+              }
+              setGuideElVisible('guideDemoOffModal', true);
+              setGuideInlineLabel('② 防誤觸倒數 3 秒後按「是」');
+
+              addGuideDemoTimer(() => { if (demoBtn) demoBtn.textContent = '是，安排 8 班 (2秒)'; moveLiveGuideCursorTo(demoBtn, { click: false, ox: 0.5, oy: 0.65 }); }, 900);
+              addGuideDemoTimer(() => { if (demoBtn) demoBtn.textContent = '是，安排 8 班 (1秒)'; }, 1800);
+              addGuideDemoTimer(() => {
+                if (demoBtn) {
+                  demoBtn.textContent = '☀️ 是，安排 8 班';
+                  demoBtn.className = 'px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white font-extrabold shadow-md transition';
+                }
+                setGuideInlineLabel('③ 點擊「☀️ 是，安排 8 班」');
+              }, 2700);
+
+              addGuideDemoTimer(() => {
+                moveLiveGuideCursorTo(demoBtn, { click: true, ox: 0.5, oy: 0.65 });
+                addGuideDemoTimer(() => {
+                  setGuideElVisible('guideDemoOffModal', false);
+                  hideLiveGuideCursor();
+                  cellEl.classList.remove('swap-mobile-src-picked');
+                  cellEl.classList.add('swap-cell-changed', 'swap-just-swapped');
+                  cellEl.style.backgroundColor = '#FFFFFF';
+                  cellEl.style.color = '#000000';
+                  cellEl.innerHTML = `<div class="swap-diff-orig text-slate-400 line-through leading-none">OFF</div><div class="swap-diff-cur text-sky-700 font-black leading-tight">8</div><span class="swap-sun-badge">☀️</span>`;
+                  highlightGuideTarget(cellEl, `☀️ 完成！${nurseName} 改排 8☀️`, {
+                    scroll: false, retrigger: false, frameMode: 'box-emerald', badgePos: 'auto', noMask: true
+                  });
+                  setGuideInlineLabel(`☀️ ${nurseName} ${state.month}/${picked.day} 已改排 8☀️`);
+                }, 420);
+              }, 3550);
+            }, 1550);
+          }, 420);
+
+          addGuideDemoTimer(runRandomOffCycle, 9400);
+        };
+
+        runRandomOffCycle();
+      }
+    }
+
+    // =========================================================================
+    // STEP 4 POPUP MODAL ANIMATED MINI-STAGE (唯一彈出導覽視窗：換班方式說明)
+    // =========================================================================
+    function mountStep4CardDemo(container) {
+      clearGuideDemoTimers();
+      if (!container) return;
+
+      const moveCursorTo = (stageEl, cursorEl, targetEl, ox = 0.58, oy = 0.65) => {
+        if (!stageEl || !cursorEl || !targetEl) return;
+        const sr = stageEl.getBoundingClientRect();
+        const tr = targetEl.getBoundingClientRect();
+        cursorEl.style.left = Math.round(tr.left - sr.left + tr.width * ox) + 'px';
+        cursorEl.style.top = Math.round(tr.top - sr.top + tr.height * oy) + 'px';
+      };
+
+      const sub = guideTour.step4Sub || 'direct';
+
+      // 4-1: 單格拖拉交換
+      if (sub === 'direct') {
+        container.innerHTML = `
+          <div class="gdemo-stage" id="gd4aStage">
+            <table class="gdemo-tbl">
+              <thead><tr><th>姓名</th><th class="bg-sky-100 text-sky-900">5日 (同日)</th><th>6日</th><th>7日</th></tr></thead>
+              <tbody>
+                <tr><td class="gdemo-name">徐惠珠</td><td id="gd4aSrc" class="font-bold">10</td><td>8</td><td>OFF</td></tr>
+                <tr><td class="gdemo-name">鄭于宣</td><td id="gd4aTgt" class="font-bold">8</td><td>E</td><td>8</td></tr>
+              </tbody>
+            </table>
+            <div class="gdemo-ghost opacity-0" id="gd4aGhost" style="left:86px;top:30px;">徐惠珠 5日：10</div>
+            <div class="gdemo-cursor" id="gd4aCur" style="left:98px;top:38px;">👆</div>
+            <div class="gdemo-step-caption">
+              <span id="gd4aCap">✋ 按住「徐惠珠 10」往下拖到同日「鄭于宣 8」</span>
+              <button type="button" data-guide-sub4-next="range" class="px-2 py-0.5 rounded bg-teal-600 hover:bg-teal-500 text-white text-[10px] font-extrabold shrink-0">下一個：整段 →</button>
+            </div>
+          </div>`;
+        const stage = document.getElementById('gd4aStage');
+        const cur = document.getElementById('gd4aCur');
+        const ghost = document.getElementById('gd4aGhost');
+        const src = document.getElementById('gd4aSrc');
+        const tgt = document.getElementById('gd4aTgt');
+        const cap = document.getElementById('gd4aCap');
+        const nextSubBtn = container.querySelector('[data-guide-sub4-next]');
+        if (nextSubBtn) nextSubBtn.onclick = () => { guideTour.step4Sub = 'range'; renderCurrentGuideStep(); };
+
+        const runLoop = () => {
+          src.className = 'font-bold'; src.textContent = '10';
+          tgt.className = 'font-bold'; tgt.textContent = '8';
+          ghost.classList.add('opacity-0');
+          cap.textContent = '✋ 按住「徐惠珠 10」拖向同一天的「鄭于宣 8」';
+          moveCursorTo(stage, cur, src, 0.55, 0.6);
+          moveCursorTo(stage, ghost, src, 0.2, 0.15);
+
+          addGuideDemoTimer(() => { cur.classList.add('pressing'); src.classList.add('gdemo-cell-pick'); ghost.classList.remove('opacity-0'); }, 600);
+          addGuideDemoTimer(() => { moveCursorTo(stage, cur, tgt, 0.55, 0.65); moveCursorTo(stage, ghost, tgt, 0.2, 0.15); tgt.classList.add('gdemo-cell-target'); cap.textContent = '🎯 對準同一天目標格放開滑鼠…'; }, 1350);
+          addGuideDemoTimer(() => {
+            cur.classList.remove('pressing'); ghost.classList.add('opacity-0');
+            src.className = 'gdemo-cell-changed gdemo-flash font-bold';
+            src.innerHTML = '<div class="text-[8px] text-slate-400 line-through leading-none">10</div><div class="text-sky-700 font-black leading-tight">8</div>';
+            tgt.className = 'gdemo-cell-changed gdemo-flash font-bold';
+            tgt.innerHTML = '<div class="text-[8px] text-slate-400 line-through leading-none">8</div><div class="text-sky-700 font-black leading-tight">10</div>';
+            cap.textContent = '✅ 放開完成對調並自動儲存正式班表！';
+          }, 2300);
+          addGuideDemoTimer(runLoop, 4600);
+        };
+        addGuideDemoTimer(runLoop, 80);
+        return;
+      }
+
+      // 4-2: 整段拖拉互換
+      if (sub === 'range') {
+        container.innerHTML = `
+          <div class="gdemo-stage" id="gd4bStage">
+            <table class="gdemo-tbl">
+              <thead><tr><th>姓名</th><th class="bg-indigo-100 text-indigo-900">5日</th><th class="bg-indigo-100 text-indigo-900">6日</th><th class="bg-indigo-100 text-indigo-900">7日</th><th>8日</th></tr></thead>
+              <tbody>
+                <tr><td class="gdemo-name">徐惠珠</td><td id="gd4bA1">8</td><td id="gd4bA2" class="font-bold">8a</td><td id="gd4bA3">E</td><td>OFF</td></tr>
+                <tr><td class="gdemo-name">鄭于宣</td><td id="gd4bB1">OFF</td><td id="gd4bB2">8</td><td id="gd4bB3">8</td><td>E</td></tr>
+              </tbody>
+            </table>
+            <div class="gdemo-ghost opacity-0" id="gd4bGhost" style="left:82px;top:30px;">↔️ 拖拉整段 5日～7日 (3天)</div>
+            <div class="gdemo-cursor" id="gd4bCur" style="left:92px;top:38px;">👆</div>
+            <div class="gdemo-step-caption">
+              <span id="gd4bCap">① 先在徐惠珠列橫向拖拉框選「5日～7日」整段</span>
+              <button type="button" data-guide-sub4-next="split" class="px-2 py-0.5 rounded bg-violet-600 hover:bg-violet-500 text-white text-[10px] font-extrabold shrink-0">下一個：拆線 →</button>
+            </div>
+          </div>`;
+        const stage = document.getElementById('gd4bStage');
+        const cur = document.getElementById('gd4bCur');
+        const ghost = document.getElementById('gd4bGhost');
+        const A = [1, 2, 3].map(i => document.getElementById(`gd4bA${i}`));
+        const B = [1, 2, 3].map(i => document.getElementById(`gd4bB${i}`));
+        const cap = document.getElementById('gd4bCap');
+        const nextSubBtn = container.querySelector('[data-guide-sub4-next]');
+        if (nextSubBtn) nextSubBtn.onclick = () => { guideTour.step4Sub = 'split'; renderCurrentGuideStep(); };
+
+        const runLoop = () => {
+          const origA = ['8', '8a', 'E'], origB = ['OFF', '8', '8'];
+          A.forEach((c, i) => { c.className = i === 1 ? 'font-bold' : ''; c.textContent = origA[i]; });
+          B.forEach((c, i) => { c.className = ''; c.textContent = origB[i]; });
+          ghost.classList.add('opacity-0');
+          cap.textContent = '① 先按住橫向拖拉框選連續日期（5日～7日）';
+          moveCursorTo(stage, cur, A[0], 0.5, 0.6);
+
+          addGuideDemoTimer(() => { cur.classList.add('pressing'); A[0].classList.add('gdemo-cell-range'); }, 500);
+          addGuideDemoTimer(() => { moveCursorTo(stage, cur, A[2], 0.55, 0.6); A[1].classList.add('gdemo-cell-range'); A[2].classList.add('gdemo-cell-range'); }, 1100);
+          addGuideDemoTimer(() => { cur.classList.remove('pressing'); cap.textContent = '② 按住選取區往下拖向「鄭于宣」相同日期區間'; moveCursorTo(stage, cur, A[1], 0.5, 0.6); moveCursorTo(stage, ghost, A[0], 0.1, 0.05); }, 1950);
+          addGuideDemoTimer(() => { cur.classList.add('pressing'); ghost.classList.remove('opacity-0'); moveCursorTo(stage, cur, B[1], 0.5, 0.65); moveCursorTo(stage, ghost, B[0], 0.1, 0.05); B.forEach(c => c.classList.add('gdemo-cell-target')); }, 2650);
+          addGuideDemoTimer(() => {
+            cur.classList.remove('pressing'); ghost.classList.add('opacity-0');
+            A.forEach((c, i) => { c.className = 'gdemo-cell-changed gdemo-flash font-bold'; c.innerHTML = `<div class="text-[7.5px] text-slate-400 line-through leading-none">${origA[i]}</div><div class="text-sky-700 font-black leading-tight">${origB[i]}</div>`; });
+            B.forEach((c, i) => { c.className = 'gdemo-cell-changed gdemo-flash font-bold'; c.innerHTML = `<div class="text-[7.5px] text-slate-400 line-through leading-none">${origB[i]}</div><div class="text-sky-700 font-black leading-tight">${origA[i]}</div>`; });
+            cap.textContent = '✅ 放開即完成 3 天整段對調並自動儲存！';
+          }, 3600);
+          addGuideDemoTimer(runLoop, 6000);
+        };
+        addGuideDemoTimer(runLoop, 80);
+        return;
+      }
+
+      // 4-3: 點換／拆線（① 8b 給訪視 8F → 8Fb/8Fa  ② 8b 給控台 → 黃8b）
+      if (sub === 'split') {
+        container.innerHTML = `
+          <div class="gdemo-stage" id="gd4cStage">
+            <div class="flex items-center justify-between gap-1.5 mb-1.5 text-[10px]">
+              <span class="font-extrabold text-violet-900">示範情境：</span>
+              <div class="inline-flex gap-1">
+                <button type="button" id="gd4cSceneBtn8F" class="px-2 py-0.5 rounded-lg bg-sky-600 text-white font-extrabold transition">① 給訪視 8F → 8Fb/8Fa</button>
+                <button type="button" id="gd4cSceneBtnCtrl" class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-950 border border-amber-400 font-extrabold transition">② 給控台 → 黃8b</button>
+              </div>
+            </div>
+            <table class="gdemo-tbl">
+              <thead><tr><th>姓名</th><th class="bg-violet-100 text-violet-900">5日 (同日)</th><th>6日</th></tr></thead>
+              <tbody>
+                <tr><td class="gdemo-name">徐惠珠</td><td id="gd4cSrc" class="font-extrabold">8b</td><td>8</td></tr>
+                <tr><td class="gdemo-name">鄭于宣 (訪視)</td><td id="gd4cTgt8F" class="font-bold" style="background:#A6C9EC;color:#000;">8F</td><td>8</td></tr>
+                <tr><td class="gdemo-name">王小明 (控台)</td><td id="gd4cTgtCtrl" class="gdemo-cell-ctrl">8</td><td>8</td></tr>
+              </tbody>
+            </table>
+            <div id="gd4cBar" class="mt-1.5 px-2 py-1.5 rounded-xl bg-slate-900 text-white flex items-center justify-between gap-1.5 text-[10px] opacity-30 transition">
+              <span id="gd4cBarTxt" class="font-bold truncate">點擊「8b」格即可拆出加班線</span>
+              <span id="gd4cSplitBtn" class="px-2 py-0.5 rounded-lg bg-emerald-600 text-white font-extrabold shrink-0">✂️ 拆出 +b</span>
+            </div>
+            <div class="gdemo-cursor" id="gd4cCur" style="left:110px;top:60px;">👆</div>
+            <div class="gdemo-step-caption">
+              <span id="gd4cCap">① 示範 A：徐惠珠 8b 拆出 +b 丟給訪視 8F</span>
+              <button type="button" data-guide-sub4-next="manual" class="px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-500 text-white text-[10px] font-extrabold shrink-0">下一個：手動 →</button>
+            </div>
+          </div>`;
+        const stage = document.getElementById('gd4cStage');
+        const cur = document.getElementById('gd4cCur');
+        const src = document.getElementById('gd4cSrc');
+        const tgt8F = document.getElementById('gd4cTgt8F');
+        const tgtCtrl = document.getElementById('gd4cTgtCtrl');
+        const bar = document.getElementById('gd4cBar');
+        const barTxt = document.getElementById('gd4cBarTxt');
+        const splitBtn = document.getElementById('gd4cSplitBtn');
+        const cap = document.getElementById('gd4cCap');
+        const btnS8F = document.getElementById('gd4cSceneBtn8F');
+        const btnSCtrl = document.getElementById('gd4cSceneBtnCtrl');
+        const nextSubBtn = container.querySelector('[data-guide-sub4-next]');
+        if (nextSubBtn) nextSubBtn.onclick = () => { guideTour.step4Sub = 'manual'; renderCurrentGuideStep(); };
+
+        const resetCells = () => {
+          src.className = 'font-extrabold'; src.style.backgroundColor = ''; src.textContent = '8b';
+          tgt8F.className = 'font-bold'; tgt8F.style.backgroundColor = '#A6C9EC'; tgt8F.style.color = '#000'; tgt8F.textContent = '8F';
+          tgtCtrl.className = 'gdemo-cell-ctrl'; tgtCtrl.style.backgroundColor = ''; tgtCtrl.textContent = '8';
+          bar.classList.add('opacity-30');
+          barTxt.textContent = '點擊「8b」格即可拆出加班線';
+          splitBtn.textContent = '✂️ 拆出 +b';
+          splitBtn.className = 'px-2 py-0.5 rounded-lg bg-emerald-600 text-white font-extrabold shrink-0';
+        };
+
+        const runSplitScene = (targetKind, autoCycle = true) => {
+          clearGuideDemoTimers();
+          resetCells();
+          if (targetKind === '8F') {
+            btnS8F.className = 'px-2 py-0.5 rounded-lg bg-sky-600 text-white font-extrabold shadow-2xs transition';
+            btnSCtrl.className = 'px-2 py-0.5 rounded-lg bg-amber-100 text-amber-950 border border-amber-400 font-extrabold transition';
+            cap.textContent = '① 示範 A（給訪視）：點擊徐惠珠「8b」格';
+          } else {
+            btnS8F.className = 'px-2 py-0.5 rounded-lg bg-sky-100 text-sky-900 border border-sky-300 font-extrabold transition';
+            btnSCtrl.className = 'px-2 py-0.5 rounded-lg bg-amber-500 text-white font-extrabold shadow-2xs transition';
+            cap.textContent = '② 示範 B（給控台）：點擊徐惠珠「8b」格';
+          }
+
+          moveCursorTo(stage, cur, src, 0.55, 0.6);
+
+          addGuideDemoTimer(() => {
+            cur.classList.add('pressing');
+            src.classList.add('gdemo-cell-pick');
+            bar.classList.remove('opacity-30');
+            barTxt.textContent = '已選：徐惠珠 5日 (8b)';
+            addGuideDemoTimer(() => cur.classList.remove('pressing'), 180);
+          }, 550);
+
+          addGuideDemoTimer(() => {
+            moveCursorTo(stage, cur, splitBtn, 0.5, 0.65);
+            addGuideDemoTimer(() => {
+              cur.classList.add('pressing');
+              barTxt.textContent = targetKind === '8F'
+                ? '✂️ 已拆出 +b！請點選同日訪視「8F」'
+                : '✂️ 已拆出 +b！請點選同日黃底控台「8」';
+              splitBtn.textContent = '✅ 拆線中 (+b)';
+              splitBtn.className = 'px-2 py-0.5 rounded-lg bg-violet-600 text-white font-extrabold shrink-0';
+              cap.textContent = targetKind === '8F'
+                ? '按「✂️ 拆出 +b」→ 點擊同日訪視「8F」'
+                : '按「✂️ 拆出 +b」→ 點擊同日黃底控台「8」';
+              addGuideDemoTimer(() => cur.classList.remove('pressing'), 180);
+            }, 500);
+          }, 1350);
+
+          addGuideDemoTimer(() => {
+            const targetCell = targetKind === '8F' ? tgt8F : tgtCtrl;
+            moveCursorTo(stage, cur, targetCell, 0.55, 0.6);
+            addGuideDemoTimer(() => {
+              cur.classList.add('pressing');
+              targetCell.classList.add('gdemo-cell-target');
+              src.className = 'gdemo-cell-changed gdemo-flash font-bold';
+              src.innerHTML = '<div class="text-[8px] text-slate-400 line-through leading-none">8b</div><div class="text-sky-700 font-black leading-tight">8</div>';
+              if (targetKind === '8F') {
+                tgt8F.className = 'gdemo-cell-changed gdemo-flash font-bold';
+                tgt8F.style.backgroundColor = '#A6C9EC';
+                tgt8F.innerHTML = '<div class="text-[8px] text-slate-700/75 line-through leading-none">8F</div><div class="text-slate-950 font-black leading-tight">8Fb</div>';
+                barTxt.textContent = '✅ 結果：徐惠珠 8b→8 ｜ 訪視鄭于宣 8F→8Fb（若8a則變8Fa）';
+                cap.textContent = '✅ 訪視結果：8F → 8Fb（若為 8a 給 8F 則為 8Fa）！';
+              } else {
+                tgtCtrl.className = 'gdemo-cell-ctrl gdemo-cell-changed gdemo-flash';
+                tgtCtrl.innerHTML = '<div class="text-[8px] text-amber-900/70 line-through leading-none">8</div><div class="text-black font-black leading-tight">8b</div>';
+                barTxt.textContent = '✅ 結果：徐惠珠 8b→8 ｜ 控台王小明 8→【黃 8b】';
+                cap.textContent = '✅ 控台結果：保留黃底標記 → 控台+8b（黃 8b）！';
+              }
+              addGuideDemoTimer(() => cur.classList.remove('pressing'), 220);
+            }, 520);
+          }, 2600);
+
+          if (autoCycle) {
+            addGuideDemoTimer(() => runSplitScene(targetKind === '8F' ? 'ctrl' : '8F', true), 5600);
+          }
+        };
+
+        if (btnS8F) btnS8F.onclick = () => runSplitScene('8F', true);
+        if (btnSCtrl) btnSCtrl.onclick = () => runSplitScene('ctrl', true);
+        addGuideDemoTimer(() => runSplitScene('8F', true), 80);
+        return;
+      }
+
+      // 4-4: 手動輸入換班（示範 10→8 與 8→10）
+      container.innerHTML = `
+        <div class="gdemo-stage" id="gd4dStage">
+          <table class="gdemo-tbl">
+            <thead><tr><th>姓名</th><th class="bg-amber-100 text-amber-900">5日</th><th>6日</th></tr></thead>
+            <tbody>
+              <tr><td class="gdemo-name">徐惠珠</td><td id="gd4dA" class="font-extrabold">10</td><td>8</td></tr>
+              <tr><td class="gdemo-name">鄭于宣</td><td id="gd4dB" class="font-extrabold">8</td><td>E</td></tr>
+            </tbody>
+          </table>
+          <div id="gd4dPopup" class="mt-1.5 p-2 rounded-xl bg-white border-2 border-amber-400 shadow-sm flex items-center justify-between gap-2 text-[10.5px] opacity-30 transition">
+            <span id="gd4dPopTitle" class="font-extrabold text-slate-800">手動修改視窗</span>
+            <div class="flex items-center gap-1">
+              <span id="gd4dBtn8" class="px-2 py-0.5 rounded bg-slate-100 border border-slate-300 font-black">8</span>
+              <span id="gd4dBtn10" class="px-2 py-0.5 rounded bg-slate-100 border border-slate-300 font-black">10</span>
+              <span id="gd4dBtnOk" class="px-2 py-0.5 rounded bg-teal-600 text-white font-bold">儲存</span>
+            </div>
+          </div>
+          <div class="gdemo-cursor" id="gd4dCur" style="left:110px;top:38px;">👆</div>
+          <div class="gdemo-step-caption">
+            <span id="gd4dCap">① 點擊徐惠珠「10」→ 手動點選改為「8」</span>
+            <span class="text-[9.5px] text-amber-300 shrink-0">手動示範</span>
+          </div>
+        </div>`;
+      const stage = document.getElementById('gd4dStage');
+      const cur = document.getElementById('gd4dCur');
+      const cA = document.getElementById('gd4dA'), cB = document.getElementById('gd4dB');
+      const pop = document.getElementById('gd4dPopup'), popT = document.getElementById('gd4dPopTitle');
+      const b8 = document.getElementById('gd4dBtn8'), b10 = document.getElementById('gd4dBtn10');
+      const cap = document.getElementById('gd4dCap');
+
+      const runLoop = () => {
+        cA.className = 'font-extrabold'; cA.textContent = '10';
+        cB.className = 'font-extrabold'; cB.textContent = '8';
+        pop.classList.add('opacity-30');
+        popT.textContent = '請點選要手動修改的儲存格';
+        b8.className = 'px-2 py-0.5 rounded bg-slate-100 border border-slate-300 font-black';
+        b10.className = 'px-2 py-0.5 rounded bg-slate-100 border border-slate-300 font-black';
+        cap.textContent = '① 點擊「徐惠珠 10」格開啟手動輸入';
+        moveCursorTo(stage, cur, cA, 0.55, 0.6);
+
+        addGuideDemoTimer(() => { cur.classList.add('pressing'); cA.classList.add('gdemo-cell-pick'); pop.classList.remove('opacity-30'); popT.textContent = '✏️ 修改：徐惠珠 5日 (原 10)'; addGuideDemoTimer(() => cur.classList.remove('pressing'), 180); }, 550);
+        addGuideDemoTimer(() => { moveCursorTo(stage, cur, b8, 0.5, 0.65); addGuideDemoTimer(() => { cur.classList.add('pressing'); b8.className = 'px-2 py-0.5 rounded bg-sky-600 text-white border border-sky-700 font-black'; cA.className = 'gdemo-cell-changed gdemo-flash font-bold'; cA.innerHTML = '<div class="text-[8px] text-slate-400 line-through leading-none">10</div><div class="text-sky-700 font-black leading-tight">8</div>'; cap.textContent = '② 接著點另一人「鄭于宣 8」→ 手動點選改為「10」'; addGuideDemoTimer(() => cur.classList.remove('pressing'), 200); }, 500); }, 1350);
+        addGuideDemoTimer(() => { b8.className = 'px-2 py-0.5 rounded bg-slate-100 border border-slate-300 font-black'; moveCursorTo(stage, cur, cB, 0.55, 0.6); addGuideDemoTimer(() => { cur.classList.add('pressing'); cB.classList.add('gdemo-cell-pick'); popT.textContent = '✏️ 修改：鄭于宣 5日 (原 8)'; addGuideDemoTimer(() => cur.classList.remove('pressing'), 180); }, 500); }, 2650);
+        addGuideDemoTimer(() => { moveCursorTo(stage, cur, b10, 0.5, 0.65); addGuideDemoTimer(() => { cur.classList.add('pressing'); b10.className = 'px-2 py-0.5 rounded bg-sky-600 text-white border border-sky-700 font-black'; cB.className = 'gdemo-cell-changed gdemo-flash font-bold'; cB.innerHTML = '<div class="text-[8px] text-slate-400 line-through leading-none">8</div><div class="text-sky-700 font-black leading-tight">10</div>'; cap.textContent = '✅ 兩人手動輸入完成（10↔8），自動同步正式班表與 Log！'; addGuideDemoTimer(() => cur.classList.remove('pressing'), 220); }, 500); }, 3750);
+        addGuideDemoTimer(runLoop, 6300);
+      };
+      addGuideDemoTimer(runLoop, 80);
+    }
+
+    function renderGuideStepPills(containerEl, steps) {
+      if (!containerEl) return;
+      containerEl.innerHTML = steps.map((s, idx) => {
+        const active = idx === guideTour.stepIdx;
+        const done = idx < guideTour.stepIdx;
+        const cls = active
+          ? 'bg-sky-600 text-white border-sky-600 font-extrabold shadow-2xs'
+          : (done ? 'bg-emerald-50 text-emerald-700 border-emerald-300 font-bold' : 'bg-white text-slate-500 border-slate-300 font-semibold hover:bg-slate-100');
+        return `<button type="button" data-guide-jump="${idx}" class="px-2 py-0.5 rounded-lg border text-[10.5px] whitespace-nowrap transition ${cls}">${s.shortLabel}</button>`;
+      }).join('');
+      containerEl.querySelectorAll('[data-guide-jump]').forEach(btn => {
+        btn.onclick = () => {
+          guideTour.stepIdx = parseInt(btn.dataset.guideJump, 10);
+          renderCurrentGuideStep();
+        };
+      });
+    }
+
+    function renderCurrentGuideStep() {
+      if (!guideTour.active) return;
+      clearGuideDemoTimers();
+      restoreGuideSwapUiSnapshot({ clearSnapshot: false });
+
+      const steps = getCurrentGuideSteps();
+      if (guideTour.stepIdx < 0) guideTour.stepIdx = 0;
+      if (guideTour.stepIdx >= steps.length) {
+        stopGuideTour(true);
+        showToast('🎉 已完成操作導覽！');
+        return;
+      }
+
+      const step = steps[guideTour.stepIdx];
+      guideTour.useCardModal = !!step.useCardModal;
+
+      if (guideTour.useCardModal) {
+        // ---- STEP 4 ONLY: Popup Window (#guideTourCard) for 換班方式說明 ----
+        setGuideElVisible('guideInlineNav', false);
+        setGuideElVisible('guideTourCard', true);
+
+        const badgeEl = document.getElementById('guideCardStepBadge');
+        const areaTitleEl = document.getElementById('guideCardAreaTitle');
+        const dotsEl = document.getElementById('guideCardStepDots');
+        const bodyEl = document.getElementById('guideCardBody');
+        const prevBtn = document.getElementById('btnGuideTourPrev');
+        const nextBtn = document.getElementById('btnGuideTourNext');
+
+        if (badgeEl) badgeEl.textContent = step.badgeText || `步驟 ${guideTour.stepIdx + 1} / ${steps.length}`;
+        if (areaTitleEl) areaTitleEl.textContent = '🔄 換班方式操作';
+        renderGuideStepPills(dotsEl, steps);
+
+        const sub = guideTour.step4Sub || 'direct';
+        const subTabs = [
+          {
+            key: 'direct',
+            label: '✋ 單格交換',
+            desc: '按住任一格直接拖拉至<strong>同一天</strong>另一位同仁格放開即互換（限同日）。'
+          },
+          {
+            key: 'range',
+            label: '↔️ 整段互換',
+            desc: '橫向拖拉框選連續多日 → 按住選取區往下拖向換班對象放開即整段對調。'
+          },
+          {
+            key: 'split',
+            label: '✂️ 點換/拆線',
+            desc: '<div class="space-y-1">'
+              + '<div>• <strong>給訪視 8F：</strong>8b（或 8a）點選 → 按 <strong>✂️ 拆出 +b</strong> 丟給同日 <strong>8F</strong> → 結果 <strong>8Fb</strong>（若 8a 給 8F 則為 <strong>8Fa</strong>）。</div>'
+              + '<div>• <strong>給控台：</strong>8b 拆出 <strong>+b</strong> 丟給黃底控台，原控台標記不清除 → 結果 <strong>控台+8b（<span style="background:#FFFF00;color:#000;padding:0 5px;border:1px solid #d97706;border-radius:4px;font-weight:900;">黃8b</span>）</strong>。</div>'
+              + '</div>'
+          },
+          {
+            key: 'manual',
+            label: '✏️ 手動輸入',
+            desc: '點同仁 A 的 <strong>10</strong> 手動改選 <code>8</code> → 再點同仁 B 的 <strong>8</strong> 手動改選 <code>10</code> 即完成。'
+          }
+        ];
+        const activeSub = subTabs.find(t => t.key === sub) || subTabs[0];
+
+        bodyEl.innerHTML = `
+          <h4 class="text-sm font-black text-slate-900 leading-snug">${step.title}</h4>
+          <div class="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+            ${subTabs.map(t => `
+              <button type="button" data-guide-sub4="${t.key}" class="py-1.5 px-1 rounded-lg text-[10.5px] font-extrabold transition ${t.key === sub ? 'bg-teal-600 text-white shadow-xs' : 'bg-white text-slate-600 hover:text-slate-900'}">${t.label}</button>
+            `).join('')}
+          </div>
+          <div class="text-[11.5px] leading-relaxed text-slate-700 bg-teal-50/70 border border-teal-200 rounded-xl px-2.5 py-2">${activeSub.desc}</div>
+          <div id="guideDemoStageHost"></div>`;
+
+        bodyEl.querySelectorAll('[data-guide-sub4]').forEach(btn => {
+          btn.onclick = () => {
+            guideTour.step4Sub = btn.dataset.guideSub4;
+            renderCurrentGuideStep();
+          };
+        });
+
+        if (prevBtn) prevBtn.disabled = guideTour.stepIdx === 0;
+        if (nextBtn) nextBtn.textContent = (guideTour.stepIdx === steps.length - 1) ? '🎉 完成導覽' : '下一步 →';
+
+        const el = step.getTarget ? step.getTarget() : null;
+        highlightGuideTarget(el, step.pointerLabel, { scroll: true, retrigger: true, frameMode: 'ring', badgePos: 'auto', noMask: false });
+        mountStep4CardDemo(document.getElementById('guideDemoStageHost'));
+        addGuideDemoTimer(() => scheduleGuideReposition(), 360);
+      } else {
+        // ---- STEPS 1, 2, 3, 5, 6 (and other areas): NO popup window! Only sleek floating "下一步" pill ----
+        setGuideElVisible('guideTourCard', false);
+        setGuideElVisible('guideInlineNav', true);
+
+        const inBadge = document.getElementById('guideInlineBadge');
+        const inPrev = document.getElementById('btnGuideInlinePrev');
+        const inNext = document.getElementById('btnGuideInlineNext');
+
+        if (inBadge) inBadge.textContent = step.badgeText || `${guideTour.stepIdx + 1}/${steps.length}`;
+        setGuideInlineLabel(step.inlineTitle || step.shortLabel || '');
+        if (inPrev) inPrev.disabled = guideTour.stepIdx === 0;
+        if (inNext) inNext.textContent = (guideTour.stepIdx === steps.length - 1) ? '🎉 完成' : '下一步 →';
+
+        if (step.demoType) {
+          runDirectInPageDemo(step.demoType);
+        } else {
+          const el = step.getTarget ? step.getTarget() : null;
+          highlightGuideTarget(el, step.pointerLabel, { scroll: true, retrigger: false, frameMode: 'box', badgePos: 'auto', noMask: true });
+        }
+      }
+    }
+
+    function startGuideTourForArea(area) {
+      closeModal();
+      guideTour.area = area;
+      guideTour.step4Sub = 'direct';
+      guideTour.stepIdx = 0;
+
+      if (state.portalMode !== area) {
+        guideTour.pendingArea = area;
+        guideTour.active = false;
+        hideGuideTourVisuals();
+        enterPortalMode(area);
+        return;
+      }
+
+      guideTour.pendingArea = null;
+      guideTour.active = true;
+      renderCurrentGuideStep();
+    }
+
+    function openGuideSectionPickerModal() {
+      stopGuideTour(true);
+      showModal('📖 選擇要導覽的區塊', `
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <button type="button" data-pick-guide="swap"
+            class="p-4 rounded-2xl border-2 border-sky-400 bg-sky-50/70 hover:bg-sky-100 text-center space-y-1 shadow-xs transition">
+            <div class="text-2xl">🔄</div>
+            <div class="text-sm font-black text-sky-900">換班區塊</div>
+          </button>
+
+          <button type="button" data-pick-guide="preview"
+            class="p-4 rounded-2xl border-2 border-amber-300 bg-amber-50/60 hover:bg-amber-100 text-center space-y-1 shadow-xs transition">
+            <div class="text-2xl">👀</div>
+            <div class="text-sm font-black text-amber-900">預覽班表</div>
+          </button>
+
+          <button type="button" data-pick-guide="pleave"
+            class="p-4 rounded-2xl border-2 border-rose-300 bg-rose-50/60 hover:bg-rose-100 text-center space-y-1 shadow-xs transition">
+            <div class="text-2xl">⏱️</div>
+            <div class="text-sm font-black text-rose-900">P休請假登入</div>
+          </button>
+
+          <button type="button" data-pick-guide="whereami"
+            class="p-4 rounded-2xl border-2 border-indigo-300 bg-indigo-50/60 hover:bg-indigo-100 text-center space-y-1 shadow-xs transition">
+            <div class="text-2xl">📍</div>
+            <div class="text-sm font-black text-indigo-900">我在哪裡</div>
+          </button>
+        </div>
+      `, [
+        { text: '取消', className: 'px-3.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-semibold', onClick: closeModal }
+      ]);
+
+      document.querySelectorAll('[data-pick-guide]').forEach(btn => {
+        btn.onclick = () => startGuideTourForArea(btn.dataset.pickGuide);
+      });
+    }
+
+    // Hook invoked automatically by enterPortalMode(mode)
+    window.onPortalModeEnteredForGuide = mode => {
+      if (guideTour.pendingArea && mode === guideTour.pendingArea) {
+        const targetArea = guideTour.pendingArea;
+        guideTour.pendingArea = null;
+        guideTour.area = targetArea;
+        guideTour.stepIdx = 0;
+        guideTour.active = true;
+        setTimeout(() => {
+          if (guideTour.active && state.portalMode === targetArea) {
+            renderCurrentGuideStep();
+          }
+        }, 280);
+      } else if (guideTour.active && mode === 'home' && !guideTour.pendingArea) {
+        stopGuideTour(true);
+      }
+    };
+
+    // Hook invoked automatically by switchMonth() so clicking ◀ / ▶ during tour updates seamlessly!
+    window.onMonthSwitchedForGuide = () => {
+      if (!guideTour.active) return;
+      clearGuideDemoTimers();
+      guideTour.tempCellsRestore = [];
+      guideTour.swapUiSnapshot = null; // Fresh month -> fresh UI snapshot
+      setTimeout(() => {
+        if (guideTour.active) renderCurrentGuideStep();
+      }, 120);
+    };
+
+    function bindGuideTourEvents() {
+      hideGuideTourVisuals();
+      if (guideTour.listenersBound) return;
+      guideTour.listenersBound = true;
+
+      const btnPortalGuide = document.getElementById('btnPortalOpenGuide');
+      if (btnPortalGuide) btnPortalGuide.onclick = openGuideSectionPickerModal;
+
+      const btnSwapGuide = document.getElementById('btnSwapOpenGuide');
+      if (btnSwapGuide) btnSwapGuide.onclick = () => startGuideTourForArea('swap');
+
+      const btnMobSwapGuide = document.getElementById('btnMobSwapOpenGuide');
+      if (btnMobSwapGuide) {
+        btnMobSwapGuide.onclick = () => {
+          state.swapUi.mobileToolsOpen = false;
+          const drw = document.getElementById('mobileSwapToolsDrawer');
+          if (drw) drw.classList.remove('mobile-drawer-open');
+          startGuideTourForArea('swap');
+        };
+      }
+
+      const goPrev = () => {
+        if (!guideTour.active) return;
+        if (guideTour.stepIdx > 0) {
+          guideTour.stepIdx--;
+          renderCurrentGuideStep();
+        }
+      };
+      const goNext = () => {
+        if (!guideTour.active) return;
+        const steps = getCurrentGuideSteps();
+        if (guideTour.stepIdx < steps.length - 1) {
+          guideTour.stepIdx++;
+          renderCurrentGuideStep();
+        } else {
+          stopGuideTour(true);
+          showToast('🎉 導覽完成！');
+        }
+      };
+
+      // Step 4 Popup Card controls
+      const btnClose = document.getElementById('btnGuideTourClose');
+      if (btnClose) btnClose.onclick = () => stopGuideTour(true);
+      const btnMenu = document.getElementById('btnGuideTourMenu');
+      if (btnMenu) btnMenu.onclick = openGuideSectionPickerModal;
+      const btnPrev = document.getElementById('btnGuideTourPrev');
+      if (btnPrev) btnPrev.onclick = goPrev;
+      const btnNext = document.getElementById('btnGuideTourNext');
+      if (btnNext) btnNext.onclick = goNext;
+
+      // Compact Inline "下一步" Pill controls (Steps 1, 2, 3, 5, 6)
+      const btnInClose = document.getElementById('btnGuideInlineClose');
+      if (btnInClose) btnInClose.onclick = () => stopGuideTour(true);
+      const btnInPrev = document.getElementById('btnGuideInlinePrev');
+      if (btnInPrev) btnInPrev.onclick = goPrev;
+      const btnInNext = document.getElementById('btnGuideInlineNext');
+      if (btnInNext) btnInNext.onclick = goNext;
+
+      window.addEventListener('resize', scheduleGuideReposition);
+      window.addEventListener('scroll', scheduleGuideReposition, true);
+      window.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && guideTour.active) {
+          stopGuideTour(true);
+        }
+      });
+    }
+
     // Boot Application
     window.addEventListener('DOMContentLoaded', async () => {
       state._suppressCloudPush = true;
@@ -23270,6 +25337,7 @@
       bindRulesTabEvents();
       syncAutomationButtonUI();
         bindPortalEvents();
+        bindGuideTourEvents();
         if (!dbStore.schedules[monthDocId(state.year, state.month)]) {
           await applyGovHolidaysForCurrentMonth(false);
         }
@@ -24719,10 +26787,17 @@ service cloud.firestore {
         errEl.classList.remove('hidden');
       };
       const submitPasscode = async () => {
+        const opInp = el('passcodeOperatorNameInput');
         const inp = el('passcodeInput');
         const btn = el('btnPasscodeSubmit');
         const errEl = el('passcodeErrMsg');
         if (errEl) errEl.classList.add('hidden');
+        const opNameCheck = String(opInp ? opInp.value : '').trim();
+        if (!opNameCheck) {
+          showPasscodeErr('請輸入您的稱號或代號');
+          opInp?.focus();
+          return;
+        }
         const pin = String(inp ? inp.value : '').trim();
         if (!pin) {
           showPasscodeErr('請輸入操作密碼');
@@ -24875,15 +26950,18 @@ service cloud.firestore {
         const sub = el('passcodeModalSubtitle');
         const errEl = el('passcodeErrMsg');
         const inp = el('passcodeInput');
-        if (title) title.textContent = targetMode === 'preview' ? '預覽班表 — 請輸入操作密碼' : (targetMode === 'pleave' ? 'P休請假登入 — 請輸入操作密碼' : (targetMode === 'whereami' ? '我在哪裡 — 請輸入操作密碼' : '換班區塊 — 請輸入操作密碼'));
-        if (sub) sub.textContent = '無須 Google 登入，驗證通過即可同步使用';
+        if (title) title.textContent = targetMode === 'preview' ? '預覽班表 — 請輸入稱號／代號與密碼' : (targetMode === 'pleave' ? 'P休請假登入 — 請輸入稱號／代號與密碼' : (targetMode === 'whereami' ? '我在哪裡 — 請輸入稱號／代號與密碼' : '換班區塊 — 請輸入稱號／代號與密碼'));
+        if (sub) sub.textContent = '請輸入您的稱號／代號（協作與換班紀錄辨識）及操作密碼';
         if (errEl) errEl.classList.add('hidden');
         const opInp = el('passcodeOperatorNameInput');
         if (opInp) opInp.value = cloud.customOperatorName || '';
         if (inp) { inp.value = ''; inp.type = 'password'; }
         el('cloudAuthOverlay')?.classList.add('hidden');
         if (overlay) overlay.classList.remove('hidden');
-        setTimeout(() => inp?.focus(), 60);
+        setTimeout(() => {
+          if (opInp && !String(opInp.value || '').trim()) opInp.focus();
+          else inp?.focus();
+        }, 60);
       };
       window.promptCloudLogin = (msg, targetMode = null) => {
         cloud.pendingPortalMode = targetMode;
