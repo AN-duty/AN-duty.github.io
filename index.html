@@ -18637,10 +18637,45 @@
       return { schedule: finalSchedule, lowConfCells, learnedRoster: effectiveRoster, cellPreviewMap };
     }
 
-    // Engine B (Optional Ultra-Accurate AI Vision via Gemini Flash — 99%+ Traditional Chinese BiauKai accuracy!)
-    async function runDoctorScheduleGeminiVision(img, quadFrac, targetYear, targetMonth, rosterList, apiKey, onProgress) {
+    // Engine B (Optional Ultra-Accurate AI Vision via Gemini — 99%+ Traditional Chinese BiauKai accuracy!)
+    async function discoverAvailableGeminiVisionModels(apiKey) {
+      try {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+        if (!resp.ok) return [];
+        const data = await resp.json();
+        const list = Array.isArray(data?.models) ? data.models : [];
+        const skipRe = /(embedding|imagen|veo|tts|live|transcribe|image|aqa|bisociat|robotics|nano-banana|omni)/i;
+        return list
+          .filter(m => m && m.name && Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+          .map(m => String(m.name).replace(/^models\//, ''))
+          .filter(id => /^gemini-/i.test(id) && !skipRe.test(id));
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function extractJsonObjectFromGeminiResponse(json) {
+      const parts = json?.candidates?.[0]?.content?.parts;
+      if (!Array.isArray(parts) || parts.length === 0) return null;
+      // Skip thinking parts (thought: true) in Gemini 3.x / 4 models and take final output text
+      const answerParts = parts.filter(p => p && typeof p.text === 'string' && !p.thought);
+      const rawTxt = (answerParts.length > 0 ? answerParts.map(p => p.text).join('\n') : (parts[parts.length - 1]?.text || '')).trim();
+      const cleaned = rawTxt.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/, '').trim();
+      try {
+        return JSON.parse(cleaned);
+      } catch (_) {
+        const s = cleaned.indexOf('{');
+        const e = cleaned.lastIndexOf('}');
+        if (s !== -1 && e > s) {
+          return JSON.parse(cleaned.slice(s, e + 1));
+        }
+        throw new Error('模型回傳非 JSON 格式');
+      }
+    }
+
+    async function runDoctorScheduleGeminiVision(img, quadFrac, targetYear, targetMonth, rosterList, apiKey, onProgress, preferredModel = 'auto') {
       const report = (pct, msg) => { if (typeof onProgress === 'function') onProgress(pct, msg); };
-      report(15, '📐 正在將照片拉平並壓縮為高解析表格影像...');
+      report(12, '📐 正在將照片拉平並壓縮為高解析表格影像...');
       const flatCanvas = warpDoctorTableFlat(img, quadFrac, 1600);
       const dataUrl = flatCanvas.toDataURL('image/jpeg', 0.92);
       const base64 = dataUrl.split(',')[1];
@@ -18656,59 +18691,102 @@ ${rosterHint}
 請輸出嚴格 JSON 物件，key 為日期字串 "1" 到 "${daysCount}"，格式如下（不要加任何說明文字或 markdown）：
 {"1":{"onCall":"","day1":"","day2":"","day3":"","endo":"","isHolidayOnly":false}}`;
 
-      const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+      const defaultModels = [
+        'gemini-3.8-flash',
+        'gemini-4-hydrogen',
+        'gemini-3.5-flash-lite',
+        'gemini-helium',
+        'gemini-3.6-flash',
+        'gemini-3-flash-preview'
+      ];
+      const candidateModels = (preferredModel && preferredModel !== 'auto')
+        ? [preferredModel, ...defaultModels.filter(m => m !== preferredModel)]
+        : [...defaultModels];
+
+      const tryModelOnce = async model => {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: 'image/jpeg', data: base64 } }
+              ]
+            }],
+            generationConfig: {
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+        if (!resp.ok) {
+          const errJson = await resp.json().catch(() => ({}));
+          const msg = errJson?.error?.message || `HTTP ${resp.status}`;
+          const err = new Error(msg);
+          err.status = resp.status;
+          throw err;
+        }
+        const json = await resp.json();
+        return extractJsonObjectFromGeminiResponse(json);
+      };
+
+      const buildFinalOutput = (parsed, usedModel) => {
+        const finalSchedule = {};
+        const discovered = new Set(rosterList || []);
+        for (let d = 1; d <= daysCount; d++) {
+          const k = String(d);
+          const r = parsed[k] || parsed[d] || {};
+          const isHol = isDayHolidayForTarget(targetYear, targetMonth, d) || !!r.isHolidayOnly;
+          const ent = {
+            onCall: String(r.onCall || '').trim(),
+            day1: isHol ? '' : String(r.day1 || '').trim(),
+            day2: isHol ? '' : String(r.day2 || '').trim(),
+            day3: isHol ? '' : String(r.day3 || '').trim(),
+            endo: isHol ? '' : String(r.endo || '').trim(),
+            isHolidayOnly: isHol
+          };
+          finalSchedule[k] = ent;
+          ['onCall', 'day1', 'day2', 'day3', 'endo'].forEach(sk => { if (ent[sk]) discovered.add(ent[sk]); });
+        }
+        report(100, `✅ AI 視覺辨識完成（${usedModel}）！請核對下方結果後按「儲存麻醫班表」`);
+        return { schedule: finalSchedule, lowConfCells: new Set(), learnedRoster: Array.from(discovered), cellPreviewMap: {} };
+      };
+
+      const tried = new Set();
       let lastErr = null;
-      for (let mIdx = 0; mIdx < models.length; mIdx++) {
-        const model = models[mIdx];
-        report(35 + mIdx * 20, `🤖 正在透過 ${model} AI 視覺高精度辨識中文班表...`);
+      for (let mIdx = 0; mIdx < candidateModels.length; mIdx++) {
+        const model = candidateModels[mIdx];
+        tried.add(model);
+        report(25 + Math.min(55, mIdx * 10), `🤖 正在透過 ${model} AI 視覺高精度辨識中文班表...`);
         try {
-          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{
-                parts: [
-                  { text: prompt },
-                  { inline_data: { mime_type: 'image/jpeg', data: base64 } }
-                ]
-              }],
-              generationConfig: {
-                temperature: 0.0,
-                responseMimeType: 'application/json'
-              }
-            })
-          });
-          if (!resp.ok) {
-            const errJson = await resp.json().catch(() => ({}));
-            throw new Error(errJson?.error?.message || `HTTP ${resp.status}`);
+          const parsed = await tryModelOnce(model);
+          if (parsed && typeof parsed === 'object') {
+            return buildFinalOutput(parsed, model);
           }
-          const json = await resp.json();
-          const rawTxt = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          const cleaned = rawTxt.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
-          const parsed = JSON.parse(cleaned);
-          const finalSchedule = {};
-          const discovered = new Set(rosterList || []);
-          for (let d = 1; d <= daysCount; d++) {
-            const k = String(d);
-            const r = parsed[k] || parsed[d] || {};
-            const isHol = isDayHolidayForTarget(targetYear, targetMonth, d) || !!r.isHolidayOnly;
-            const ent = {
-              onCall: String(r.onCall || '').trim(),
-              day1: isHol ? '' : String(r.day1 || '').trim(),
-              day2: isHol ? '' : String(r.day2 || '').trim(),
-              day3: isHol ? '' : String(r.day3 || '').trim(),
-              endo: isHol ? '' : String(r.endo || '').trim(),
-              isHolidayOnly: isHol
-            };
-            finalSchedule[k] = ent;
-            ['onCall', 'day1', 'day2', 'day3', 'endo'].forEach(sk => { if (ent[sk]) discovered.add(ent[sk]); });
+        } catch (err) {
+          lastErr = err;
+          if (err && /API key not valid|API_KEY_INVALID|invalid api key/i.test(String(err.message || ''))) {
+            throw err;
           }
-          report(100, `✅ AI 視覺辨識完成（${model}）！請核對下方結果後按「儲存麻醫班表」`);
-          return { schedule: finalSchedule, lowConfCells: new Set(), learnedRoster: Array.from(discovered), cellPreviewMap: {} };
+        }
+      }
+
+      // Dynamic future-proof fallback: query ListModels on this API key & try newest available model automatically!
+      report(82, '🔎 正在自動偵測您金鑰目前可用的最新 Gemini 視覺模型...');
+      const discoveredModels = (await discoverAvailableGeminiVisionModels(apiKey)).filter(m => !tried.has(m));
+      for (let i = 0; i < Math.min(3, discoveredModels.length); i++) {
+        const model = discoveredModels[i];
+        report(86 + i * 4, `🤖 自動改用偵測到的可用模型：${model}...`);
+        try {
+          const parsed = await tryModelOnce(model);
+          if (parsed && typeof parsed === 'object') {
+            return buildFinalOutput(parsed, model);
+          }
         } catch (err) {
           lastErr = err;
         }
       }
+
       throw lastErr || new Error('AI 視覺辨識呼叫失敗');
     }
 
@@ -18996,8 +19074,16 @@ ${rosterHint}
             <!-- Optional AI Vision Bar (Zero server cost, local-only API key, 99%+ Traditional Chinese BiauKai accuracy!) -->
             <div id="wbDocAiBar" class="hidden p-2.5 rounded-xl bg-violet-50 border border-violet-300 flex flex-wrap items-center gap-2">
               <span class="font-extrabold text-violet-950 shrink-0">🤖 Gemini AI 視覺辨識（繁中標楷體 99% 準確）：</span>
-              <input id="wbDocAiKeyInp" type="password" value="${escapeHtmlText(savedAiKey)}" placeholder="貼上 Google AI Studio 免費 API Key（僅存本機瀏覽器，不上傳雲端）"
-                class="flex-1 min-w-[220px] px-2.5 py-1.5 border border-violet-300 rounded-xl bg-white font-mono text-[11px]" />
+              <input id="wbDocAiKeyInp" type="password" value="${escapeHtmlText(savedAiKey)}" placeholder="貼上 Google AI Studio API Key（僅存本機瀏覽器，不上傳雲端）"
+                class="flex-1 min-w-[200px] px-2.5 py-1.5 border border-violet-300 rounded-xl bg-white font-mono text-[11px]" />
+              <select id="wbDocAiModelSel" class="px-2 py-1.5 border border-violet-300 rounded-xl bg-white font-bold text-violet-950 text-[11px] cursor-pointer" title="選擇使用的 Gemini 視覺模型（自動模式會依序嘗試最新可用模型）">
+                <option value="auto" selected>自動（優先 3.8 Flash）</option>
+                <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+                <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                <option value="gemini-helium">gemini-helium</option>
+                <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+              </select>
               <button type="button" id="btnWbDocRunAiOcr" disabled class="px-3.5 py-1.5 bg-violet-600 hover:bg-violet-700 disabled:opacity-40 text-white rounded-xl font-extrabold shadow-xs transition">
                 ✨ 立即 AI 辨識整張 JPG
               </button>
@@ -19706,9 +19792,10 @@ ${rosterHint}
           try { localStorage.setItem(DOC_AI_KEY_STORAGE, keyVal); } catch (_) {}
           setOcrBusy(true, '🤖 正在呼叫 Gemini AI 視覺高精度辨識中文班表...', 10);
           try {
+            const prefModel = document.getElementById('wbDocAiModelSel')?.value || 'auto';
             const out = await runDoctorScheduleGeminiVision(uploadedImg, quadFrac, targetYear, targetMonth, rosterArr, keyVal, (pct, msg) => {
               setOcrBusy(true, msg, pct);
-            });
+            }, prefModel);
             applyOcrOutput(out);
             showToast('✨ Gemini AI 視覺辨識完成！請核對後點「儲存麻醫班表」');
           } catch (err) {
