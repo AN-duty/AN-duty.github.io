@@ -2912,6 +2912,10 @@
               <input id="quickToggleHolWorkChk" type="checkbox" class="accent-sky-600 rounded" />
               <span>假日班</span>
             </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer select-none font-semibold text-indigo-700" title="勾選後於「假日班」後方顯示每人 E(含Ea/Eb/EF)、N、10、12、9R、10R 次數統計">
+              <input id="quickToggleShiftCountsChk" type="checkbox" class="accent-indigo-600 rounded" />
+              <span>班別次數</span>
+            </label>
             <label class="inline-flex items-center gap-1 cursor-pointer select-none font-semibold text-slate-700">
               <input id="quickToggleOtStatsChk" type="checkbox" class="accent-amber-600 rounded" />
               <span>加班線(a/b/c)</span>
@@ -3701,9 +3705,17 @@
                 <input id="chkShowHolidayWorkStat" type="checkbox" class="accent-sky-600 rounded" />
                 <span>顯示右側「假日班」統計</span>
               </label>
+              <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 cursor-pointer">
+                <input id="chkShowShiftCountStats" type="checkbox" class="accent-indigo-600 rounded" />
+                <span>顯示右側「班別次數 (E/N/10/12/9R/10R)」統計（位於假日班後方）</span>
+              </label>
               <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 cursor-pointer">
                 <input id="chkShowOvertimeStats" type="checkbox" class="accent-amber-600 rounded" />
                 <span>顯示右側「加班線 a / b / c」分開統計（包小夜計 Ea/Eb/EF）</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800 cursor-pointer select-none" title="預設未勾選：匯入的紅字預假班別（紅 OFF、V 等）鎖定防誤動；勾選後可自由修改或清除">
+                <input id="chkAllowEditPreLeave" type="checkbox" class="accent-rose-600 rounded" />
+                <span>🔓 允許更改預假紅字班別（紅字 OFF / V）</span>
               </label>
             </div>
           </div>
@@ -5091,7 +5103,9 @@
       dayDemandOverrides: {},   // day -> presetId (per-month right-click date demand override)
       enableExtra10: true,
       showHolidayWorkStat: true,
+      showShiftCountStats: false,
       showOvertimeStats: true,
+      allowEditPreLeave: false,
       holidays: [1],
       holidayNames: { 1: '開國紀念日' },
       dayEvents: {},            // day -> { bg, text, note }
@@ -5279,8 +5293,14 @@
             if (typeof dbStore.settings.showHolidayWorkStat === 'boolean') {
               state.showHolidayWorkStat = dbStore.settings.showHolidayWorkStat;
             }
+            if (typeof dbStore.settings.showShiftCountStats === 'boolean') {
+              state.showShiftCountStats = dbStore.settings.showShiftCountStats;
+            }
             if (typeof dbStore.settings.showOvertimeStats === 'boolean') {
               state.showOvertimeStats = dbStore.settings.showOvertimeStats;
+            }
+            if (typeof dbStore.settings.allowEditPreLeave === 'boolean') {
+              state.allowEditPreLeave = dbStore.settings.allowEditPreLeave;
             }
             if (dbStore.settings.colors) {
               const savedColors = { ...dbStore.settings.colors };
@@ -5451,7 +5471,9 @@
           lineNotifyConfig: normalizeLineNotifyConfig(state.lineNotifyConfig),
           enableExtra10: state.enableExtra10,
           showHolidayWorkStat: state.showHolidayWorkStat,
+          showShiftCountStats: !!state.showShiftCountStats,
           showOvertimeStats: state.showOvertimeStats,
+          allowEditPreLeave: !!state.allowEditPreLeave,
           colors: state.colors,
           colorDefaultsVersion: COLOR_DEFAULTS_VERSION,
           brushConfig: state.brushConfig,
@@ -5695,7 +5717,36 @@
       return state.schedule[cellKey(staffId, day)] || '';
     }
 
+    let _lastPreLeaveLockToastAt = 0;
+    function isPreLeaveCellLocked(staffId, day) {
+      if (state.allowEditPreLeave) return false;
+      const k = cellKey(staffId, day);
+      return !!(state.preLeaveMarks && state.preLeaveMarks[k]);
+    }
+    function notifyPreLeaveCellLocked() {
+      const now = Date.now();
+      if (now - _lastPreLeaveLockToastAt < 1200) return;
+      _lastPreLeaveLockToastAt = now;
+      showToast('🔒 預假紅字班別（紅 OFF / V）已鎖定防誤動；如需修改請至「⚙️ 人力需求與假日設定」勾選解鎖');
+    }
+
+    function tallyNurseKeyShiftCounts(shift, acc) {
+      const s = String(shift || '').trim();
+      if (!s) return;
+      const baseS = (typeof parseOvertimeShift === 'function' ? (parseOvertimeShift(s).base || s) : s).trim();
+      if (['E', 'Ea', 'Eb', 'EF'].includes(s) || baseS === 'E' || baseS === 'EF') acc.E++;
+      else if (s === 'N' || baseS === 'N') acc.N++;
+      else if (s === '10' || baseS === '10') acc.S10++;
+      else if (s === '12' || baseS === '12') acc.S12++;
+      else if (s === '9R' || baseS === '9R') acc.R9++;
+      else if (s === '10R' || baseS === '10R') acc.R10++;
+    }
+
     function setShift(staffId, day, shift, forcePreRed = false) {
+      if (!forcePreRed && isPreLeaveCellLocked(staffId, day)) {
+        notifyPreLeaveCellLocked();
+        return false;
+      }
       const k = cellKey(staffId, day);
       const val = String(shift || '').trim();
       const ctrlId = getCtrlTagObj().id;
@@ -5703,13 +5754,13 @@
         delete state.schedule[k];
         delete state.preLeaveMarks[k];
         if (state.cellTags[k] === ctrlId) delete state.cellTags[k];
-        return;
+        return true;
       }
       if (val === 'OFF(紅)') {
         state.schedule[k] = 'OFF';
         state.preLeaveMarks[k] = true;
         if (state.cellTags[k] === ctrlId) delete state.cellTags[k];
-        return;
+        return true;
       }
       const ctrlMatch = val.match(/^(.+?)\(控\)$/);
       if (ctrlMatch && ctrlMatch[1]) {
@@ -5717,7 +5768,7 @@
         state.cellTags[k] = ctrlId;
         delete state.preLeaveMarks[k];
         delete state.cellColors[k];
-        return;
+        return true;
       }
       state.schedule[k] = val;
       if (state.cellTags[k] === ctrlId) {
@@ -5730,14 +5781,20 @@
       } else {
         delete state.preLeaveMarks[k];
       }
+      return true;
     }
 
     function clearCell(staffId, day) {
+      if (isPreLeaveCellLocked(staffId, day)) {
+        notifyPreLeaveCellLocked();
+        return false;
+      }
       const k = cellKey(staffId, day);
       delete state.schedule[k];
       delete state.preLeaveMarks[k];
       delete state.cellTags[k];
       delete state.cellColors[k];
+      return true;
     }
 
     function getCellCustomColor(staffId, day) {
@@ -6207,6 +6264,7 @@
       const ctrlObj = getCtrlTagObj();
 
       const showHolWork = !hideExtra && !!state.showHolidayWorkStat;
+      const showShiftCnts = !hideExtra && !!state.showShiftCountStats;
       const showOt = !hideExtra && !!state.showOvertimeStats;
 
       // Build column layout matching hospital A4 attachment (high-res ~3200px wide)
@@ -6220,6 +6278,14 @@
 
       const rightCols = [{ key: 'off', label: '實\n休', w: offW }];
       if (showHolWork) rightCols.push({ key: 'hol', label: '假日\n班', w: holW });
+      if (showShiftCnts) {
+        rightCols.push({ key: 'sE', label: 'E', w: otW });
+        rightCols.push({ key: 'sN', label: 'N', w: otW });
+        rightCols.push({ key: 's10', label: '10', w: otW });
+        rightCols.push({ key: 's12', label: '12', w: otW });
+        rightCols.push({ key: 's9R', label: '9R', w: otW });
+        rightCols.push({ key: 's10R', label: '10R', w: otW });
+      }
       if (showOt) {
         rightCols.push({ key: 'a', label: 'a線', w: otW });
         rightCols.push({ key: 'b', label: 'b線', w: otW });
@@ -6432,6 +6498,7 @@
         drawCentered(nurse.name || '', x0, curY, nameW, rowH, `32px ${FONT_ZH}`, nFg, 10);
 
         let offCnt = 0, holWorkCnt = 0, otACnt = 0, otBCnt = 0, otCCnt = 0;
+        const jpgShiftCnt = { E: 0, N: 0, S10: 0, S12: 0, R9: 0, R10: 0 };
         for (let d = 1; d <= days; d++) {
           const cx = x0 + nameW + (d - 1) * dayW;
           const k = cellKey(nurse.id, d);
@@ -6447,6 +6514,7 @@
 
           if (LEAVE_SHIFTS.includes(s) || pLv) offCnt++;
           else if (s !== '' && isHol) holWorkCnt++;
+          if (!pLv) tallyNurseKeyShiftCounts(s, jpgShiftCnt);
           if (nurse.fixedE) {
             if (s === 'Ea') otACnt++; else if (s === 'Eb') otBCnt++; else if (s === 'EF') otCCnt++;
           } else {
@@ -6519,6 +6587,12 @@
           let val = '';
           if (rc.key === 'off') val = String(offCnt);
           else if (rc.key === 'hol') val = String(holWorkCnt);
+          else if (rc.key === 'sE') val = jpgShiftCnt.E ? String(jpgShiftCnt.E) : '';
+          else if (rc.key === 'sN') val = jpgShiftCnt.N ? String(jpgShiftCnt.N) : '';
+          else if (rc.key === 's10') val = jpgShiftCnt.S10 ? String(jpgShiftCnt.S10) : '';
+          else if (rc.key === 's12') val = jpgShiftCnt.S12 ? String(jpgShiftCnt.S12) : '';
+          else if (rc.key === 's9R') val = jpgShiftCnt.R9 ? String(jpgShiftCnt.R9) : '';
+          else if (rc.key === 's10R') val = jpgShiftCnt.R10 ? String(jpgShiftCnt.R10) : '';
           else if (rc.key === 'a') val = otACnt ? String(otACnt) : '';
           else if (rc.key === 'b') val = otBCnt ? String(otBCnt) : '';
           else if (rc.key === 'c') val = otCCnt ? String(otCCnt) : '';
@@ -6854,8 +6928,8 @@
             <p>此操作將清空本月已排定的班別與右鍵底色標記（清除後仍可按上方「↩️ 復原」還原）。</p>
           </div>
           <label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
-            <input id="clearKeepPreLeaveChk" type="checkbox" class="accent-teal-600 rounded" />
-            <span class="font-semibold text-slate-700">保留預假紅字格（僅清除一般排班，不清除紅字預假）</span>
+            <input id="clearKeepPreLeaveChk" type="checkbox" ${!state.allowEditPreLeave ? 'checked disabled' : ''} class="accent-teal-600 rounded" />
+            <span class="font-semibold text-slate-700">保留預假紅字格（僅清除一般排班${!state.allowEditPreLeave ? '；目前預假紅字已鎖定，欲一併清除請至人力需求設定解鎖' : '，不清除紅字預假'}）</span>
           </label>
           <p class="text-[11px] text-slate-500">⏳ 為防止誤觸，請等待 <strong>5 秒</strong> 倒數結束後再點擊確認按鈕。</p>
         </div>
@@ -8281,6 +8355,8 @@
       notesInp.disabled = !!state.isArchived || isPreviewMode();
 
       document.getElementById('quickToggleHolWorkChk').checked = !!state.showHolidayWorkStat;
+      const quickShiftCntChk = document.getElementById('quickToggleShiftCountsChk');
+      if (quickShiftCntChk) quickShiftCntChk.checked = !!state.showShiftCountStats;
       document.getElementById('quickToggleOtStatsChk').checked = !!state.showOvertimeStats;
       document.getElementById('toggleDetailStatsChk').checked = !!state.showDetailStats;
 
@@ -8327,7 +8403,7 @@
       const holColor = state.colors.holiday;
       const offRedCfg = state.colors.offRed || { bg: '#FFFFFF', text: '#DC2626', noBg: true };
       const holCellBg = !holColor.noBg ? holColor.bg : '';
-      const extraRightCount = 2 + (state.showHolidayWorkStat ? 1 : 0) + (state.showOvertimeStats ? 3 : 0);
+      const extraRightCount = 2 + (state.showHolidayWorkStat ? 1 : 0) + (state.showShiftCountStats ? 6 : 0) + (state.showOvertimeStats ? 3 : 0);
 
       let html = '<thead>';
       // Header Row 1: Dates
@@ -8362,6 +8438,14 @@
       html += '<th rowspan="2" class="bg-slate-200 px-1.5 py-0.5 text-center font-bold min-w-[40px] whitespace-nowrap">實休</th>';
       if (state.showHolidayWorkStat) {
         html += '<th rowspan="2" class="col-extra-stat bg-sky-100 text-sky-900 px-1 py-0.5 text-center font-bold min-w-[44px] whitespace-nowrap" title="當月週六、週日與國定假日上班次數">假日班</th>';
+      }
+      if (state.showShiftCountStats) {
+        html += '<th rowspan="2" class="col-extra-stat bg-indigo-100 text-indigo-950 px-1 py-0.5 text-center font-bold min-w-[32px] whitespace-nowrap" title="小夜 E（含所有小夜加班線 Ea/Eb 與 EF 合計）">E</th>';
+        html += '<th rowspan="2" class="col-extra-stat bg-indigo-100 text-indigo-950 px-1 py-0.5 text-center font-bold min-w-[30px] whitespace-nowrap" title="大夜 N 次數">N</th>';
+        html += '<th rowspan="2" class="col-extra-stat bg-teal-100 text-teal-950 px-1 py-0.5 text-center font-bold min-w-[30px] whitespace-nowrap" title="10 班次數">10</th>';
+        html += '<th rowspan="2" class="col-extra-stat bg-teal-100 text-teal-950 px-1 py-0.5 text-center font-bold min-w-[30px] whitespace-nowrap" title="12 班次數">12</th>';
+        html += '<th rowspan="2" class="col-extra-stat bg-violet-100 text-violet-950 px-1 py-0.5 text-center font-bold min-w-[32px] whitespace-nowrap" title="恢復室 9R 次數">9R</th>';
+        html += '<th rowspan="2" class="col-extra-stat bg-violet-100 text-violet-950 px-1 py-0.5 text-center font-bold min-w-[34px] whitespace-nowrap" title="恢復室 10R 次數">10R</th>';
       }
       if (state.showOvertimeStats) {
         html += '<th rowspan="2" class="col-extra-stat bg-amber-100 text-amber-900 px-1 py-0.5 text-center font-bold min-w-[34px] whitespace-nowrap" title="一般人員計 8a；包小夜計 Ea">a線</th>';
@@ -8441,6 +8525,7 @@
         </td>`;
 
         let offCnt = 0, holWorkCnt = 0, otACnt = 0, otBCnt = 0, otCCnt = 0;
+        const shiftCnt = { E: 0, N: 0, S10: 0, S12: 0, R9: 0, R10: 0 };
         let runningConsecWork = carry ? carry.consecWork : 0;
         let streakStartedPrevMonth = !!(carry && carry.consecWork > 0);
 
@@ -8455,6 +8540,7 @@
 
           if (LEAVE_SHIFTS.includes(s)) offCnt++;
           else if (s !== '' && isHol) holWorkCnt++;
+          tallyNurseKeyShiftCounts(s, shiftCnt);
 
           if (nurse.fixedE) {
             if (s === 'Ea') otACnt++;
@@ -8523,7 +8609,7 @@
 
           const titleParts = [];
           if (tagObj && tagObj.id !== '__nobg__') titleParts.push(`🏷️ ${tagObj.name}`);
-          if (preRed) titleParts.push('🔴 預假標記');
+          if (preRed) titleParts.push(state.allowEditPreLeave ? '🔴 預假標記（已解鎖可修改）' : '🔴 預假標記（已鎖定防誤動，可於人力需求設定解鎖）');
           if (isCurWorkCell && (runningConsecWork >= 5 || (streakStartedPrevMonth && runningConsecWork >= 3))) {
             const crossTxt = streakStartedPrevMonth ? `跨月連續上班第 ${runningConsecWork} 天（含上月底連上 ${carry.consecWork} 天）` : `連續上班第 ${runningConsecWork} 天`;
             titleParts.push(`📅 ${crossTxt}`);
@@ -8538,6 +8624,14 @@
         html += `<td class="px-1 text-center font-bold bg-slate-50/70">${offCnt}</td>`;
         if (state.showHolidayWorkStat) {
           html += `<td class="col-extra-stat px-1 text-center font-bold ${holWorkCnt > 0 ? 'text-sky-800 bg-sky-50/60' : 'text-slate-400 bg-slate-50/40'}">${holWorkCnt}</td>`;
+        }
+        if (state.showShiftCountStats) {
+          html += `<td class="col-extra-stat px-0.5 text-center font-bold ${shiftCnt.E > 0 ? 'text-indigo-900 bg-indigo-50/60' : 'text-slate-300'}">${shiftCnt.E || ''}</td>`;
+          html += `<td class="col-extra-stat px-0.5 text-center font-bold ${shiftCnt.N > 0 ? 'text-indigo-900 bg-indigo-50/40' : 'text-slate-300'}">${shiftCnt.N || ''}</td>`;
+          html += `<td class="col-extra-stat px-0.5 text-center font-bold ${shiftCnt.S10 > 0 ? 'text-teal-900 bg-teal-50/60' : 'text-slate-300'}">${shiftCnt.S10 || ''}</td>`;
+          html += `<td class="col-extra-stat px-0.5 text-center font-bold ${shiftCnt.S12 > 0 ? 'text-teal-900 bg-teal-50/40' : 'text-slate-300'}">${shiftCnt.S12 || ''}</td>`;
+          html += `<td class="col-extra-stat px-0.5 text-center font-bold ${shiftCnt.R9 > 0 ? 'text-violet-900 bg-violet-50/60' : 'text-slate-300'}">${shiftCnt.R9 || ''}</td>`;
+          html += `<td class="col-extra-stat px-0.5 text-center font-bold ${shiftCnt.R10 > 0 ? 'text-violet-900 bg-violet-50/40' : 'text-slate-300'}">${shiftCnt.R10 || ''}</td>`;
         }
         if (state.showOvertimeStats) {
           const eTag = nurse.fixedE ? '<span class="text-[8px] text-amber-600 ml-0.5">E</span>' : '';
@@ -8831,6 +8925,7 @@
           ) {
             state.lastTapInfo = { staffId: null, day: null, time: 0 };
             if (!ensureNotArchived()) return;
+            if (isPreLeaveCellLocked(sid, d)) { notifyPreLeaveCellLocked(); return; }
             document.getElementById('shiftPopover').classList.add('hidden');
             pushUndo();
             clearCell(sid, d);
@@ -8844,6 +8939,7 @@
             e.preventDefault();
             state.isMouseDown = true;
             state.brushDragged = false;
+            if (isPreLeaveCellLocked(sid, d)) { notifyPreLeaveCellLocked(); return; }
             pushUndo();
             setShift(sid, d, state.brushShift);
             renderScheduleGrid();
@@ -8852,6 +8948,7 @@
             e.preventDefault();
             state.isMouseDown = true;
             state.brushDragged = false;
+            if (isPreLeaveCellLocked(sid, d)) { notifyPreLeaveCellLocked(); return; }
             pushUndo();
             clearCell(sid, d);
             renderScheduleGrid();
@@ -8873,10 +8970,12 @@
             }
             state.selectedCell = { staffId: sid, day: d, r, c };
             updateTypeEditBar();
+            if (isPreLeaveCellLocked(sid, d)) { notifyPreLeaveCellLocked(); return; }
             startInlineCellEdit(targetTd, sid, d, r, c);
           } else {
             // click mode
             if (!ensureNotArchived()) return;
+            if (isPreLeaveCellLocked(sid, d)) { notifyPreLeaveCellLocked(); return; }
             openPopover(td, sid, d);
           }
         });
@@ -8885,6 +8984,7 @@
           if (state.mode === 'type') return;
           e.preventDefault();
           if (!ensureNotArchived()) return;
+          if (isPreLeaveCellLocked(sid, d)) { notifyPreLeaveCellLocked(); return; }
           document.getElementById('shiftPopover').classList.add('hidden');
           pushUndo();
           clearCell(sid, d);
@@ -8920,6 +9020,10 @@
 
     function startInlineCellEdit(td, staffId, day, r, c, initialChar = null) {
       if (!td) return;
+      if (isPreLeaveCellLocked(staffId, day)) {
+        notifyPreLeaveCellLocked();
+        return;
+      }
       const existingInp = td.querySelector('input.inline-cell-input');
       if (existingInp) {
         existingInp.focus();
@@ -9422,14 +9526,17 @@
       const ctrlObj = getCtrlTagObj();
       const isCtrlActive = state.cellTags[k] === ctrlObj.id;
       const isEraseActive = state.mode === 'erase';
+      const isPreLocked = isPreLeaveCellLocked(staffId, day);
       const ctrlDotStyle = ctrlObj.noBg
         ? 'background:transparent;border:1px solid #94a3b8;'
         : `background:${ctrlObj.bg || '#FFFF00'};border:1px solid rgba(0,0,0,0.25);`;
 
       menu.innerHTML = `
-        <button type="button" data-ctx-action="clear" class="w-full px-3 py-2 text-left hover:bg-rose-50 text-rose-600 font-bold flex items-center gap-2">
+        ${isPreLocked
+          ? `<div class="px-3 py-2 bg-rose-50 text-rose-700 font-bold text-[11px] border-b border-rose-200 leading-snug">🔒 預假紅字已鎖定防誤動<div class="font-normal text-[10px] text-rose-600 mt-0.5">至「人力需求與假日設定」可解鎖</div></div>`
+          : `<button type="button" data-ctx-action="clear" class="w-full px-3 py-2 text-left hover:bg-rose-50 text-rose-600 font-bold flex items-center gap-2">
           <span>🧹</span><span>清除此格</span>
-        </button>
+        </button>`}
         <button type="button" data-ctx-action="batchErase" class="w-full px-3 py-2 text-left hover:bg-rose-50 text-rose-700 font-semibold flex items-center justify-between gap-2">
           <span class="flex items-center gap-2"><span>🧽</span><span>${isEraseActive ? '結束批次清除' : '批次清除（左鍵拖曳）'}</span></span>
           ${isEraseActive ? '<span class="text-rose-600 font-black">✓</span>' : ''}
@@ -10910,7 +11017,7 @@
       // Right summary columns for 請假時數 & 請假次數 appear ONLY when「只顯示P休時數」is checked
       const extraRightCount = onlyPLeave
         ? 2
-        : (2 + (state.showHolidayWorkStat ? 1 : 0) + (state.showOvertimeStats ? 3 : 0));
+        : (2 + (state.showHolidayWorkStat ? 1 : 0) + (state.showShiftCountStats ? 6 : 0) + (state.showOvertimeStats ? 3 : 0));
 
       let html = '<thead><tr class="bg-slate-100 text-slate-800">';
       html += '<th rowspan="2" class="sticky-col bg-slate-100 px-2 py-0.5 text-left min-w-[134px] whitespace-nowrap">日期 / 姓名</th>';
@@ -10935,6 +11042,14 @@
         html += '<th rowspan="2" class="bg-slate-200 px-1.5 py-0.5 text-center font-bold min-w-[40px] whitespace-nowrap">實休</th>';
         if (state.showHolidayWorkStat) {
           html += '<th rowspan="2" class="col-extra-stat bg-sky-100 text-sky-900 px-1 py-0.5 text-center font-bold min-w-[44px] whitespace-nowrap">假日班</th>';
+        }
+        if (state.showShiftCountStats) {
+          html += '<th rowspan="2" class="col-extra-stat bg-indigo-100 text-indigo-950 px-1 py-0.5 text-center font-bold min-w-[32px] whitespace-nowrap" title="小夜 E（含Ea/Eb/EF）">E</th>';
+          html += '<th rowspan="2" class="col-extra-stat bg-indigo-100 text-indigo-950 px-1 py-0.5 text-center font-bold min-w-[30px] whitespace-nowrap" title="大夜 N">N</th>';
+          html += '<th rowspan="2" class="col-extra-stat bg-teal-100 text-teal-950 px-1 py-0.5 text-center font-bold min-w-[30px] whitespace-nowrap" title="10 班">10</th>';
+          html += '<th rowspan="2" class="col-extra-stat bg-teal-100 text-teal-950 px-1 py-0.5 text-center font-bold min-w-[30px] whitespace-nowrap" title="12 班">12</th>';
+          html += '<th rowspan="2" class="col-extra-stat bg-violet-100 text-violet-950 px-1 py-0.5 text-center font-bold min-w-[32px] whitespace-nowrap" title="9R">9R</th>';
+          html += '<th rowspan="2" class="col-extra-stat bg-violet-100 text-violet-950 px-1 py-0.5 text-center font-bold min-w-[34px] whitespace-nowrap" title="10R">10R</th>';
         }
         if (state.showOvertimeStats) {
           html += '<th rowspan="2" class="col-extra-stat bg-amber-100 text-amber-900 px-1 py-0.5 text-center font-bold min-w-[34px] whitespace-nowrap">a線</th>';
@@ -11002,6 +11117,7 @@
         </td>`;
 
         let offCnt = 0, holWorkCnt = 0, otACnt = 0, otBCnt = 0, otCCnt = 0;
+        const offShiftCnt = { E: 0, N: 0, S10: 0, S12: 0, R9: 0, R10: 0 };
         let nursePLeaveHrs = 0, nursePLeaveHrsCnt = 0, nurseTempLvCnt = 0, nurseTotalLeaveCnt = 0;
 
         for (let d = 1; d <= days; d++) {
@@ -11065,6 +11181,7 @@
 
           if (LEAVE_SHIFTS.includes(s) || pLeaveType) offCnt++;
           else if (s !== '' && isHol) holWorkCnt++;
+          if (!pLeaveType) tallyNurseKeyShiftCounts(s, offShiftCnt);
           if (nurse.fixedE) {
             if (s === 'Ea') otACnt++; else if (s === 'Eb') otBCnt++; else if (s === 'EF') otCCnt++;
           } else {
@@ -11141,6 +11258,14 @@
           html += `<td class="px-1 text-center font-bold bg-slate-50/70">${offCnt}</td>`;
           if (state.showHolidayWorkStat) {
             html += `<td class="col-extra-stat px-1 text-center font-bold ${holWorkCnt > 0 ? 'text-sky-800 bg-sky-50/60' : 'text-slate-400 bg-slate-50/40'}">${holWorkCnt}</td>`;
+          }
+          if (state.showShiftCountStats) {
+            html += `<td class="col-extra-stat px-0.5 text-center font-bold ${offShiftCnt.E > 0 ? 'text-indigo-900 bg-indigo-50/60' : 'text-slate-300'}">${offShiftCnt.E || ''}</td>`;
+            html += `<td class="col-extra-stat px-0.5 text-center font-bold ${offShiftCnt.N > 0 ? 'text-indigo-900 bg-indigo-50/40' : 'text-slate-300'}">${offShiftCnt.N || ''}</td>`;
+            html += `<td class="col-extra-stat px-0.5 text-center font-bold ${offShiftCnt.S10 > 0 ? 'text-teal-900 bg-teal-50/60' : 'text-slate-300'}">${offShiftCnt.S10 || ''}</td>`;
+            html += `<td class="col-extra-stat px-0.5 text-center font-bold ${offShiftCnt.S12 > 0 ? 'text-teal-900 bg-teal-50/40' : 'text-slate-300'}">${offShiftCnt.S12 || ''}</td>`;
+            html += `<td class="col-extra-stat px-0.5 text-center font-bold ${offShiftCnt.R9 > 0 ? 'text-violet-900 bg-violet-50/60' : 'text-slate-300'}">${offShiftCnt.R9 || ''}</td>`;
+            html += `<td class="col-extra-stat px-0.5 text-center font-bold ${offShiftCnt.R10 > 0 ? 'text-violet-900 bg-violet-50/40' : 'text-slate-300'}">${offShiftCnt.R10 || ''}</td>`;
           }
           if (state.showOvertimeStats) {
             html += `<td class="col-extra-stat px-0.5 text-center font-bold ${otACnt > 0 ? 'text-amber-800 bg-amber-50/50' : 'text-slate-300'}">${otACnt || ''}</td>`;
@@ -20550,7 +20675,11 @@
       }
       document.getElementById('chkEnableExtra10').checked = !!state.enableExtra10;
       document.getElementById('chkShowHolidayWorkStat').checked = !!state.showHolidayWorkStat;
+      const chkShiftCntSet = document.getElementById('chkShowShiftCountStats');
+      if (chkShiftCntSet) chkShiftCntSet.checked = !!state.showShiftCountStats;
       document.getElementById('chkShowOvertimeStats').checked = !!state.showOvertimeStats;
+      const chkAllowPre = document.getElementById('chkAllowEditPreLeave');
+      if (chkAllowPre) chkAllowPre.checked = !!state.allowEditPreLeave;
 
       state.demand = normalizeDemandMatrix(state.demand);
       const dTable = document.getElementById('demandTable');
@@ -20868,7 +20997,7 @@
           pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 1 }
         });
 
-        const rightColCount = 2 + (state.showHolidayWorkStat ? 1 : 0) + (state.showOvertimeStats ? 3 : 0);
+        const rightColCount = 2 + (state.showHolidayWorkStat ? 1 : 0) + (state.showShiftCountStats ? 6 : 0) + (state.showOvertimeStats ? 3 : 0);
         const totalCols = days + 1 + rightColCount;
         const thinBorder = {
           top: { style: 'thin', color: { argb: 'FF000000' } },
@@ -20901,6 +21030,7 @@
         }
         r2.push('實\n休'); r3.push('');
         if (state.showHolidayWorkStat) { r2.push('假日班'); r3.push(''); }
+        if (state.showShiftCountStats) { r2.push('E', 'N', '10', '12', '9R', '10R'); r3.push('', '', '', '', '', ''); }
         if (state.showOvertimeStats) { r2.push('a線', 'b線', 'c/F'); r3.push('', '', ''); }
         r2.push('累積時數'); r3.push('');
         ws.addRow(r2);
@@ -20949,6 +21079,7 @@
         staffList.forEach(n => {
           const rowVals = [n.name];
           let offCnt = 0, holWorkCnt = 0, otACnt = 0, otBCnt = 0, otCCnt = 0;
+          const xlShiftCnt = { E: 0, N: 0, S10: 0, S12: 0, R9: 0, R10: 0 };
           for (let d = 1; d <= days; d++) {
             const k = cellKey(n.id, d);
             const s = srcSched[k] || '';
@@ -20956,6 +21087,7 @@
             const pLv = pRec && pRec.leaveType ? String(pRec.leaveType).trim() : '';
             if (LEAVE_SHIFTS.includes(s) || pLv) offCnt++;
             else if (s !== '' && isWeekendOrHoliday(d)) holWorkCnt++;
+            if (!pLv) tallyNurseKeyShiftCounts(s, xlShiftCnt);
             if (n.fixedE) {
               if (s === 'Ea') otACnt++;
               else if (s === 'Eb') otBCnt++;
@@ -20969,6 +21101,7 @@
           }
           rowVals.push(offCnt);
           if (state.showHolidayWorkStat) rowVals.push(holWorkCnt);
+          if (state.showShiftCountStats) rowVals.push(xlShiftCnt.E || '', xlShiftCnt.N || '', xlShiftCnt.S10 || '', xlShiftCnt.S12 || '', xlShiftCnt.R9 || '', xlShiftCnt.R10 || '');
           if (state.showOvertimeStats) rowVals.push(otACnt, otBCnt, otCCnt);
           rowVals.push(n.cumHours);
           const row = ws.addRow(rowVals);
@@ -21181,6 +21314,9 @@
         let colPtr = days + 2;
         ws.getColumn(colPtr++).width = 8.5;
         if (state.showHolidayWorkStat) ws.getColumn(colPtr++).width = 10;
+        if (state.showShiftCountStats) {
+          for (let i = 0; i < 6; i++) ws.getColumn(colPtr++).width = 7.2;
+        }
         if (state.showOvertimeStats) {
           ws.getColumn(colPtr++).width = 7.5;
           ws.getColumn(colPtr++).width = 7.5;
@@ -21805,19 +21941,31 @@
         const shiftVal = customVal || document.getElementById('batchShiftSelect').value;
         if (!shiftVal) return;
         pushUndo();
-        cells.forEach(({ staffId, day }) => setShift(staffId, day, shiftVal));
+        let appliedCnt = 0, skippedCnt = 0;
+        cells.forEach(({ staffId, day }) => {
+          if (setShift(staffId, day, shiftVal)) appliedCnt++;
+          else skippedCnt++;
+        });
         document.getElementById('batchCustomShiftInput').value = '';
         renderScheduleGrid();
-        showToast(`✅ 已批次填入 ${cells.length} 格「${shiftVal}」`);
+        showToast(skippedCnt > 0
+          ? `✅ 已批次填入 ${appliedCnt} 格「${shiftVal}」（略過 ${skippedCnt} 格鎖定預假紅字）`
+          : `✅ 已批次填入 ${appliedCnt} 格「${shiftVal}」`);
       };
       document.getElementById('btnBatchClearCells').onclick = () => {
         if (!ensureNotArchived()) return;
         const cells = getSelectedCellsList();
         if (cells.length === 0) return;
         pushUndo();
-        cells.forEach(({ staffId, day }) => clearCell(staffId, day));
+        let clearedCnt = 0, skippedCnt = 0;
+        cells.forEach(({ staffId, day }) => {
+          if (clearCell(staffId, day)) clearedCnt++;
+          else skippedCnt++;
+        });
         renderScheduleGrid();
-        showToast(`🧹 已批次清空 ${cells.length} 格`);
+        showToast(skippedCnt > 0
+          ? `🧹 已批次清空 ${clearedCnt} 格（略過 ${skippedCnt} 格鎖定預假紅字）`
+          : `🧹 已批次清空 ${clearedCnt} 格`);
       };
       document.getElementById('btnBatchCancelSelect').onclick = () => {
         state.selectionRange = null;
@@ -22092,14 +22240,41 @@
         renderSettingsTab();
         renderScheduleGrid();
       };
+      const quickShiftCntEl = document.getElementById('quickToggleShiftCountsChk');
+      if (quickShiftCntEl) {
+        quickShiftCntEl.onchange = e => {
+          state.showShiftCountStats = e.target.checked;
+          renderSettingsTab();
+          renderScheduleGrid();
+          renderOfficialTab();
+        };
+      }
       document.getElementById('quickToggleOtStatsChk').onchange = e => {
         state.showOvertimeStats = e.target.checked;
         renderSettingsTab();
         renderScheduleGrid();
       };
       document.getElementById('chkEnableExtra10').onchange = e => { state.enableExtra10 = e.target.checked; renderScheduleGrid(); };
-      document.getElementById('chkShowHolidayWorkStat').onchange = e => { state.showHolidayWorkStat = e.target.checked; renderScheduleGrid(); };
-      document.getElementById('chkShowOvertimeStats').onchange = e => { state.showOvertimeStats = e.target.checked; renderScheduleGrid(); };
+      document.getElementById('chkShowHolidayWorkStat').onchange = e => { state.showHolidayWorkStat = e.target.checked; renderScheduleGrid(); renderOfficialTab(); };
+      const chkShiftCntSetEl = document.getElementById('chkShowShiftCountStats');
+      if (chkShiftCntSetEl) {
+        chkShiftCntSetEl.onchange = e => {
+          state.showShiftCountStats = e.target.checked;
+          renderScheduleGrid();
+          renderOfficialTab();
+        };
+      }
+      document.getElementById('chkShowOvertimeStats').onchange = e => { state.showOvertimeStats = e.target.checked; renderScheduleGrid(); renderOfficialTab(); };
+      const chkAllowPreEl = document.getElementById('chkAllowEditPreLeave');
+      if (chkAllowPreEl) {
+        chkAllowPreEl.onchange = e => {
+          state.allowEditPreLeave = e.target.checked;
+          renderScheduleGrid();
+          showToast(e.target.checked
+            ? '🔓 已解鎖：現在可更改預假紅字班別（紅 OFF / V）'
+            : '🔒 已鎖定預假紅字班別（紅 OFF / V），避免排班誤動');
+        };
+      }
 
 
       // =====================================================================
@@ -22978,15 +23153,25 @@
         if (selectedList.length > 0) {
           e.preventDefault();
           pushUndo();
-          selectedList.forEach(({ staffId, day }) => clearCell(staffId, day));
+          let clearedCnt = 0, skippedCnt = 0;
+          selectedList.forEach(({ staffId, day }) => {
+            if (clearCell(staffId, day)) clearedCnt++;
+            else skippedCnt++;
+          });
           renderScheduleGrid();
-          showToast(`🧹 已批次清空選取的 ${selectedList.length} 格`);
+          showToast(skippedCnt > 0
+            ? `🧹 已清空 ${clearedCnt} 格（略過 ${skippedCnt} 格鎖定預假紅字）`
+            : `🧹 已批次清空選取的 ${clearedCnt} 格`);
           return;
         }
 
         const targetCell = state.hoveredCell || state.selectedCell;
         if (!targetCell) return;
         e.preventDefault();
+        if (isPreLeaveCellLocked(targetCell.staffId, targetCell.day)) {
+          notifyPreLeaveCellLocked();
+          return;
+        }
         document.getElementById('shiftPopover').classList.add('hidden');
         document.getElementById('cellContextMenu').classList.add('hidden');
         pushUndo();
@@ -23202,6 +23387,9 @@
         }
       } finally {
         state._suppressCloudPush = prevSuppress;
+      }
+      if (mode === 'scheduler' && typeof window.syncCloudMonthSubscription === 'function') {
+        window.syncCloudMonthSubscription(true);
       }
       if (typeof window.onPortalModeEnteredForGuide === 'function') {
         window.onPortalModeEnteredForGuide(mode);
@@ -25373,8 +25561,8 @@
       getAuth, GoogleAuthProvider, signInWithPopup, signInAnonymously, signOut, onAuthStateChanged
     } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
     import {
-      getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection,
-      query, where, onSnapshot, serverTimestamp, enableIndexedDbPersistence
+      getFirestore, doc, getDoc, getDocFromServer, setDoc, updateDoc, deleteDoc, getDocs, collection,
+      query, where, onSnapshot, serverTimestamp, enableIndexedDbPersistence, runTransaction
     } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
     // Built-in Firebase project configuration (anes-duty)
@@ -25522,7 +25710,13 @@ service cloud.firestore {
       currentPresenceState: { action: 'viewing' },
       activeMonthKey: '',
       settingsLoaded: false,
+      settingsServerSynced: false,
       monthLoadedKeys: new Set(),
+      monthServerSyncedKeys: new Set(),
+      lastSyncedMonthBase: {},    // mKey -> deep-cloned monthObj last synced with server
+      lastSyncedMonthHash: {},    // mKey -> canonical JSON (without updatedAt)
+      lastSyncedSettingsHash: '', // canonical JSON of dbStore.settings
+      pendingRemoteMonthObj: {},  // mKey -> remote payload received while local edit/push active
       pendingPortalMode: null,
       isApplyingRemote: false,
       pushTimer: null,
@@ -25749,7 +25943,13 @@ service cloud.firestore {
       detachPresenceListener();
       cloud.activeMonthKey = '';
       cloud.settingsLoaded = false;
+      cloud.settingsServerSynced = false;
       cloud.monthLoadedKeys.clear();
+      cloud.monthServerSyncedKeys.clear();
+      cloud.lastSyncedMonthBase = {};
+      cloud.lastSyncedMonthHash = {};
+      cloud.lastSyncedSettingsHash = '';
+      cloud.pendingRemoteMonthObj = {};
     }
 
     function refreshAllViews() {
@@ -25811,10 +26011,12 @@ service cloud.firestore {
       if (!cloud.db || !isAuthorizedForSwapAndPreview()) return;
       detachListeners();
 
-      // 1. Settings listener
-      cloud.unsubSettings = onSnapshot(doc(cloud.db, 'settings', 'global'), snap => {
+      // 1. Settings listener (includeMetadataChanges so we know exact moment fresh server data arrives!)
+      cloud.unsubSettings = onSnapshot(doc(cloud.db, 'settings', 'global'), { includeMetadataChanges: true }, snap => {
         if (cloud.dbError) { cloud.dbError = null; applyRoleUI(); }
+        const fromCache = !!(snap.metadata && snap.metadata.fromCache);
         cloud.settingsLoaded = true;
+        if (!fromCache) cloud.settingsServerSynced = true;
         if (!snap.exists()) {
           setBadge('☁️ 雲端已連線（待上傳設定）', 'bg-amber-50 text-amber-800 border-amber-300');
           return;
@@ -25822,6 +26024,7 @@ service cloud.firestore {
         if (snap.metadata && snap.metadata.hasPendingWrites) return;
         const data = snap.data();
         if (!data || !data.payload) return;
+        if (!fromCache) cloud.lastSyncedSettingsHash = data.payload;
         const isOwnSettingsEcho = !!(data.updatedBySession && data.updatedBySession === getSessionId());
         if (isOwnSettingsEcho) return;
         if (cloud.pushTimer || cloud.pushInFlight > 0) return;
@@ -25846,7 +26049,9 @@ service cloud.firestore {
           if (s.lineNotifyConfig) { state.lineNotifyConfig = normalizeLineNotifyConfig(s.lineNotifyConfig); if (typeof updateLineNotifyMenuBadge === 'function') updateLineNotifyMenuBadge(); }
           if (typeof s.enableExtra10 === 'boolean') state.enableExtra10 = s.enableExtra10;
           if (typeof s.showHolidayWorkStat === 'boolean') state.showHolidayWorkStat = s.showHolidayWorkStat;
+          if (typeof s.showShiftCountStats === 'boolean') state.showShiftCountStats = s.showShiftCountStats;
           if (typeof s.showOvertimeStats === 'boolean') state.showOvertimeStats = s.showOvertimeStats;
+          if (typeof s.allowEditPreLeave === 'boolean') state.allowEditPreLeave = s.allowEditPreLeave;
           if (s.colors) {
             state.colors = s.colors;
             if ((s.colorDefaultsVersion || 0) < COLOR_DEFAULTS_VERSION) {
@@ -25860,8 +26065,15 @@ service cloud.firestore {
           if (Array.isArray(s.codeLegend)) state.codeLegend = s.codeLegend;
           if (s.codeLegendUi) state.codeLegendUi = s.codeLegendUi;
           if (s.googleSheetUrl) state.googleSheetUrl = s.googleSheetUrl;
-          refreshAllViews();
-          setBadge('☁️ 雲端同步中', 'bg-sky-50 text-sky-700 border-sky-300');
+          const prevSupS = state._suppressCloudPush;
+          state._suppressCloudPush = true;
+          try {
+            refreshAllViews();
+          } finally {
+            state._suppressCloudPush = prevSupS;
+          }
+          if (!fromCache) cloud.lastSyncedSettingsHash = JSON.stringify(dbStore.settings || {});
+          setBadge(fromCache ? '☁️ 正在核對雲端最新設定…' : '☁️ 雲端同步中', fromCache ? 'bg-amber-50 text-amber-700 border-amber-300' : 'bg-sky-50 text-sky-700 border-sky-300');
         } finally {
           cloud.isApplyingRemote = false;
         }
@@ -25881,18 +26093,228 @@ service cloud.firestore {
       renderSwapPresenceUI();
     }
 
-    function subscribeActiveMonth() {
+    // =========================================================================
+    // MULTI-ADMIN CONCURRENT SAFE MERGE ENGINE (3-Way Cell-Level Merge + Dirty Check)
+    // =========================================================================
+    function cloneJsonSafe(obj) {
+      return obj ? JSON.parse(JSON.stringify(obj)) : {};
+    }
+
+    function canonicalMonthString(monthObj) {
+      if (!monthObj || typeof monthObj !== 'object') return '';
+      const copy = { ...monthObj };
+      delete copy.updatedAt;
+      return JSON.stringify(copy);
+    }
+
+    function deepEqualJson(a, b) {
+      if (a === b) return true;
+      if (a === undefined && b === undefined) return true;
+      return JSON.stringify(a) === JSON.stringify(b);
+    }
+
+    function mergeKeyValueMap3Way(baseMap, localMap, remoteMap) {
+      const b = (baseMap && typeof baseMap === 'object') ? baseMap : {};
+      const l = (localMap && typeof localMap === 'object') ? localMap : {};
+      const r = (remoteMap && typeof remoteMap === 'object') ? remoteMap : {};
+      const out = {};
+      const keys = new Set([...Object.keys(b), ...Object.keys(l), ...Object.keys(r)]);
+      let tookRemote = 0;
+      keys.forEach(k => {
+        const bv = b[k];
+        const lv = l[k];
+        const rv = r[k];
+        const localChanged = !deepEqualJson(lv, bv);
+        const remoteChanged = !deepEqualJson(rv, bv);
+        let chosen;
+        if (localChanged) {
+          chosen = lv;
+        } else if (remoteChanged) {
+          chosen = rv;
+          tookRemote++;
+        } else {
+          chosen = rv !== undefined ? rv : lv;
+        }
+        if (chosen !== undefined) out[k] = chosen;
+      });
+      return { merged: out, tookRemote };
+    }
+
+    function mergeArrayByIdUnion(localArr, remoteArr, sortFn) {
+      const l = Array.isArray(localArr) ? localArr : [];
+      const r = Array.isArray(remoteArr) ? remoteArr : [];
+      const map = new Map();
+      r.forEach(item => { if (item && item.id) map.set(item.id, item); });
+      l.forEach(item => { if (item && item.id) map.set(item.id, item); });
+      const arr = Array.from(map.values());
+      if (typeof sortFn === 'function') arr.sort(sortFn);
+      return arr;
+    }
+
+    function mergeMonthData3Way(baseObj, localObj, remoteObj) {
+      if (!remoteObj || typeof remoteObj !== 'object') {
+        return { merged: cloneJsonSafe(localObj), mergedRemoteChanges: 0 };
+      }
+      if (!baseObj || typeof baseObj !== 'object') {
+        const fallback = cloneJsonSafe(remoteObj);
+        return { merged: fallback, mergedRemoteChanges: 1 };
+      }
+      const b = baseObj;
+      const l = cloneJsonSafe(localObj);
+      const r = cloneJsonSafe(remoteObj);
+      const out = { ...r };
+      let mergedRemoteChanges = 0;
+
+      // 1. Cell-level & per-day map fields (3-way merge per cell key!)
+      const mapFields = [
+        'schedule', 'preLeaveMarks', 'cellTags', 'cellColors',
+        'dayEvents', 'dayDemandOverrides', 'pLeaveRecords', 'whiteboardOverrides'
+      ];
+      mapFields.forEach(f => {
+        const res = mergeKeyValueMap3Way(b[f], l[f], r[f]);
+        out[f] = res.merged;
+        mergedRemoteChanges += res.tookRemote;
+      });
+
+      // Nullable map fields (officialSchedule, officialCellTags)
+      ['officialSchedule', 'officialCellTags'].forEach(f => {
+        const lChanged = !deepEqualJson(l[f], b[f]);
+        const rChanged = !deepEqualJson(r[f], b[f]);
+        if (lChanged && rChanged && l[f] && r[f]) {
+          const res = mergeKeyValueMap3Way(b[f], l[f], r[f]);
+          out[f] = res.merged;
+          mergedRemoteChanges += res.tookRemote;
+        } else if (lChanged) {
+          out[f] = l[f];
+        } else {
+          out[f] = r[f];
+          if (rChanged) mergedRemoteChanges++;
+        }
+      });
+
+      // 2. Swap records & whiteboard logs
+      if (!deepEqualJson(l.swapRecords, b.swapRecords) && !deepEqualJson(r.swapRecords, b.swapRecords)) {
+        const baseIds = new Set((b.swapRecords || []).map(x => x && x.id));
+        const localIds = new Set((l.swapRecords || []).map(x => x && x.id));
+        const remoteIds = new Set((r.swapRecords || []).map(x => x && x.id));
+        const deletedLocally = new Set([...baseIds].filter(id => !localIds.has(id)));
+        const deletedRemotely = new Set([...baseIds].filter(id => !remoteIds.has(id)));
+        const union = mergeArrayByIdUnion(l.swapRecords, r.swapRecords, (x, y) => (x.createdAt || 0) - (y.createdAt || 0))
+          .filter(x => !deletedLocally.has(x.id) && !deletedRemotely.has(x.id));
+        out.swapRecords = union;
+        mergedRemoteChanges++;
+      } else if (!deepEqualJson(l.swapRecords, b.swapRecords)) {
+        out.swapRecords = l.swapRecords;
+      } else {
+        out.swapRecords = r.swapRecords;
+        if (!deepEqualJson(r.swapRecords, b.swapRecords)) mergedRemoteChanges++;
+      }
+
+      if (!deepEqualJson(l.whiteboardLogs, b.whiteboardLogs) && !deepEqualJson(r.whiteboardLogs, b.whiteboardLogs)) {
+        out.whiteboardLogs = mergeArrayByIdUnion(l.whiteboardLogs, r.whiteboardLogs, (x, y) => (y.createdAt || 0) - (x.createdAt || 0)).slice(0, 120);
+        mergedRemoteChanges++;
+      } else if (!deepEqualJson(l.whiteboardLogs, b.whiteboardLogs)) {
+        out.whiteboardLogs = l.whiteboardLogs;
+      } else {
+        out.whiteboardLogs = r.whiteboardLogs;
+      }
+
+      // 3. Scalar & list fields
+      const otherFields = [
+        'year', 'month', 'swapDeadline', 'holidays', 'holidayNames',
+        'annualLeaveStaffIds', 'dismissedCrossMonthWarnings', 'crossMonthAutoOffStaffIds',
+        'isArchived', 'officialSavedAt', 'officialDirty', 'swapBaseline', 'notes'
+      ];
+      otherFields.forEach(f => {
+        const lChanged = !deepEqualJson(l[f], b[f]);
+        const rChanged = !deepEqualJson(r[f], b[f]);
+        if (lChanged) out[f] = l[f];
+        else {
+          out[f] = r[f];
+          if (rChanged) mergedRemoteChanges++;
+        }
+      });
+
+      if (out.isArchived && out.swapBaseline && Array.isArray(out.swapRecords) && typeof computeEffectiveSwapData === 'function') {
+        const effMerged = computeEffectiveSwapData(out.swapBaseline, out.swapRecords);
+        if (effMerged && effMerged.schedule) {
+          out.officialSchedule = effMerged.schedule;
+          out.officialCellTags = effMerged.cellTags || {};
+        }
+      }
+
+      out.updatedAt = Date.now();
+      return { merged: out, mergedRemoteChanges };
+    }
+
+    function recordSyncedMonthBase(mKey, monthObj) {
+      if (!mKey || !monthObj) return;
+      cloud.lastSyncedMonthBase[mKey] = cloneJsonSafe(monthObj);
+      cloud.lastSyncedMonthHash[mKey] = canonicalMonthString(monthObj);
+    }
+
+    async function ensureFreshMonthFromServer(mKey) {
+      if (!cloud.db || !isAuthorizedForSwapAndPreview() || !mKey) return;
+      try {
+        let snap;
+        try {
+          snap = await getDocFromServer(doc(cloud.db, 'months', mKey));
+        } catch (_) {
+          snap = await getDoc(doc(cloud.db, 'months', mKey));
+        }
+        cloud.monthLoadedKeys.add(mKey);
+        cloud.monthServerSyncedKeys.add(mKey);
+        if (!snap.exists()) {
+          if (dbStore.schedules[mKey]) recordSyncedMonthBase(mKey, dbStore.schedules[mKey]);
+          return;
+        }
+        const data = snap.data();
+        if (!data || !data.payload) return;
+        const remoteObj = JSON.parse(data.payload);
+        recordSyncedMonthBase(mKey, remoteObj);
+        dbStore.schedules[mKey] = cloneJsonSafe(remoteObj);
+        if (monthDocId(state.year, state.month) === mKey) {
+          cloud.isApplyingRemote = true;
+          const prevSup = state._suppressCloudPush;
+          state._suppressCloudPush = true;
+          try {
+            hydrateMonthFromData(remoteObj, { preserveUi: true });
+            refreshAllViews();
+          } finally {
+            state._suppressCloudPush = prevSup;
+            cloud.isApplyingRemote = false;
+          }
+        }
+        setBadge(cloud.role === 'passcode' ? '🔑 密碼模式已同步' : '☁️ 已同步最新雲端班表', 'bg-emerald-50 text-emerald-700 border-emerald-300');
+      } catch (err) {
+        console.warn('Fresh server month fetch warning:', err);
+      }
+    }
+
+    function subscribeActiveMonth(forceFreshServerFetch = false) {
       if (!cloud.db || !isAuthorizedForSwapAndPreview()) return;
       const mKey = monthDocId(state.year, state.month);
+      if (forceFreshServerFetch && !cloud.pushTimer && cloud.pushInFlight === 0) {
+        ensureFreshMonthFromServer(mKey);
+      }
       if (cloud.activeMonthKey === mKey && cloud.unsubMonth) return;
       if (cloud.unsubMonth) { cloud.unsubMonth(); cloud.unsubMonth = null; }
       cloud.activeMonthKey = mKey;
 
-      cloud.unsubMonth = onSnapshot(doc(cloud.db, 'months', mKey), snap => {
+      cloud.unsubMonth = onSnapshot(doc(cloud.db, 'months', mKey), { includeMetadataChanges: true }, snap => {
         if (cloud.dbError) { cloud.dbError = null; applyRoleUI(); }
+        const fromCache = !!(snap.metadata && snap.metadata.fromCache);
         cloud.monthLoadedKeys.add(mKey);
+        if (!fromCache) {
+          cloud.monthServerSyncedKeys.add(mKey);
+        }
         if (!snap.exists()) {
-          setBadge('☁️ 已即時同步', 'bg-emerald-50 text-emerald-700 border-emerald-300');
+          if (!fromCache) {
+            if (!cloud.lastSyncedMonthBase[mKey] && dbStore.schedules[mKey]) {
+              recordSyncedMonthBase(mKey, dbStore.schedules[mKey]);
+            }
+            setBadge('☁️ 已即時同步', 'bg-emerald-50 text-emerald-700 border-emerald-300');
+          }
           return;
         }
         if (snap.metadata && snap.metadata.hasPendingWrites) return;
@@ -25900,22 +26322,31 @@ service cloud.firestore {
         if (!data || !data.payload) return;
         const mySid = getSessionId();
         const isOwnSessionEcho = !!(data.updatedBySession && mySid && data.updatedBySession === mySid);
-        // Never let our own delayed cloud write echo overwrite newer local brush/edit strokes!
         if (isOwnSessionEcho && dbStore.schedules[mKey]) {
+          if (!fromCache) {
+            try { recordSyncedMonthBase(mKey, JSON.parse(data.payload)); } catch (_) {}
+          }
           setBadge(cloud.role === 'passcode' ? '🔑 密碼模式已同步' : '☁️ 已即時同步', 'bg-emerald-50 text-emerald-700 border-emerald-300');
           return;
         }
-        if ((cloud.pushTimer || cloud.pushInFlight > 0 || state.isMouseDown) && !data.updatedBySession) return;
+
+        let monthObj;
+        try { monthObj = JSON.parse(data.payload); } catch (_) { return; }
+
         if (cloud.pushTimer || cloud.pushInFlight > 0 || state.isMouseDown) {
-          // Local edits are actively being pushed; do not clobber local unsaved grid cells
+          if (!fromCache) {
+            cloud.pendingRemoteMonthObj[mKey] = { monthObj, updatedBy: data.updatedBy || '' };
+          }
           return;
         }
+
         const isFromOtherSession = !!(data.updatedBySession && data.updatedBySession !== mySid);
         const prevRecIds = new Set((state.swapRecords || []).map(r => r.id));
+        const prevSchedCopy = cloneJsonSafe(state.schedule || {});
         cloud.isApplyingRemote = true;
+        const prevSup = state._suppressCloudPush;
+        state._suppressCloudPush = true;
         try {
-          const monthObj = JSON.parse(data.payload);
-          // Protect just-committed local swap from stale in-flight/cached Firestore snapshots (mobile network race fix!)
           if (
             monthDocId(state.year, state.month) === mKey &&
             state._lastLocalSwapId &&
@@ -25925,28 +26356,51 @@ service cloud.firestore {
           ) {
             return;
           }
-          dbStore.schedules[mKey] = monthObj;
+
+          let finalObj = monthObj;
+          const hadBase = !!cloud.lastSyncedMonthBase[mKey];
+          const curLocalObj = dbStore.schedules[mKey];
+          const hasLocalDiff = hadBase && curLocalObj && (canonicalMonthString(curLocalObj) !== cloud.lastSyncedMonthHash[mKey]);
+          if (!fromCache && hasLocalDiff) {
+            const mergedRes = mergeMonthData3Way(cloud.lastSyncedMonthBase[mKey], curLocalObj, monthObj);
+            finalObj = mergedRes.merged;
+          }
+
+          if (!fromCache) {
+            recordSyncedMonthBase(mKey, monthObj);
+          }
+
+          dbStore.schedules[mKey] = cloneJsonSafe(finalObj);
+          try { localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(dbStore)); } catch (_) {}
+
           if (monthDocId(state.year, state.month) === mKey) {
-            hydrateMonthFromData(monthObj, { preserveUi: true });
-            // Flash newly-swapped cells from remote collaborator in real time!
-            if (isFromOtherSession && Array.isArray(monthObj.swapRecords)) {
-              const newRecs = monthObj.swapRecords.filter(r => !prevRecIds.has(r.id));
-              if (newRecs.length > 0) {
-                const changedKeys = [];
-                newRecs.forEach(r => (r.changes || []).forEach(c => changedKeys.push(cellKey(c.staffId, c.day))));
-                if (changedKeys.length > 0 && typeof triggerSwapCellFlash === 'function') {
-                  triggerSwapCellFlash(changedKeys);
+            hydrateMonthFromData(finalObj, { preserveUi: true });
+            if (!fromCache && isFromOtherSession) {
+              if (Array.isArray(monthObj.swapRecords)) {
+                const newRecs = monthObj.swapRecords.filter(r => !prevRecIds.has(r.id));
+                if (newRecs.length > 0) {
+                  const changedKeys = [];
+                  newRecs.forEach(r => (r.changes || []).forEach(c => changedKeys.push(cellKey(c.staffId, c.day))));
+                  if (changedKeys.length > 0 && typeof triggerSwapCellFlash === 'function') {
+                    triggerSwapCellFlash(changedKeys);
+                  }
+                  const lastNew = newRecs[newRecs.length - 1];
+                  if (state.portalMode === 'swap' && typeof showToast === 'function') {
+                    showToast(`⚡ ${data.updatedBy || '其他同仁'} 已同步換班 #${String(lastNew.seq).padStart(2, '0')}（${lastNew.type || '異動'}）`);
+                  }
                 }
-                const lastNew = newRecs[newRecs.length - 1];
-                if (state.portalMode === 'swap' && typeof showToast === 'function') {
-                  showToast(`⚡ ${data.updatedBy || '其他同仁'} 已同步換班 #${String(lastNew.seq).padStart(2, '0')}（${lastNew.type || '異動'}）`);
+              }
+              if (state.portalMode === 'scheduler' && !deepEqualJson(prevSchedCopy, finalObj.schedule || {})) {
+                if (typeof showToast === 'function') {
+                  showToast(`🤝 已即時同步「${data.updatedBy || '另一位管理員'}」的排班變更`);
                 }
               }
             }
             refreshAllViews();
           }
-          setBadge('☁️ 已即時同步', 'bg-emerald-50 text-emerald-700 border-emerald-300');
+          setBadge(fromCache ? '☁️ 核對雲端最新資料…' : '☁️ 已即時同步', fromCache ? 'bg-amber-50 text-amber-700 border-amber-300' : 'bg-emerald-50 text-emerald-700 border-emerald-300');
         } finally {
+          state._suppressCloudPush = prevSup;
           cloud.isApplyingRemote = false;
         }
       }, err => {
@@ -26376,6 +26830,24 @@ service cloud.firestore {
       }
     }
 
+    function isMonthDirtyComparedToCloud(mKey) {
+      const localObj = dbStore.schedules[mKey];
+      if (!localObj) return false;
+      const curHash = canonicalMonthString(localObj);
+      if (cloud.lastSyncedMonthHash[mKey] && curHash === cloud.lastSyncedMonthHash[mKey]) {
+        return false; // Zero actual edits -> NEVER push!
+      }
+      return true;
+    }
+
+    function isSettingsDirtyComparedToCloud() {
+      const curJson = JSON.stringify(dbStore.settings || {});
+      if (cloud.lastSyncedSettingsHash && curJson === cloud.lastSyncedSettingsHash) {
+        return false;
+      }
+      return true;
+    }
+
     function scheduleCloudPush(immediate = false, forceSettingsOnly = false, forceMonthSync = false) {
       if (!cloud.enabled || !cloud.db || !cloud.user) return;
       if (state._suppressCloudPush || cloud.isApplyingRemote) return;
@@ -26389,10 +26861,15 @@ service cloud.firestore {
       const isOpenSwap = state.portalMode === 'swap' || state.portalMode === 'pleave' || forceMonthSync;
       if (!isSchedRole && !isOpenSwap) return;
       const mKey = monthDocId(state.year, state.month);
-      if (!cloud.monthLoadedKeys.has(mKey)) return;
+      const isServerReady = cloud.monthServerSyncedKeys.has(mKey) || (!navigator.onLine && cloud.monthLoadedKeys.has(mKey));
+      if (!isServerReady) return;
+      const monthDirty = isMonthDirtyComparedToCloud(mKey);
+      const settingsDirty = isSchedRole && cloud.settingsServerSynced && isSettingsDirtyComparedToCloud();
+      if (!monthDirty && !settingsDirty) return;
+
       if (cloud.pushTimer) clearTimeout(cloud.pushTimer);
       setBadge('⏫ 同步上傳中…', 'bg-amber-50 text-amber-700 border-amber-300');
-      const delay = (immediate || isOpenSwap) ? 40 : 450;
+      const delay = (immediate || isOpenSwap) ? 40 : 420;
       cloud.pushTimer = setTimeout(async () => {
         cloud.pushTimer = null;
         await pushCurrentMonthAndSettingsToCloud(false, forceMonthSync);
@@ -26408,27 +26885,95 @@ service cloud.firestore {
       const isOpenSwap = state.portalMode === 'swap' || state.portalMode === 'pleave' || forceMonthSync;
       if (!isSchedRole && !isOpenSwap) return;
       const mKey = monthDocId(state.year, state.month);
-      if (!cloud.monthLoadedKeys.has(mKey)) return;
+      const isServerReady = cloud.monthServerSyncedKeys.has(mKey) || (!navigator.onLine && cloud.monthLoadedKeys.has(mKey));
+      if (!isServerReady) return;
+
+      const monthDirty = isMonthDirtyComparedToCloud(mKey);
+      const settingsDirty = isSchedRole && cloud.settingsServerSynced && isSettingsDirtyComparedToCloud();
+      if (!monthDirty && !settingsDirty) return;
+
       const actorName = getOperatorDisplayName();
       const actorSession = getSessionId();
       cloud.pushInFlight++;
       try {
-        if (isSchedRole && cloud.settingsLoaded) {
+        if (settingsDirty) {
+          const settingsJson = JSON.stringify(dbStore.settings || {});
           await setDoc(doc(cloud.db, 'settings', 'global'), {
-            payload: JSON.stringify(dbStore.settings || {}),
+            payload: settingsJson,
             updatedAt: serverTimestamp(),
             updatedBy: actorName,
             updatedBySession: actorSession
           }, { merge: true });
+          cloud.lastSyncedSettingsHash = settingsJson;
         }
 
-        await setDoc(doc(cloud.db, 'months', mKey), {
-          isArchived: !!state.isArchived,
-          payload: JSON.stringify(dbStore.schedules[mKey] || {}),
-          updatedAt: serverTimestamp(),
-          updatedBy: actorName,
-          updatedBySession: actorSession
-        }, { merge: true });
+        if (monthDirty) {
+          const monthRef = doc(cloud.db, 'months', mKey);
+          const localSnapshot = cloneJsonSafe(dbStore.schedules[mKey] || {});
+          const baseSnapshot = cloud.lastSyncedMonthBase[mKey] ? cloneJsonSafe(cloud.lastSyncedMonthBase[mKey]) : null;
+          let finalWritten = localSnapshot;
+          let mergedWithActor = '';
+          let mergedRemoteChanges = 0;
+
+          if (navigator.onLine) {
+            await runTransaction(cloud.db, async tx => {
+              const remoteSnap = await tx.get(monthRef);
+              let toWrite = localSnapshot;
+              if (remoteSnap.exists()) {
+                const rData = remoteSnap.data();
+                if (rData && rData.payload && rData.updatedBySession !== actorSession) {
+                  let remoteObj = null;
+                  try { remoteObj = JSON.parse(rData.payload); } catch (_) {}
+                  if (remoteObj && canonicalMonthString(remoteObj) !== (baseSnapshot ? canonicalMonthString(baseSnapshot) : '')) {
+                    const mRes = mergeMonthData3Way(baseSnapshot, localSnapshot, remoteObj);
+                    toWrite = mRes.merged;
+                    mergedRemoteChanges = mRes.mergedRemoteChanges;
+                    mergedWithActor = rData.updatedBy || '另一位管理員';
+                  }
+                }
+              }
+              finalWritten = toWrite;
+              tx.set(monthRef, {
+                isArchived: !!toWrite.isArchived,
+                payload: JSON.stringify(toWrite),
+                updatedAt: serverTimestamp(),
+                updatedBy: actorName,
+                updatedBySession: actorSession
+              }, { merge: true });
+            });
+          } else {
+            await setDoc(monthRef, {
+              isArchived: !!localSnapshot.isArchived,
+              payload: JSON.stringify(localSnapshot),
+              updatedAt: serverTimestamp(),
+              updatedBy: actorName,
+              updatedBySession: actorSession
+            }, { merge: true });
+          }
+
+          recordSyncedMonthBase(mKey, finalWritten);
+          delete cloud.pendingRemoteMonthObj[mKey];
+
+          if (mergedRemoteChanges > 0) {
+            dbStore.schedules[mKey] = cloneJsonSafe(finalWritten);
+            try { localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(dbStore)); } catch (_) {}
+            if (monthDocId(state.year, state.month) === mKey) {
+              cloud.isApplyingRemote = true;
+              const prevSup = state._suppressCloudPush;
+              state._suppressCloudPush = true;
+              try {
+                hydrateMonthFromData(finalWritten, { preserveUi: true });
+                refreshAllViews();
+              } finally {
+                state._suppressCloudPush = prevSup;
+                cloud.isApplyingRemote = false;
+              }
+              if (typeof showToast === 'function') {
+                showToast(`🤝 已自動合併「${mergedWithActor}」的同步排班（雙方排班皆完整保留）`);
+              }
+            }
+          }
+        }
 
         if (cloud.dbError) { cloud.dbError = null; applyRoleUI(); }
         setBadge(cloud.role === 'passcode' ? '🔑 密碼模式已同步' : '☁️ 已即時同步', 'bg-emerald-50 text-emerald-700 border-emerald-300');
@@ -26449,6 +26994,11 @@ service cloud.firestore {
         }
       } finally {
         cloud.pushInFlight = Math.max(0, cloud.pushInFlight - 1);
+        const pending = cloud.pendingRemoteMonthObj[mKey];
+        if (pending && cloud.pushInFlight === 0 && !cloud.pushTimer && !state.isMouseDown) {
+          delete cloud.pendingRemoteMonthObj[mKey];
+          ensureFreshMonthFromServer(mKey);
+        }
       }
     }
 
@@ -26476,7 +27026,13 @@ service cloud.firestore {
           }, { merge: true });
         }
         cloud.settingsLoaded = true;
-        keys.forEach(k => cloud.monthLoadedKeys.add(k));
+        cloud.settingsServerSynced = true;
+        cloud.lastSyncedSettingsHash = JSON.stringify(dbStore.settings || {});
+        keys.forEach(k => {
+          cloud.monthLoadedKeys.add(k);
+          cloud.monthServerSyncedKeys.add(k);
+          recordSyncedMonthBase(k, dbStore.schedules[k]);
+        });
         setBadge('☁️ 已即時同步', 'bg-emerald-50 text-emerald-700 border-emerald-300');
         showToast(`✅ 已成功上傳全域設定與 ${keys.length} 個月份班表至雲端！`);
       } catch (err) {
@@ -26853,7 +27409,7 @@ service cloud.firestore {
           if (code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation') {
             showPasscodeErr('尚未在 Firebase Console 啟用「匿名登入 (Anonymous)」：請至 Authentication → 登入方式 → 啟用「匿名」後再試。');
           } else if (code === 'permission-denied') {
-            showPasscodeErr('操作密碼錯誤，請重新輸入。（若確定輸入 13151 仍失敗，請確認已於 Firestore →「規則」發布最新版安全規則）');
+            showPasscodeErr('密碼錯誤');
             inp?.select();
           } else {
             showPasscodeErr('驗證失敗：' + (err.message || err));
@@ -26925,9 +27481,9 @@ service cloud.firestore {
       window.addEventListener('pagehide', () => { clearOwnPresenceDoc(); });
       window.addEventListener('beforeunload', () => { clearOwnPresenceDoc(); });
 
-      window.syncCloudMonthSubscription = () => {
+      window.syncCloudMonthSubscription = (forceFresh = false) => {
         if (cloud.enabled && isAuthorizedForSwapAndPreview()) {
-          subscribeActiveMonth();
+          subscribeActiveMonth(!!forceFresh);
           if (isSwapTabVisibleNow()) subscribeSwapPresence();
         }
       };
