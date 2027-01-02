@@ -17492,16 +17492,25 @@
           getWhiteboardUndoStack(dateKey).pop();
           return false;
         }
-        // Requirement 1: If target room already has occupant(s), place the dragged person here
-        // and release the original occupant(s) so they are automatically assigned rooms in roster order!
-        ov.pinnedRooms[tgtZone] = [pNorm];
-        delete ov.roomCaps[tgtZone];
-        const displacedNames = curTgtNames.filter(nm => normalizeNameForMatch(nm) !== pNorm);
-        logAction = '拖拉調房';
-        if (displacedNames.length > 0) {
-          logDetail = `${dispName} (${srcZone}) ➜ ${tgtZone}（原 ${displacedNames.join('、')} 依班表順序自動安排房間）`;
-          toastMsg = `✅ ${dispName} 已排入 ${tgtZone}，原 ${displacedNames.join('、')} 已依順序自動安排房間`;
+        if (curTgtOccs.length >= 2) {
+          getWhiteboardUndoStack(dateKey).pop();
+          showToast(`⚠️ ${tgtZone} 已有 2 名人員並排（上限 2 人），請先將其中 1 人拖移至其他房間或 FREE`);
+          return false;
+        }
+        if (curTgtOccs.length === 1) {
+          // Directly drag into a 1-person room -> sit side-by-side (2 people), others reflow in roster order
+          const nextPinned = [...curTgtNorms.filter(nm => nm !== pNorm), pNorm].slice(0, 2);
+          ov.pinnedRooms[tgtZone] = nextPinned;
+          ov.roomCaps[tgtZone] = 2;
+          const pairedNames = [...curTgtNames.filter(nm => normalizeNameForMatch(nm) !== pNorm), dispName].slice(0, 2);
+          logAction = '雙人房併房';
+          logDetail = `${dispName} (${srcZone}) ➜ 直接拖入 ${tgtZone} 並排（${pairedNames.join('、')}），其餘依班表順序重排`;
+          toastMsg = `✅ ${tgtZone} 已並排 2 人（${pairedNames.join('、')}），其餘依班表順序重排`;
         } else {
+          // Empty room -> place single occupant
+          ov.pinnedRooms[tgtZone] = [pNorm];
+          delete ov.roomCaps[tgtZone];
+          logAction = '拖拉調房';
           logDetail = `${dispName} (${srcZone}) ➜ ${tgtZone}`;
           toastMsg = `✅ ${dispName} 已排入 ${tgtZone}，其餘依班表順序重排`;
         }
@@ -18321,14 +18330,35 @@
       }
     }
 
-    // Quick Manual Doctor Picker directly on the Whiteboard (Admin Only — edits today's doctor names with 1 click!)
-    function openWhiteboardQuickDoctorDayModal(day) {
-      if (!isWhereAmIAdmin()) {
-        showToast('🔒 編修白板醫師名單僅限管理員 (admin) 操作');
-        return;
-      }
+    // Collect all known anesthesiologist doctor names (saved roster + current month + saved months)
+    function getAllKnownDoctorNames() {
       const cfg = normalizeWhiteboardConfig(state.whiteboardConfig);
-      const roster = [...(cfg.doctorRoster || [])];
+      const roster = [];
+      const addName = nm => {
+        const clean = String(nm || '').trim();
+        if (clean && !roster.includes(clean)) roster.push(clean);
+      };
+      (cfg.doctorRoster || []).forEach(addName);
+      Object.values(state.doctorSchedule || {}).forEach(e => {
+        if (!e) return;
+        ['onCall', 'day1', 'day2', 'day3', 'endo'].forEach(k => addName(e[k]));
+      });
+      if (dbStore && dbStore.schedules && typeof dbStore.schedules === 'object') {
+        Object.values(dbStore.schedules).forEach(mObj => {
+          if (!mObj || !mObj.doctorSchedule) return;
+          Object.values(mObj.doctorSchedule).forEach(e => {
+            if (!e) return;
+            ['onCall', 'day1', 'day2', 'day3', 'endo'].forEach(k => addName(e[k]));
+          });
+        });
+      }
+      return roster;
+    }
+
+    // Quick Manual Doctor Picker directly on the Whiteboard (single-column selector prioritizing doctor roster)
+    function openWhiteboardQuickDoctorDayModal(day) {
+      const cfg = normalizeWhiteboardConfig(state.whiteboardConfig);
+      const roster = getAllKnownDoctorNames();
       const existing = state.doctorSchedule && (state.doctorSchedule[String(day)] || state.doctorSchedule[day]);
       const ent = existing
         ? normalizeDoctorDayEntry(existing)
@@ -18339,12 +18369,20 @@
       const dow = WEEKDAY_NAMES[getDayOfWeek(state.year, state.month, day)];
 
       const buildSelectOpts = curVal => {
-        const opts = ['<option value="">（空白）</option>'];
+        const opts = [];
+        // Prioritize anesthesiologist doctor names first!
+        if (!curVal) {
+          opts.push('<option value="" selected>— 請選擇麻醫姓名 —</option>');
+        }
         roster.forEach(nm => {
           opts.push(`<option value="${escapeHtmlText(nm)}" ${curVal === nm ? 'selected' : ''}>${escapeHtmlText(nm)}</option>`);
         });
         if (curVal && !roster.includes(curVal)) {
           opts.push(`<option value="${escapeHtmlText(curVal)}" selected>${escapeHtmlText(curVal)}</option>`);
+        }
+        opts.push('<option value="__MANUAL__">✏️ 手動輸入其他醫師姓名...</option>');
+        if (curVal) {
+          opts.push('<option value="">（清空）</option>');
         }
         return opts.join('');
       };
@@ -18355,7 +18393,7 @@
         return `
           <div class="space-y-3 text-xs">
             <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
-              <span class="font-extrabold text-emerald-950">📅 ${state.year}/${state.month}/${day} (週${dow}) 醫師手動輸入／選取</span>
+              <span class="font-extrabold text-emerald-950">📅 ${state.year}/${state.month}/${day} (週${dow}) 醫師名單調整</span>
               <label class="inline-flex items-center gap-1.5 font-bold text-rose-800 cursor-pointer">
                 <input id="wbQDocHolChk" type="checkbox" ${isHol ? 'checked' : ''} class="accent-rose-600 rounded" />
                 <span>假日（僅顯示值班）</span>
@@ -18363,24 +18401,21 @@
             </div>
             <div class="space-y-2">
               ${rows.map(m => `
-                <div class="grid grid-cols-12 gap-2 items-center">
-                  <span class="col-span-3 text-center py-1 rounded-lg font-extrabold ${m.headCls}">${m.label}</span>
-                  <select data-qdoc-sel="${m.key}" class="col-span-5 px-2 py-1.5 border-2 border-slate-300 rounded-xl bg-white font-bold text-slate-900">
+                <div class="flex items-center gap-2">
+                  <span class="w-20 shrink-0 text-center py-1.5 rounded-lg font-extrabold ${m.headCls}">${m.label}</span>
+                  <select data-qdoc-sel="${m.key}" class="flex-1 px-3 py-1.5 border-2 border-slate-300 focus:border-emerald-500 focus:outline-none rounded-xl bg-white font-bold text-slate-900 cursor-pointer">
                     ${buildSelectOpts(ent[m.key])}
                   </select>
-                  <input type="text" data-qdoc-inp="${m.key}" value="${escapeHtmlText(ent[m.key])}" placeholder="或直接輸入姓名"
-                    class="col-span-4 px-2 py-1.5 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white font-bold text-slate-900" />
                 </div>`).join('')}
             </div>
-            <div class="pt-1 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
-              <span>順序固定：值班 → 白班1 → 白班2 → 白班3 → 鏡檢</span>
-              <button type="button" id="btnWbQDocOpenFull" class="text-emerald-700 hover:underline font-bold">📊 開啟整月 Excel 匯入與手動編修 →</button>
+            <div class="pt-1 border-t border-slate-200 text-[11px] text-slate-500">
+              順序固定：值班 → 白班1 → 白班2 → 白班3 → 鏡檢（首選麻醫名單，亦可選最下方手動輸入）
             </div>
           </div>`;
       };
 
       const mountQuickModal = () => {
-        showModal(`🩺 手動輸入／選取今日醫師（${state.month}/${day}・限管理員）`, renderForm(), [
+        showModal(`🩺 手動調整今日醫師（${state.month}/${day}）`, renderForm(), [
           { text: '取消', onClick: closeModal },
           {
             text: '💾 儲存今日醫師',
@@ -18392,13 +18427,20 @@
                 ? { onCall: ent.onCall, day1: '', day2: '', day3: '', endo: '', isHolidayOnly: true }
                 : { onCall: ent.onCall, day1: ent.day1, day2: ent.day2, day3: ent.day3, endo: ent.endo, isHolidayOnly: false };
               state.doctorSchedule[String(day)] = clean;
-              const nextRoster = [...roster];
-              ['onCall', 'day1', 'day2', 'day3', 'endo'].forEach(k => {
-                if (clean[k] && !nextRoster.includes(clean[k])) nextRoster.push(clean[k]);
-              });
-              state.whiteboardConfig = normalizeWhiteboardConfig({ ...cfg, doctorRoster: nextRoster });
+              const dateKey = `${state.year}-${String(state.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+              const summaryParts = isHol
+                ? [`值班:${clean.onCall || '—'}`]
+                : [`值班:${clean.onCall || '—'}`, `白1:${clean.day1 || '—'}`, `白2:${clean.day2 || '—'}`, `白3:${clean.day3 || '—'}`, `鏡檢:${clean.endo || '—'}`];
+              appendWhiteboardLog(dateKey, '調整醫師', `${state.month}/${day} ${summaryParts.join('、')}`);
+              if (isWhereAmIAdmin()) {
+                const nextRoster = [...roster];
+                ['onCall', 'day1', 'day2', 'day3', 'endo'].forEach(k => {
+                  if (clean[k] && !nextRoster.includes(clean[k])) nextRoster.push(clean[k]);
+                });
+                state.whiteboardConfig = normalizeWhiteboardConfig({ ...cfg, doctorRoster: nextRoster });
+                saveStateToStorage({ immediateCloud: true, forceSettingsOnly: true });
+              }
               saveStateToStorage({ immediateCloud: true, forceMonthSync: true });
-              saveStateToStorage({ immediateCloud: true, forceSettingsOnly: true });
               renderWhereAmITab();
               closeModal();
               showToast(`✅ 已更新 ${state.month}/${day} 白板醫師名單`);
@@ -18411,19 +18453,21 @@
         document.querySelectorAll('[data-qdoc-sel]').forEach(sel => {
           sel.onchange = () => {
             const k = sel.dataset.qdocSel;
+            if (sel.value === '__MANUAL__') {
+              const slotMeta = DOC_SLOT_META.find(x => x.key === k);
+              const typed = prompt(`請輸入 ${state.month}/${day}「${slotMeta ? slotMeta.label : ''}」醫師姓名：`, ent[k] || '');
+              if (typed !== null) {
+                const cleanNm = typed.trim();
+                ent[k] = cleanNm;
+                if (cleanNm && !roster.includes(cleanNm)) roster.push(cleanNm);
+              }
+              mountQuickModal();
+              return;
+            }
             ent[k] = sel.value;
-            const inp = document.querySelector(`[data-qdoc-inp="${k}"]`);
-            if (inp) inp.value = sel.value;
+            mountQuickModal();
           };
         });
-        document.querySelectorAll('[data-qdoc-inp]').forEach(inp => {
-          inp.oninput = () => {
-            const k = inp.dataset.qdocInp;
-            ent[k] = inp.value.trim();
-          };
-        });
-        const fullBtn = document.getElementById('btnWbQDocOpenFull');
-        if (fullBtn) fullBtn.onclick = () => openDoctorScheduleManagerModal(false);
       };
       mountQuickModal();
     }
@@ -19032,6 +19076,7 @@
           if (act === '雙人房併房') return 'bg-sky-100 text-sky-800 border-sky-300';
           if (act === '拖拉調房') return 'bg-indigo-100 text-indigo-800 border-indigo-300';
           if (act === '開關房間') return 'bg-teal-100 text-teal-800 border-teal-300';
+          if (act === '調整醫師') return 'bg-emerald-100 text-emerald-800 border-emerald-300';
           if (act === '還原上一步') return 'bg-amber-100 text-amber-900 border-amber-300';
           if (act === '重新排設' || act === '重設當日') return 'bg-rose-100 text-rose-800 border-rose-300';
           return 'bg-slate-100 text-slate-700 border-slate-300';
@@ -19577,18 +19622,13 @@
                     ${renderDoctorMagnet(slot)}
                   </div>`).join('')}
               </div>
-              ${isWhereAmIAdmin() ? `<div class="wb-print-hide flex items-center gap-1 shrink-0"><button type="button" id="btnWbQuickEditTodayDoc" class="px-2 py-0.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg font-sans text-[11px] font-bold transition" title="管理員快速手動輸入／選取今日醫師">✏️ 手動</button><button type="button" id="btnWbQuickImportDocExcel" class="px-2 py-0.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-sans text-[11px] font-bold transition" title="管理員匯入或編修整月麻醫 Excel">📊 Excel</button></div>` : ''}
+              <button type="button" id="btnWbQuickEditTodayDoc" class="wb-print-hide px-2 py-0.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg font-sans text-[11px] font-bold transition shrink-0" title="手動調整今日醫師名單">✏️ 手動</button>
             </div>
           </div>`
-        : (isWhereAmIAdmin()
-          ? `<div class="wb-print-hide px-3 pb-2 pt-1 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 font-sans text-[11px] text-slate-500">
-              <span>🩺 醫師名單（HN 下方）：尚未設定 ${state.year}年${state.month}月 麻醫班表</span>
-              <div class="flex items-center gap-1.5">
-                <button type="button" id="btnWbQuickEditTodayDoc" class="px-2.5 py-0.5 bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-lg font-bold transition">✏️ 手動輸入醫師</button>
-                <button type="button" id="btnWbQuickImportDocExcel" class="px-2.5 py-0.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold transition">📊 匯入麻醫 Excel</button>
-              </div>
-            </div>`
-          : '');
+        : `<div class="wb-print-hide px-3 pb-2 pt-1 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 font-sans text-[11px] text-slate-500">
+            <span>🩺 醫師名單（HN 下方）：尚未設定 ${state.year}年${state.month}月 麻醫班表${isWhereAmIAdmin() ? '（可由「⚙️ 白板設定」匯入 Excel）' : ''}</span>
+            <button type="button" id="btnWbQuickEditTodayDoc" class="px-2.5 py-0.5 bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-lg font-bold transition">✏️ 手動</button>
+          </div>`;
 
       const hnInfo = data.hnInfo;
       const hnMagnetHtml = hnInfo.isOff
@@ -19807,8 +19847,6 @@
       `;
 
       container.innerHTML = boardHtml;
-      const quickDocExcelBtn = document.getElementById('btnWbQuickImportDocExcel');
-      if (quickDocExcelBtn) quickDocExcelBtn.onclick = () => openDoctorScheduleManagerModal(true);
       const quickEditTodayDocBtn = document.getElementById('btnWbQuickEditTodayDoc');
       if (quickEditTodayDocBtn) quickEditTodayDocBtn.onclick = () => openWhiteboardQuickDoctorDayModal(day);
 
