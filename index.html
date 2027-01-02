@@ -1241,6 +1241,47 @@
       background: linear-gradient(180deg, #b8c2cc 0%, #98a4b0 100%);
       color: #111827;
     }
+    .wb-tag-doc-oncall {
+      background: linear-gradient(180deg, #fecdd3 0%, #fda4af 100%);
+      color: #881337;
+      border-color: #be123c;
+      min-height: 26px;
+      padding: 1px 6px;
+      font-size: 13px;
+    }
+    .wb-tag-doc-day {
+      background: linear-gradient(180deg, #ccfbf1 0%, #99f6e4 100%);
+      color: #115e59;
+      border-color: #0f766e;
+      min-height: 26px;
+      padding: 1px 6px;
+      font-size: 13px;
+    }
+    .wb-tag-doc-endo {
+      background: linear-gradient(180deg, #fef08a 0%, #fde047 100%);
+      color: #713f12;
+      border-color: #a16207;
+      min-height: 26px;
+      padding: 1px 6px;
+      font-size: 13px;
+    }
+    .wb-magnet-doc {
+      background: linear-gradient(180deg, #ecfdf5 0%, #d1fae5 100%) !important;
+      color: #064e3b !important;
+      border-color: #059669 !important;
+      min-width: 72px;
+      min-height: 26px;
+      padding: 1px 10px 1px 8px;
+      font-size: 15px;
+    }
+    .wb-magnet-doc::after {
+      background-color: #059669 !important;
+    }
+    .wb-magnet-doc.wb-magnet-highlight {
+      background: linear-gradient(180deg, #fef08a 0%, #fde047 100%) !important;
+      border-color: #d97706 !important;
+      color: #7c2d12 !important;
+    }
     .wb-magnet {
       position: relative;
       display: inline-flex;
@@ -4891,7 +4932,8 @@
     const DEFAULT_WHITEBOARD_CONFIG = {
       excludedNames: ['吳郁祺', '陳崴', '石琬勤'], // 預設打勾不列入房間人力（班表順序直接 PASS 向下替補）
       hnName: '吳郁祺',
-      erasNames: ['石琬勤', '郭庭彣']
+      erasNames: ['石琬勤', '郭庭彣'],
+      doctorRoster: [] // 管理員可自訂麻醫名單，提高 JPG 自動辨識準確率（同步雲端）
     };
 
     function normalizeWhiteboardConfig(cfg) {
@@ -4904,10 +4946,14 @@
       const erasList = Array.isArray(cfg.erasNames) && cfg.erasNames.length > 0
         ? cfg.erasNames.map(s => String(s || '').trim()).filter(Boolean)
         : [...DEFAULT_WHITEBOARD_CONFIG.erasNames];
+      const docRoster = Array.isArray(cfg.doctorRoster)
+        ? [...new Set(cfg.doctorRoster.map(s => String(s || '').trim()).filter(Boolean))]
+        : [];
       return {
         excludedNames: exList,
         hnName: String(cfg.hnName || DEFAULT_WHITEBOARD_CONFIG.hnName).trim() || DEFAULT_WHITEBOARD_CONFIG.hnName,
-        erasNames: erasList
+        erasNames: erasList,
+        doctorRoster: docRoster
       };
     }
 
@@ -5157,6 +5203,7 @@
       },
       whiteboardOverrides: {},  // dateKey -> { pinnedRooms: {R1:[norm]}, roomCaps: {R1:2}, pinnedFree: [norm] }
       whiteboardLogs: [],       // [{ id, dateKey, createdAt, actor, action, detail }]
+      doctorSchedule: {},       // dayStr (1..31) -> { onCall, day1, day2, day3, endo, isHolidayOnly }
       pLeaveRecords: {},        // `${staffId}_${day}` -> { hours: -0.5..-8 | 0, leaveType: '', note: '', updatedBy: '', updatedAt: 0 }
       pLeaveUi: {
         onlyRecorded: false,
@@ -5428,6 +5475,7 @@
       state.officialDirty = !!data.officialDirty;
       state.whiteboardOverrides = data.whiteboardOverrides ? JSON.parse(JSON.stringify(data.whiteboardOverrides)) : {};
       state.whiteboardLogs = Array.isArray(data.whiteboardLogs) ? JSON.parse(JSON.stringify(data.whiteboardLogs)) : [];
+      state.doctorSchedule = data.doctorSchedule ? JSON.parse(JSON.stringify(data.doctorSchedule)) : {};
       state.pLeaveRecords = data.pLeaveRecords ? JSON.parse(JSON.stringify(data.pLeaveRecords)) : {};
       state.swapBaseline = data.swapBaseline ? JSON.parse(JSON.stringify(data.swapBaseline)) : null;
       state.swapRecords = Array.isArray(data.swapRecords) ? JSON.parse(JSON.stringify(data.swapRecords)) : [];
@@ -5505,6 +5553,7 @@
           officialDirty: !!state.officialDirty,
           whiteboardOverrides: JSON.parse(JSON.stringify(state.whiteboardOverrides || {})),
           whiteboardLogs: JSON.parse(JSON.stringify(state.whiteboardLogs || [])),
+          doctorSchedule: JSON.parse(JSON.stringify(state.doctorSchedule || {})),
           pLeaveRecords: JSON.parse(JSON.stringify(state.pLeaveRecords || {})),
           swapBaseline: state.swapBaseline ? JSON.parse(JSON.stringify(state.swapBaseline)) : null,
           swapRecords: JSON.parse(JSON.stringify(state.swapRecords || [])),
@@ -5546,6 +5595,7 @@
           officialDirty: !!state.officialDirty,
           whiteboardOverrides: JSON.parse(JSON.stringify(state.whiteboardOverrides || {})),
           whiteboardLogs: JSON.parse(JSON.stringify(state.whiteboardLogs || [])),
+          doctorSchedule: JSON.parse(JSON.stringify(state.doctorSchedule || {})),
           pLeaveRecords: JSON.parse(JSON.stringify(state.pLeaveRecords || {})),
           swapBaseline: state.swapBaseline ? JSON.parse(JSON.stringify(state.swapBaseline)) : null,
           swapRecords: JSON.parse(JSON.stringify(state.swapRecords || [])),
@@ -17352,25 +17402,16 @@
           getWhiteboardUndoStack(dateKey).pop();
           return false;
         }
-        if (curTgtOccs.length >= 2) {
-          getWhiteboardUndoStack(dateKey).pop();
-          showToast(`⚠️ ${tgtZone} 已有 2 名人員並排（上限 2 人），請先將其中 1 人拖移至其他房間或 FREE`);
-          return false;
-        }
-        if (curTgtOccs.length === 1) {
-          // Directly drag into a 1-person room -> sit side-by-side (2 people), others reflow in roster order
-          const nextPinned = [...curTgtNorms.filter(nm => nm !== pNorm), pNorm].slice(0, 2);
-          ov.pinnedRooms[tgtZone] = nextPinned;
-          ov.roomCaps[tgtZone] = 2;
-          const pairedNames = [...curTgtNames.filter(nm => normalizeNameForMatch(nm) !== pNorm), dispName].slice(0, 2);
-          logAction = '雙人房併房';
-          logDetail = `${dispName} (${srcZone}) ➜ 直接拖入 ${tgtZone} 並排（${pairedNames.join('、')}），其餘依班表順序重排`;
-          toastMsg = `✅ ${tgtZone} 已並排 2 人（${pairedNames.join('、')}），其餘依班表順序重排`;
+        // Requirement 1: If target room already has occupant(s), place the dragged person here
+        // and release the original occupant(s) so they are automatically assigned rooms in roster order!
+        ov.pinnedRooms[tgtZone] = [pNorm];
+        delete ov.roomCaps[tgtZone];
+        const displacedNames = curTgtNames.filter(nm => normalizeNameForMatch(nm) !== pNorm);
+        logAction = '拖拉調房';
+        if (displacedNames.length > 0) {
+          logDetail = `${dispName} (${srcZone}) ➜ ${tgtZone}（原 ${displacedNames.join('、')} 依班表順序自動安排房間）`;
+          toastMsg = `✅ ${dispName} 已排入 ${tgtZone}，原 ${displacedNames.join('、')} 已依順序自動安排房間`;
         } else {
-          // Empty room -> place single occupant
-          ov.pinnedRooms[tgtZone] = [pNorm];
-          delete ov.roomCaps[tgtZone];
-          logAction = '拖拉調房';
           logDetail = `${dispName} (${srcZone}) ➜ ${tgtZone}`;
           toastMsg = `✅ ${dispName} 已排入 ${tgtZone}，其餘依班表順序重排`;
         }
@@ -17719,6 +17760,888 @@
       };
     }
 
+    // =========================================================================
+    // SECTION 8.85: ANESTHESIOLOGIST SCHEDULE (JPG AUTO-OCR + WHITEBOARD DISPLAY)
+    // =========================================================================
+    function normalizeDoctorDayEntry(raw) {
+      if (!raw || typeof raw !== 'object') {
+        return { onCall: '', day1: '', day2: '', day3: '', endo: '', isHolidayOnly: false };
+      }
+      return {
+        onCall: String(raw.onCall || '').trim(),
+        day1: String(raw.day1 || '').trim(),
+        day2: String(raw.day2 || '').trim(),
+        day3: String(raw.day3 || '').trim(),
+        endo: String(raw.endo || '').trim(),
+        isHolidayOnly: !!raw.isHolidayOnly
+      };
+    }
+
+    function getWhiteboardDoctorDayInfo(day) {
+      const ds = (state.doctorSchedule && typeof state.doctorSchedule === 'object') ? state.doctorSchedule : {};
+      const entry = normalizeDoctorDayEntry(ds[String(day)] || ds[day]);
+      const isHol = isWeekendOrHoliday(day) || entry.isHolidayOnly;
+      const hasAnyData = Object.keys(ds).some(k => {
+        const e = ds[k];
+        return e && (e.onCall || e.day1 || e.day2 || e.day3 || e.endo);
+      });
+      // Requirement 2: Order MUST be 值班 -> 白班1 -> 白班2 -> 白班3 -> 鏡檢; on holidays ONLY 值班!
+      const slots = isHol
+        ? [{ key: 'onCall', label: '值班', tagCls: 'wb-tag-doc-oncall', name: entry.onCall || entry.day3 || entry.day1 || '' }]
+        : [
+            { key: 'onCall', label: '值班', tagCls: 'wb-tag-doc-oncall', name: entry.onCall },
+            { key: 'day1',   label: '白班1', tagCls: 'wb-tag-doc-day',    name: entry.day1 },
+            { key: 'day2',   label: '白班2', tagCls: 'wb-tag-doc-day',    name: entry.day2 },
+            { key: 'day3',   label: '白班3', tagCls: 'wb-tag-doc-day',    name: entry.day3 },
+            { key: 'endo',   label: '鏡檢', tagCls: 'wb-tag-doc-endo',    name: entry.endo }
+          ];
+      return {
+        isHoliday: isHol,
+        hasAnyData,
+        entry,
+        slots
+      };
+    }
+
+    function countMonthDoctorDays() {
+      const ds = (state.doctorSchedule && typeof state.doctorSchedule === 'object') ? state.doctorSchedule : {};
+      return Object.keys(ds).filter(k => {
+        const e = ds[k];
+        return e && (e.onCall || e.day1 || e.day2 || e.day3 || e.endo);
+      }).length;
+    }
+
+    function buildMondayFirstMonthCalendar(year, month) {
+      const days = getDaysInMonth(year, month);
+      const weeks = [];
+      let curWeek = new Array(7).fill(null);
+      for (let d = 1; d <= days; d++) {
+        const dow = getDayOfWeek(year, month, d); // 0=Sun..6=Sat
+        const monCol = (dow + 6) % 7;             // 0=Mon..6=Sun
+        if (d > 1 && monCol === 0) {
+          weeks.push(curWeek);
+          curWeek = new Array(7).fill(null);
+        }
+        curWeek[monCol] = d;
+      }
+      weeks.push(curWeek);
+      return weeks;
+    }
+
+    let _tesseractLoadPromise = null;
+    function ensureTesseractLoaded() {
+      if (window.Tesseract && typeof window.Tesseract.createWorker === 'function') {
+        return Promise.resolve(window.Tesseract);
+      }
+      if (_tesseractLoadPromise) return _tesseractLoadPromise;
+      const loadUrl = url => new Promise((resolve, reject) => {
+        const sc = document.createElement('script');
+        sc.src = url;
+        sc.async = true;
+        sc.onload = () => (window.Tesseract ? resolve(window.Tesseract) : reject(new Error('Tesseract 未載入')));
+        sc.onerror = () => reject(new Error('CDN 無法連線'));
+        document.head.appendChild(sc);
+      });
+      _tesseractLoadPromise = loadUrl('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js')
+        .catch(() => loadUrl('https://unpkg.com/tesseract.js@5/dist/tesseract.min.js'))
+        .catch(err => {
+          _tesseractLoadPromise = null;
+          throw err;
+        });
+      return _tesseractLoadPromise;
+    }
+
+    // Automatically locate the hospital doctor shift table bounding box & left label-column boundary on Canvas
+    function detectDoctorTableBounds(img) {
+      const w = Math.min(900, img.naturalWidth || img.width || 900);
+      const scale = w / (img.naturalWidth || img.width || w);
+      const h = Math.max(100, Math.round((img.naturalHeight || img.height || 1200) * scale));
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, w, h);
+      const imgData = ctx.getImageData(0, 0, w, h).data;
+
+      // Compute grayscale array & dark threshold
+      let sumL = 0;
+      const gray = new Uint8Array(w * h);
+      for (let i = 0, p = 0; i < imgData.length; i += 4, p++) {
+        const lum = (imgData[i] * 77 + imgData[i + 1] * 150 + imgData[i + 2] * 29) >> 8;
+        gray[p] = lum;
+        sumL += lum;
+      }
+      const meanL = sumL / (w * h);
+      const darkTh = Math.max(55, Math.min(155, meanL * 0.68));
+
+      // Horizontal dark projection (detect strong horizontal table lines)
+      const hProj = new Float32Array(h);
+      const yStartScan = Math.floor(h * 0.04);
+      const yEndScan = Math.floor(h * 0.90);
+      const xScanL = Math.floor(w * 0.03);
+      const xScanR = Math.floor(w * 0.97);
+      const spanX = Math.max(1, xScanR - xScanL);
+      for (let y = yStartScan; y < yEndScan; y++) {
+        let darkCnt = 0;
+        const rowOff = y * w;
+        for (let x = xScanL; x < xScanR; x++) {
+          if (gray[rowOff + x] < darkTh) darkCnt++;
+        }
+        hProj[y] = darkCnt / spanX;
+      }
+
+      // Find top-most and bottom-most strong horizontal table border lines (coverage > 38%)
+      let topY = -1, botY = -1;
+      for (let y = yStartScan; y < Math.floor(h * 0.35); y++) {
+        if (hProj[y] > 0.36) { topY = y; break; }
+      }
+      for (let y = yEndScan - 1; y > Math.floor(h * 0.40); y--) {
+        if (hProj[y] > 0.36) { botY = y; break; }
+      }
+
+      // Also detect yellow/lime 鏡檢班 row bands as secondary bottom anchor
+      let lastYellowY = -1;
+      for (let y = Math.floor(h * 0.15); y < Math.floor(h * 0.88); y++) {
+        let yelCnt = 0;
+        for (let x = Math.floor(w * 0.15); x < Math.floor(w * 0.85); x += 2) {
+          const idx = (y * w + x) * 4;
+          const r = imgData[idx], g = imgData[idx + 1], b = imgData[idx + 2];
+          if (r > 135 && g > 140 && ((r + g) * 0.5 - b) > 32) yelCnt++;
+        }
+        if (yelCnt / (w * 0.35) > 0.22) lastYellowY = y;
+      }
+      if (lastYellowY > 0 && (botY < 0 || Math.abs(botY - lastYellowY) > h * 0.12)) {
+        botY = Math.min(h - 4, lastYellowY + Math.round(h * 0.008));
+      }
+
+      if (topY < 0) topY = Math.round(h * 0.068);
+      if (botY < 0 || botY - topY < h * 0.30) botY = Math.round(h * 0.66);
+
+      // Vertical dark projection strictly inside [topY, botY]
+      const vProj = new Float32Array(w);
+      const spanY = Math.max(1, botY - topY);
+      for (let x = 2; x < w - 2; x++) {
+        let darkCnt = 0;
+        for (let y = topY; y < botY; y++) {
+          if (gray[y * w + x] < darkTh) darkCnt++;
+        }
+        vProj[x] = darkCnt / spanY;
+      }
+
+      let leftX = -1, rightX = -1;
+      for (let x = 2; x < Math.floor(w * 0.25); x++) {
+        if (vProj[x] > 0.32) { leftX = x; break; }
+      }
+      for (let x = w - 3; x > Math.floor(w * 0.75); x--) {
+        if (vProj[x] > 0.32) { rightX = x; break; }
+      }
+      if (leftX < 0) leftX = Math.round(w * 0.025);
+      if (rightX < 0 || rightX - leftX < w * 0.55) rightX = Math.round(w * 0.98);
+
+      // Detect Col 0 / Col 1 vertical divider (label column ~15%..25% of table width)
+      const tblW = rightX - leftX;
+      let bestDivX = Math.round(leftX + tblW * 0.195);
+      let bestDivScore = 0;
+      const divMin = Math.round(leftX + tblW * 0.14);
+      const divMax = Math.round(leftX + tblW * 0.26);
+      for (let x = divMin; x <= divMax; x++) {
+        if (vProj[x] > bestDivScore) {
+          bestDivScore = vProj[x];
+          bestDivX = x;
+        }
+      }
+      const labelRatio = bestDivScore > 0.28 ? ((bestDivX - leftX) / tblW) : 0.198;
+
+      return {
+        topPct: Math.round((topY / h) * 1000) / 10,
+        bottomPct: Math.round((botY / h) * 1000) / 10,
+        leftPct: Math.round((leftX / w) * 1000) / 10,
+        rightPct: Math.round((rightX / w) * 1000) / 10,
+        labelWidthPct: Math.round(labelRatio * 1000) / 10
+      };
+    }
+
+    function cleanCjkDoctorText(raw) {
+      const onlyCjk = String(raw || '').replace(/[^\u4e00-\u9fff]/g, '');
+      // Strip obvious hospital header tokens if accidentally captured
+      if (!onlyCjk || /^(星期|日期|白班|夜班|值班|鏡檢|一|二|三|四|五|六|日|月)+$/.test(onlyCjk)) return '';
+      return onlyCjk.slice(0, 4);
+    }
+
+    function scoreDoctorNameSimilarity(ocrStr, candidate) {
+      if (!ocrStr || !candidate) return 0;
+      if (ocrStr === candidate) return 100;
+      const a = Array.from(ocrStr);
+      const b = Array.from(candidate);
+      let samePos = 0;
+      const minLen = Math.min(a.length, b.length);
+      for (let i = 0; i < minLen; i++) {
+        if (a[i] === b[i]) samePos++;
+      }
+      const setB = new Set(b);
+      let shared = 0;
+      a.forEach(ch => { if (setB.has(ch)) shared++; });
+      const maxLen = Math.max(a.length, b.length, 1);
+      // Strong match if >= 2 characters match (handles 1-char OCR misread like 騏/麒, 齊/濟)
+      const ratio = (samePos * 1.2 + shared * 0.8) / (maxLen * 2);
+      return Math.round(ratio * 100);
+    }
+
+    function matchDoctorNameWithRoster(rawCjk, rosterList) {
+      const clean = cleanCjkDoctorText(rawCjk);
+      if (!clean) return { name: '', confidence: 0, matched: false };
+      if (!Array.isArray(rosterList) || rosterList.length === 0) {
+        return { name: clean, confidence: clean.length >= 2 && clean.length <= 4 ? 75 : 40, matched: false };
+      }
+      let best = null;
+      let bestScore = 0;
+      let secondScore = 0;
+      rosterList.forEach(cand => {
+        const sc = scoreDoctorNameSimilarity(clean, cand);
+        if (sc > bestScore) {
+          secondScore = bestScore;
+          bestScore = sc;
+          best = cand;
+        } else if (sc > secondScore) {
+          secondScore = sc;
+        }
+      });
+      if (best && bestScore >= 52 && (bestScore >= 65 || bestScore - secondScore >= 18)) {
+        return { name: best, confidence: bestScore, matched: true };
+      }
+      if (best && bestScore >= 32 && clean[0] === best[0] && bestScore - secondScore >= 12) {
+        return { name: best, confidence: 55, matched: true };
+      }
+      return { name: clean, confidence: 35, matched: false };
+    }
+
+    // Crop & binarize a single table cell to razor-sharp black text on pure white background
+    function preprocessDoctorCellCrop(srcCanvas, sx, sy, sw, sh) {
+      const cw = Math.max(12, Math.round(sw));
+      const ch = Math.max(10, Math.round(sh));
+      const outW = Math.min(300, Math.max(120, Math.round(cw * 2.2)));
+      const outH = Math.min(110, Math.max(40, Math.round(ch * 2.2)));
+      const c = document.createElement('canvas');
+      c.width = outW;
+      c.height = outH;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, outW, outH);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(srcCanvas, sx, sy, cw, ch, 0, 0, outW, outH);
+
+      const id = ctx.getImageData(0, 0, outW, outH);
+      const d = id.data;
+      const n = outW * outH;
+      const lum = new Uint8Array(n);
+      let minL = 255, maxL = 0, sumL = 0;
+      for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+        // Green-weighted luminance suppresses yellow highlight tint nicely!
+        const l = Math.round(d[i] * 0.35 + d[i + 1] * 0.55 + d[i + 2] * 0.10);
+        lum[p] = l;
+        if (l < minL) minL = l;
+        if (l > maxL) maxL = l;
+        sumL += l;
+      }
+      const meanL = sumL / n;
+      const range = maxL - minL;
+      // Adaptive threshold: only classify pixels significantly darker than local background as ink
+      const th = range < 38 ? 0 : Math.min(meanL - Math.max(18, range * 0.22), minL + range * 0.52);
+      let inkPixels = 0;
+      for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+        const isInk = th > 0 && lum[p] < th;
+        if (isInk) inkPixels++;
+        const v = isInk ? 0 : 255;
+        d[i] = v;
+        d[i + 1] = v;
+        d[i + 2] = v;
+        d[i + 3] = 255;
+      }
+      ctx.putImageData(id, 0, 0);
+      return { canvas: c, inkRatio: inkPixels / n };
+    }
+
+    async function runDoctorScheduleJpgOcr(img, bounds, rosterList, onProgress) {
+      const report = (pct, msg) => { if (typeof onProgress === 'function') onProgress(pct, msg); };
+      report(5, '⏳ 正在載入繁體中文 OCR 辨識引擎 (Tesseract.js)...');
+      const Tesseract = await ensureTesseractLoaded();
+
+      // Prepare high-res working canvas of full photo
+      const maxW = 1600;
+      const natW = img.naturalWidth || img.width;
+      const natH = img.naturalHeight || img.height;
+      const workScale = natW > maxW ? (maxW / natW) : 1;
+      const workW = Math.round(natW * workScale);
+      const workH = Math.round(natH * workScale);
+      const workCanvas = document.createElement('canvas');
+      workCanvas.width = workW;
+      workCanvas.height = workH;
+      const wCtx = workCanvas.getContext('2d');
+      wCtx.drawImage(img, 0, 0, workW, workH);
+
+      const tblL = (bounds.leftPct / 100) * workW;
+      const tblR = (bounds.rightPct / 100) * workW;
+      const tblT = (bounds.topPct / 100) * workH;
+      const tblB = (bounds.bottomPct / 100) * workH;
+      const tblW = Math.max(50, tblR - tblL);
+      const tblH = Math.max(50, tblB - tblT);
+      const labelW = (bounds.labelWidthPct / 100) * tblW;
+      const dayColW = (tblW - labelW) / 7;
+
+      const weeks = buildMondayFirstMonthCalendar(state.year, state.month);
+      const totalRows = 1 + weeks.length * 6; // Row 0 = 星期 header; each week = [日期, 白1, 白2, 白3, 夜(值班), 鏡檢]
+      const rowH = tblH / totalRows;
+
+      report(15, '🧠 初始化繁體中文文字模型（首次載入約需 5~10 秒）...');
+      const worker = await Tesseract.createWorker('chi_tra', 1, {
+        logger: m => {
+          if (m && m.status === 'loading language traineddata' && typeof m.progress === 'number') {
+            report(15 + Math.round(m.progress * 25), `📥 下載繁體中文模型中... ${Math.round(m.progress * 100)}%`);
+          }
+        }
+      });
+
+      const rawResults = {}; // day -> { onCall, day1, day2, day3, endo, isHolidayOnly }
+      const lowConfCells = new Set();
+
+      try {
+        try {
+          await worker.setParameters({ tessedit_pageseg_mode: '6' });
+        } catch (_) {}
+
+        const slotKeys = ['day1', 'day2', 'day3', 'onCall', 'endo']; // Exact table row order top-to-bottom!
+        const stripSlotH = 88;
+        const stripW = 360;
+
+        for (let wIdx = 0; wIdx < weeks.length; wIdx++) {
+          const pctBase = 42 + Math.round((wIdx / weeks.length) * 50);
+          report(pctBase, `🔍 正在自動辨識第 ${wIdx + 1} / ${weeks.length} 週麻醫班表...`);
+
+          const weekDays = weeks[wIdx];
+          const blockTopY = tblT + (1 + wIdx * 6) * rowH;
+          const jobs = [];
+
+          for (let col = 0; col < 7; col++) {
+            const d = weekDays[col];
+            if (!d) continue;
+            const colX = tblL + labelW + col * dayColW;
+            const isHol = isWeekendOrHoliday(d);
+            rawResults[d] = { onCall: '', day1: '', day2: '', day3: '', endo: '', isHolidayOnly: isHol };
+
+            if (isHol) {
+              // Merged holiday cell: single onCall doctor in the vertical center of rows 1..5
+              const crop = preprocessDoctorCellCrop(
+                workCanvas,
+                colX + dayColW * 0.08,
+                blockTopY + rowH * 1.4,
+                dayColW * 0.84,
+                rowH * 4.0
+              );
+              if (crop.inkRatio > 0.005) {
+                jobs.push({ day: d, slot: 'onCall', crop });
+              }
+            } else {
+              // Check if a weekday was ALSO a merged holiday cell (e.g. unconfigured holiday) by checking ink distribution
+              const crops = slotKeys.map((sk, sIdx) => ({
+                slot: sk,
+                crop: preprocessDoctorCellCrop(
+                  workCanvas,
+                  colX + dayColW * 0.08,
+                  blockTopY + (1 + sIdx) * rowH + rowH * 0.09,
+                  dayColW * 0.84,
+                  rowH * 0.82
+                )
+              }));
+              const nonEmptyRows = crops.filter(x => x.crop.inkRatio > 0.015);
+              if (nonEmptyRows.length === 1 && nonEmptyRows[0].slot === 'day3') {
+                // Likely a merged holiday column (single doctor centered on row 3)
+                rawResults[d].isHolidayOnly = true;
+                jobs.push({ day: d, slot: 'onCall', crop: nonEmptyRows[0].crop });
+              } else {
+                crops.forEach(({ slot, crop }) => {
+                  if (crop.inkRatio > 0.01) jobs.push({ day: d, slot, crop });
+                });
+              }
+            }
+          }
+
+          if (jobs.length === 0) continue;
+
+          // Build clean batch vertical strip for this week (1 fast OCR call per week!)
+          const stripCanvas = document.createElement('canvas');
+          stripCanvas.width = stripW;
+          stripCanvas.height = jobs.length * stripSlotH;
+          const sCtx = stripCanvas.getContext('2d');
+          sCtx.fillStyle = '#FFFFFF';
+          sCtx.fillRect(0, 0, stripCanvas.width, stripCanvas.height);
+
+          jobs.forEach((job, jIdx) => {
+            const c = job.crop.canvas;
+            const maxDrawW = stripW - 40;
+            const maxDrawH = stripSlotH - 30;
+            const r = Math.min(maxDrawW / c.width, maxDrawH / c.height, 1.25);
+            const dw = Math.round(c.width * r);
+            const dh = Math.round(c.height * r);
+            const dx = Math.round((stripW - dw) / 2);
+            const dy = jIdx * stripSlotH + Math.round((stripSlotH - dh) / 2);
+            sCtx.drawImage(c, dx, dy, dw, dh);
+          });
+
+          const res = await worker.recognize(stripCanvas);
+          const slotTexts = new Array(jobs.length).fill('');
+          const linesArr = (res && res.data && Array.isArray(res.data.lines)) ? res.data.lines : [];
+          linesArr.forEach(ln => {
+            if (!ln || !ln.bbox) return;
+            const midY = (ln.bbox.y0 + ln.bbox.y1) / 2;
+            const idx = Math.floor(midY / stripSlotH);
+            if (idx >= 0 && idx < jobs.length) {
+              slotTexts[idx] += cleanCjkDoctorText(ln.text || '');
+            }
+          });
+
+          // Single-cell fallback for any ink-bearing cell missed in batch strip
+          for (let jIdx = 0; jIdx < jobs.length; jIdx++) {
+            const job = jobs[jIdx];
+            let txt = cleanCjkDoctorText(slotTexts[jIdx]);
+            if (!txt && job.crop.inkRatio > 0.018) {
+              try {
+                const padC = document.createElement('canvas');
+                padC.width = job.crop.canvas.width + 40;
+                padC.height = job.crop.canvas.height + 40;
+                const pCtx = padC.getContext('2d');
+                pCtx.fillStyle = '#FFFFFF';
+                pCtx.fillRect(0, 0, padC.width, padC.height);
+                pCtx.drawImage(job.crop.canvas, 20, 20);
+                const singleRes = await worker.recognize(padC);
+                txt = cleanCjkDoctorText(singleRes && singleRes.data ? singleRes.data.text : '');
+              } catch (_) {}
+            }
+            rawResults[job.day][job.slot] = txt;
+          }
+        }
+      } finally {
+        try { await worker.terminate(); } catch (_) {}
+      }
+
+      // Self-learning majority roster if admin hasn't pre-filled doctorRoster yet!
+      const effectiveRoster = [...new Set((rosterList || []).map(s => String(s || '').trim()).filter(Boolean))];
+      if (effectiveRoster.length === 0) {
+        const freq = {};
+        Object.values(rawResults).forEach(ent => {
+          ['onCall', 'day1', 'day2', 'day3', 'endo'].forEach(k => {
+            const v = cleanCjkDoctorText(ent[k]);
+            if (v.length >= 2 && v.length <= 4) freq[v] = (freq[v] || 0) + 1;
+          });
+        });
+        Object.entries(freq)
+          .filter(([, cnt]) => cnt >= 3)
+          .sort((a, b) => b[1] - a[1])
+          .forEach(([nm]) => effectiveRoster.push(nm));
+      }
+
+      // Apply fuzzy matching against roster & enforce holiday rule
+      const finalSchedule = {};
+      const daysCount = getDaysInMonth(state.year, state.month);
+      for (let d = 1; d <= daysCount; d++) {
+        const raw = rawResults[d] || { onCall: '', day1: '', day2: '', day3: '', endo: '', isHolidayOnly: isWeekendOrHoliday(d) };
+        const isHol = isWeekendOrHoliday(d) || !!raw.isHolidayOnly;
+        const out = { onCall: '', day1: '', day2: '', day3: '', endo: '', isHolidayOnly: isHol };
+        const keysToProcess = isHol ? ['onCall'] : ['onCall', 'day1', 'day2', 'day3', 'endo'];
+        keysToProcess.forEach(sk => {
+          const m = matchDoctorNameWithRoster(raw[sk], effectiveRoster);
+          out[sk] = m.name;
+          if (!m.name || m.confidence < 60) {
+            lowConfCells.add(`${d}_${sk}`);
+          }
+        });
+        finalSchedule[String(d)] = out;
+      }
+
+      report(100, '✅ 自動辨識完成！請核對下方結果後點「儲存並套用白板」');
+      return { schedule: finalSchedule, lowConfCells, learnedRoster: effectiveRoster };
+    }
+
+    function openDoctorScheduleJpgImportModal(autoOpenFilePicker = false) {
+      if (!isWhereAmIAdmin()) {
+        showToast('🔒 上傳與編修「麻醫班表」僅限管理員 (admin) 操作');
+        return;
+      }
+      const cfg = normalizeWhiteboardConfig(state.whiteboardConfig);
+      const daysCount = getDaysInMonth(state.year, state.month);
+      const workingSched = {};
+      for (let d = 1; d <= daysCount; d++) {
+        const existing = state.doctorSchedule && (state.doctorSchedule[String(d)] || state.doctorSchedule[d]);
+        workingSched[String(d)] = existing
+          ? normalizeDoctorDayEntry(existing)
+          : { onCall: '', day1: '', day2: '', day3: '', endo: '', isHolidayOnly: isWeekendOrHoliday(d) };
+      }
+
+      let uploadedImg = null;
+      let gridBounds = { topPct: 6.8, bottomPct: 66.0, leftPct: 2.5, rightPct: 98.0, labelWidthPct: 19.8 };
+      let lowConfSet = new Set();
+      let isScanning = false;
+      let rosterArr = [...(cfg.doctorRoster || [])];
+
+      const renderRosterDatalist = () => {
+        const names = new Set(rosterArr);
+        Object.values(workingSched).forEach(e => {
+          ['onCall', 'day1', 'day2', 'day3', 'endo'].forEach(k => { if (e[k]) names.add(e[k]); });
+        });
+        return Array.from(names).map(nm => `<option value="${escapeHtmlText(nm)}"></option>`).join('');
+      };
+
+      const renderEditTableHtml = () => {
+        let rowsHtml = '';
+        for (let d = 1; d <= daysCount; d++) {
+          const k = String(d);
+          const ent = workingSched[k];
+          const dow = WEEKDAY_NAMES[getDayOfWeek(state.year, state.month, d)];
+          const isHol = isWeekendOrHoliday(d) || !!ent.isHolidayOnly;
+          const cellInp = (slotKey, disabled = false) => {
+            const val = disabled ? '' : (ent[slotKey] || '');
+            const isLow = !disabled && lowConfSet.has(`${d}_${slotKey}`);
+            return `<input type="text" list="wbDoctorRosterDatalist" data-doc-day="${d}" data-doc-slot="${slotKey}" value="${escapeHtmlText(val)}" ${disabled ? 'disabled placeholder="假日免排"' : 'placeholder="—"' }
+              class="wb-doc-cell-inp w-full px-1.5 py-1 rounded-lg border text-center font-bold text-xs ${
+                disabled
+                  ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                  : (isLow ? 'bg-amber-50 border-amber-400 text-amber-950' : 'bg-white border-slate-300 text-slate-900 focus:border-teal-500 focus:outline-none')
+              }" />`;
+          };
+          rowsHtml += `
+            <tr class="${isHol ? 'bg-rose-50/60' : 'hover:bg-slate-50'}">
+              <td class="p-1.5 border-r text-center font-extrabold whitespace-nowrap ${isHol ? 'text-rose-700' : 'text-slate-800'}">${state.month}/${d} (${dow})</td>
+              <td class="p-1 border-r text-center">
+                <input type="checkbox" data-doc-hol-day="${d}" ${isHol ? 'checked' : ''} class="wb-doc-hol-chk accent-rose-600 rounded cursor-pointer" title="勾選為假日：白板一律只顯示「值班」" />
+              </td>
+              <td class="p-1 border-r">${cellInp('onCall', false)}</td>
+              <td class="p-1 border-r">${cellInp('day1', isHol)}</td>
+              <td class="p-1 border-r">${cellInp('day2', isHol)}</td>
+              <td class="p-1 border-r">${cellInp('day3', isHol)}</td>
+              <td class="p-1">${cellInp('endo', isHol)}</td>
+            </tr>`;
+        }
+        return rowsHtml;
+      };
+
+      showModal(`🩺 麻醫班表 JPG 自動抓取與編修（${state.year}年${state.month}月・限管理員）`, `
+        <div class="space-y-3 text-xs">
+          <datalist id="wbDoctorRosterDatalist">${renderRosterDatalist()}</datalist>
+
+          <!-- Step 1: Upload JPG + Doctor Roster -->
+          <div class="p-3 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-emerald-300 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-extrabold text-sm text-emerald-950">📷 上傳麻醉科值班表 JPG（自動抓取並排列於 HN 下方）</div>
+                <div class="text-[11px] text-emerald-800">支援直接拍照或掃描的麻醉科值班表；白板固定依序顯示：<strong>值班 → 白班1 → 白班2 → 白班3 → 鏡檢</strong>，<strong>假日一律只有值班</strong>。</div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input id="wbDocJpgFileInput" type="file" accept="image/jpeg,image/png,image/webp,image/*" class="hidden" />
+                <button type="button" id="btnWbDocPickJpg" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-extrabold shadow-sm transition flex items-center gap-1.5">
+                  <span>📤</span><span>選擇上傳麻醫班表 JPG</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-1.5 border-t border-emerald-200/80">
+              <span class="font-bold text-emerald-950 shrink-0">👨‍⚕️ 麻醫名單庫（選填，可大幅提高 OCR 辨識準確率）：</span>
+              <input id="wbDocRosterInput" type="text" value="${escapeHtmlText(rosterArr.join('、'))}" placeholder="以頓號或逗號分隔，例：宗宇騏、盧冠宇、李齊軒、徐毓婷、趙吟梅、詹婷涵、王詩晴"
+                class="flex-1 min-w-[200px] px-2.5 py-1.5 border border-emerald-300 rounded-xl bg-white font-bold text-slate-800" />
+            </div>
+          </div>
+
+          <!-- Progress Strip -->
+          <div id="wbDocOcrProgressBox" class="hidden p-2.5 rounded-xl bg-sky-50 border border-sky-300 space-y-1.5">
+            <div class="flex items-center justify-between text-sky-900 font-bold">
+              <span id="wbDocOcrStatusText">⏳ 準備辨識...</span>
+              <span id="wbDocOcrPctText" class="font-mono">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-sky-200 overflow-hidden">
+              <div id="wbDocOcrBar" class="h-full bg-sky-600 transition-all duration-300" style="width:0%;"></div>
+            </div>
+          </div>
+
+          <!-- Uploaded JPG Preview + Grid Calibration (shown after image chosen) -->
+          <div id="wbDocPreviewSection" class="hidden p-2.5 rounded-xl bg-slate-50 border border-slate-300 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-extrabold text-slate-800">🖼️ 表格定位預覽（綠框對齊「星期一~日」表格邊界即可精準抓取）</span>
+              <button type="button" id="btnWbDocReRunOcr" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-extrabold shadow-xs transition">🔄 套用微調並重新辨識</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
+              <div class="sm:col-span-7 flex justify-center bg-slate-900/5 rounded-xl p-1.5 border border-slate-200">
+                <canvas id="wbDocGridPreviewCanvas" class="max-h-64 w-auto rounded-lg shadow-xs"></canvas>
+              </div>
+              <div class="sm:col-span-5 space-y-1.5 text-[11px] bg-white p-2.5 rounded-xl border border-slate-200">
+                <div class="font-bold text-slate-700">📐 表格邊界微調（若照片偏斜或邊距較寬可微調）</div>
+                <label class="flex items-center justify-between gap-2"><span>上邊界 (%)</span><input id="wbDocTopPct" type="number" step="0.5" min="0" max="60" value="6.8" class="w-20 px-1.5 py-0.5 border rounded text-right font-mono font-bold" /></label>
+                <label class="flex items-center justify-between gap-2"><span>下邊界 (%)</span><input id="wbDocBotPct" type="number" step="0.5" min="30" max="100" value="66.0" class="w-20 px-1.5 py-0.5 border rounded text-right font-mono font-bold" /></label>
+                <label class="flex items-center justify-between gap-2"><span>左邊界 (%)</span><input id="wbDocLeftPct" type="number" step="0.5" min="0" max="40" value="2.5" class="w-20 px-1.5 py-0.5 border rounded text-right font-mono font-bold" /></label>
+                <label class="flex items-center justify-between gap-2"><span>右邊界 (%)</span><input id="wbDocRightPct" type="number" step="0.5" min="50" max="100" value="98.0" class="w-20 px-1.5 py-0.5 border rounded text-right font-mono font-bold" /></label>
+                <label class="flex items-center justify-between gap-2"><span>左側欄寬 (%)</span><input id="wbDocLabelPct" type="number" step="0.5" min="8" max="35" value="19.8" class="w-20 px-1.5 py-0.5 border rounded text-right font-mono font-bold" /></label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Editable 1..31 Day Verification Table -->
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-extrabold text-slate-800">📋 ${state.year}年${state.month}月 麻醫名單核對表（順序：值班 / 白班1 / 白班2 / 白班3 / 鏡檢）</div>
+              <span class="text-[11px] text-amber-700 font-semibold">💡 黃底格代表辨識信心偏低，可直接點選或手動微調</span>
+            </div>
+            <div class="max-h-64 overflow-auto border border-slate-300 rounded-xl bg-white">
+              <table class="w-full text-xs border-collapse">
+                <thead class="bg-slate-100 text-slate-800 sticky top-0 z-10">
+                  <tr>
+                    <th class="p-1.5 border-b border-r text-center w-24">日期</th>
+                    <th class="p-1.5 border-b border-r text-center w-14" title="假日一律只顯示值班">假日</th>
+                    <th class="p-1.5 border-b border-r text-center bg-rose-100 text-rose-900">值班</th>
+                    <th class="p-1.5 border-b border-r text-center bg-teal-100 text-teal-900">白班1</th>
+                    <th class="p-1.5 border-b border-r text-center bg-teal-100 text-teal-900">白班2</th>
+                    <th class="p-1.5 border-b border-r text-center bg-teal-100 text-teal-900">白班3</th>
+                    <th class="p-1.5 border-b text-center bg-amber-100 text-amber-900">鏡檢</th>
+                  </tr>
+                </thead>
+                <tbody id="wbDocEditTableBody" class="divide-y divide-slate-200">
+                  ${renderEditTableHtml()}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `, [
+        {
+          text: '🗑️ 清空本月醫師名單',
+          className: 'px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold',
+          onClick: () => {
+            for (let d = 1; d <= daysCount; d++) {
+              workingSched[String(d)] = { onCall: '', day1: '', day2: '', day3: '', endo: '', isHolidayOnly: isWeekendOrHoliday(d) };
+            }
+            lowConfSet.clear();
+            refreshDocTable();
+            showToast('🧹 已清空編輯表（按下儲存即正式套用）');
+          }
+        },
+        { text: '取消', onClick: closeModal },
+        {
+          text: '💾 儲存麻醫班表並同步白板',
+          className: 'px-4 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-extrabold shadow-sm',
+          onClick: () => {
+            const rosterTxt = (document.getElementById('wbDocRosterInput')?.value || '').trim();
+            const nextRoster = rosterTxt
+              ? [...new Set(rosterTxt.split(/[、,，\s]+/).map(s => s.trim()).filter(Boolean))]
+              : [];
+            // Also auto-include non-empty names from table into roster for future months!
+            const finalSched = {};
+            let filledDays = 0;
+            for (let d = 1; d <= daysCount; d++) {
+              const k = String(d);
+              const e = normalizeDoctorDayEntry(workingSched[k]);
+              const isHol = isWeekendOrHoliday(d) || !!e.isHolidayOnly;
+              const cleanEntry = isHol
+                ? { onCall: e.onCall, day1: '', day2: '', day3: '', endo: '', isHolidayOnly: true }
+                : { onCall: e.onCall, day1: e.day1, day2: e.day2, day3: e.day3, endo: e.endo, isHolidayOnly: false };
+              if (cleanEntry.onCall || cleanEntry.day1 || cleanEntry.day2 || cleanEntry.day3 || cleanEntry.endo) {
+                finalSched[k] = cleanEntry;
+                filledDays++;
+                ['onCall', 'day1', 'day2', 'day3', 'endo'].forEach(sk => {
+                  if (cleanEntry[sk] && !nextRoster.includes(cleanEntry[sk])) nextRoster.push(cleanEntry[sk]);
+                });
+              }
+            }
+            state.doctorSchedule = finalSched;
+            const prevCfg = normalizeWhiteboardConfig(state.whiteboardConfig);
+            state.whiteboardConfig = normalizeWhiteboardConfig({ ...prevCfg, doctorRoster: nextRoster });
+            saveStateToStorage({ immediateCloud: true, forceMonthSync: true });
+            saveStateToStorage({ immediateCloud: true, forceSettingsOnly: true });
+            renderWhereAmITab();
+            closeModal();
+            showToast(`✅ 已儲存 ${state.year}年${state.month}月 麻醫班表（共 ${filledDays} 天）並同步白板`);
+          }
+        }
+      ]);
+
+      const drawGridPreview = () => {
+        const cvs = document.getElementById('wbDocGridPreviewCanvas');
+        if (!cvs || !uploadedImg) return;
+        const maxH = 380;
+        const natW = uploadedImg.naturalWidth || uploadedImg.width;
+        const natH = uploadedImg.naturalHeight || uploadedImg.height;
+        const sc = Math.min(1, maxH / natH, 420 / natW);
+        cvs.width = Math.round(natW * sc);
+        cvs.height = Math.round(natH * sc);
+        const ctx = cvs.getContext('2d');
+        ctx.drawImage(uploadedImg, 0, 0, cvs.width, cvs.height);
+
+        const tl = (gridBounds.leftPct / 100) * cvs.width;
+        const tr = (gridBounds.rightPct / 100) * cvs.width;
+        const tt = (gridBounds.topPct / 100) * cvs.height;
+        const tb = (gridBounds.bottomPct / 100) * cvs.height;
+        const tw = tr - tl;
+        const th = tb - tt;
+        const lw = (gridBounds.labelWidthPct / 100) * tw;
+        const dw = (tw - lw) / 7;
+        const weeks = buildMondayFirstMonthCalendar(state.year, state.month);
+        const totalRows = 1 + weeks.length * 6;
+        const rh = th / totalRows;
+
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.92)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(tl, tt, tw, th);
+
+        ctx.strokeStyle = 'rgba(14, 165, 233, 0.78)';
+        ctx.lineWidth = 1;
+        // Vertical dividers
+        ctx.beginPath();
+        ctx.moveTo(tl + lw, tt);
+        ctx.lineTo(tl + lw, tb);
+        for (let c = 1; c < 7; c++) {
+          const x = tl + lw + c * dw;
+          ctx.moveTo(x, tt);
+          ctx.lineTo(x, tb);
+        }
+        // Horizontal dividers
+        for (let r = 1; r < totalRows; r++) {
+          const y = tt + r * rh;
+          ctx.moveTo(tl, y);
+          ctx.lineTo(tr, y);
+        }
+        ctx.stroke();
+
+        // Bold week separators
+        ctx.strokeStyle = 'rgba(234, 88, 12, 0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let w = 0; w < weeks.length; w++) {
+          const y = tt + (1 + w * 6) * rh;
+          ctx.moveTo(tl, y);
+          ctx.lineTo(tr, y);
+        }
+        ctx.stroke();
+      };
+
+      const refreshDocTable = () => {
+        const tbody = document.getElementById('wbDocEditTableBody');
+        const dl = document.getElementById('wbDoctorRosterDatalist');
+        if (dl) dl.innerHTML = renderRosterDatalist();
+        if (!tbody) return;
+        tbody.innerHTML = renderEditTableHtml();
+        tbody.querySelectorAll('.wb-doc-cell-inp').forEach(inp => {
+          inp.oninput = () => {
+            const dStr = String(inp.dataset.docDay);
+            const sk = inp.dataset.docSlot;
+            if (workingSched[dStr]) {
+              workingSched[dStr][sk] = inp.value.trim();
+              lowConfSet.delete(`${dStr}_${sk}`);
+              inp.classList.remove('bg-amber-50', 'border-amber-400', 'text-amber-950');
+              inp.classList.add('bg-white', 'border-slate-300', 'text-slate-900');
+            }
+          };
+        });
+        tbody.querySelectorAll('.wb-doc-hol-chk').forEach(chk => {
+          chk.onchange = () => {
+            const dStr = String(chk.dataset.docHolDay);
+            if (workingSched[dStr]) {
+              workingSched[dStr].isHolidayOnly = chk.checked;
+              refreshDocTable();
+            }
+          };
+        });
+      };
+
+      const executeOcrNow = async () => {
+        if (!uploadedImg || isScanning) return;
+        isScanning = true;
+        const pBox = document.getElementById('wbDocOcrProgressBox');
+        const pTxt = document.getElementById('wbDocOcrStatusText');
+        const pPct = document.getElementById('wbDocOcrPctText');
+        const pBar = document.getElementById('wbDocOcrBar');
+        const btnRe = document.getElementById('btnWbDocReRunOcr');
+        if (pBox) pBox.classList.remove('hidden');
+        if (btnRe) btnRe.disabled = true;
+
+        const rosterTxt = (document.getElementById('wbDocRosterInput')?.value || '').trim();
+        rosterArr = rosterTxt ? [...new Set(rosterTxt.split(/[、,，\s]+/).map(s => s.trim()).filter(Boolean))] : [];
+
+        try {
+          const out = await runDoctorScheduleJpgOcr(uploadedImg, gridBounds, rosterArr, (pct, msg) => {
+            if (pTxt) pTxt.textContent = msg;
+            if (pPct) pPct.textContent = `${pct}%`;
+            if (pBar) pBar.style.width = `${pct}%`;
+          });
+          Object.keys(out.schedule).forEach(k => { workingSched[k] = out.schedule[k]; });
+          lowConfSet = out.lowConfCells || new Set();
+          if (out.learnedRoster && out.learnedRoster.length > 0 && rosterArr.length === 0) {
+            rosterArr = [...out.learnedRoster];
+            const rInp = document.getElementById('wbDocRosterInput');
+            if (rInp) rInp.value = rosterArr.join('、');
+          }
+          refreshDocTable();
+          showToast('✅ JPG 麻醫班表自動抓取完成！請核對後點擊「儲存麻醫班表」');
+        } catch (err) {
+          console.error('Doctor JPG OCR error:', err);
+          if (pTxt) pTxt.textContent = '⚠️ 自動辨識失敗：' + (err && err.message ? err.message : '請檢查網路連線或手動填寫');
+          showToast('⚠️ JPG 辨識發生錯誤，您仍可直接於下方表格手動微調');
+        } finally {
+          isScanning = false;
+          if (btnRe) btnRe.disabled = false;
+        }
+      };
+
+      const fileInp = document.getElementById('wbDocJpgFileInput');
+      const pickBtn = document.getElementById('btnWbDocPickJpg');
+      if (pickBtn && fileInp) {
+        pickBtn.onclick = () => fileInp.click();
+        fileInp.onchange = e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = ev => {
+            const img = new Image();
+            img.onload = () => {
+              uploadedImg = img;
+              gridBounds = detectDoctorTableBounds(img);
+              const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+              setVal('wbDocTopPct', gridBounds.topPct);
+              setVal('wbDocBotPct', gridBounds.bottomPct);
+              setVal('wbDocLeftPct', gridBounds.leftPct);
+              setVal('wbDocRightPct', gridBounds.rightPct);
+              setVal('wbDocLabelPct', gridBounds.labelWidthPct);
+              document.getElementById('wbDocPreviewSection')?.classList.remove('hidden');
+              drawGridPreview();
+              executeOcrNow();
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        };
+      }
+
+      const bindBoundInp = (id, key) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.oninput = () => {
+          const v = parseFloat(el.value);
+          if (Number.isFinite(v)) {
+            gridBounds[key] = v;
+            drawGridPreview();
+          }
+        };
+      };
+      bindBoundInp('wbDocTopPct', 'topPct');
+      bindBoundInp('wbDocBotPct', 'bottomPct');
+      bindBoundInp('wbDocLeftPct', 'leftPct');
+      bindBoundInp('wbDocRightPct', 'rightPct');
+      bindBoundInp('wbDocLabelPct', 'labelWidthPct');
+
+      const reRunBtn = document.getElementById('btnWbDocReRunOcr');
+      if (reRunBtn) reRunBtn.onclick = executeOcrNow;
+
+      refreshDocTable();
+      if (autoOpenFilePicker && fileInp) {
+        setTimeout(() => fileInp.click(), 120);
+      }
+    }
+
     function openWhereAmIRoomToggleModal() {
       const maxDays = getDaysInMonth(state.year, state.month);
       const day = Math.max(1, Math.min(maxDays, Number(state.whereAmIUi?.day) || 1));
@@ -17974,6 +18897,29 @@
             </div>
           </div>
 
+          <!-- Admin-Only Anesthesiologist (麻醫) Schedule JPG Auto-Import -->
+          <div class="border-t-2 border-emerald-200 pt-3 space-y-2">
+            <div class="p-3 rounded-2xl bg-emerald-50/80 border border-emerald-300 flex flex-wrap items-center justify-between gap-2.5">
+              <div class="space-y-0.5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-extrabold text-sm text-emerald-950">🩺 白板醫師名單（自動抓取麻醫班表 JPG・限管理員）</span>
+                  <span class="px-2 py-0.5 rounded-full bg-white text-emerald-800 border border-emerald-300 text-[10.5px] font-extrabold">${countMonthDoctorDays() > 0 ? `本月已匯入 ${countMonthDoctorDays()} 天` : '本月尚未上傳'}</span>
+                </div>
+                <p class="text-[11px] text-emerald-900 leading-snug">
+                  顯示於白板 <strong>HN 下方</strong>，依序排列：<strong>值班、白班1、白班2、白班3、鏡檢</strong>；<strong>假日一律只有值班</strong>。
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button type="button" id="btnWbOpenDoctorJpgImport" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-extrabold shadow-xs transition">
+                  📷 上傳麻醫班表 JPG
+                </button>
+                <button type="button" id="btnWbOpenDoctorManualEdit" class="px-2.5 py-1.5 bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-xl font-bold transition">
+                  ✏️ 編修本月名單
+                </button>
+              </div>
+            </div>
+          </div>
+
           <!-- Admin-Only Whiteboard Drag Adjustment LOG -->
           <div class="border-t-2 border-indigo-200 pt-3 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -18024,10 +18970,12 @@
             const nextEras = nextErasRaw
               ? nextErasRaw.split(/[、,，\s]+/).map(s => s.trim()).filter(Boolean)
               : [...DEFAULT_WHITEBOARD_CONFIG.erasNames];
+            const curDocRoster = normalizeWhiteboardConfig(state.whiteboardConfig).doctorRoster;
             state.whiteboardConfig = normalizeWhiteboardConfig({
               excludedNames: nextExcluded,
               hnName: nextHn,
-              erasNames: nextEras
+              erasNames: nextEras,
+              doctorRoster: curDocRoster
             });
             saveStateToStorage({ immediateCloud: true, forceSettingsOnly: true });
             renderWhereAmITab();
@@ -18044,6 +18992,11 @@
       const customBtn = document.getElementById('btnWbExclCustomAdd');
       const logsWrap = document.getElementById('wbLogsTableWrap');
       const logCntBadge = document.getElementById('wbLogCountBadge');
+      const btnDocJpg = document.getElementById('btnWbOpenDoctorJpgImport');
+      if (btnDocJpg) btnDocJpg.onclick = () => openDoctorScheduleJpgImportModal(true);
+      const btnDocEdit = document.getElementById('btnWbOpenDoctorManualEdit');
+      if (btnDocEdit) btnDocEdit.onclick = () => openDoctorScheduleJpgImportModal(false);
+
       const btnLogAll = document.getElementById('btnWbLogFilterAll');
       const btnLogDay = document.getElementById('btnWbLogFilterDay');
       const btnClearLogs = document.getElementById('btnWbClearLogs');
@@ -18239,6 +19192,36 @@
         });
       }
 
+      const docInfo = getWhiteboardDoctorDayInfo(day);
+      const renderDoctorMagnet = slot => {
+        if (!slot.name) {
+          return `<span class="wb-magnet-empty" style="min-width:68px;min-height:26px;">—</span>`;
+        }
+        const isHit = matchesKw(slot.name);
+        if (isHit) {
+          foundLocations.push({ name: slot.name, locLabel: `醫師 ${slot.label}`, shift: slot.label, otLine: '', pHrs: 0 });
+        }
+        const hitPin = isHit ? '<span class="mr-0.5 text-xs leading-none">📍</span>' : '';
+        return `<span class="wb-magnet wb-magnet-doc ${isHit ? 'wb-magnet-highlight' : ''}" data-wb-pick-name="${escapeHtmlText(slot.name)}" title="麻醉醫師｜${slot.label}：${escapeHtmlText(slot.name)}" style="cursor:pointer;">${hitPin}${escapeHtmlText(slot.name)}</span>`;
+      };
+
+      const doctorSectionHtml = docInfo.hasAnyData
+        ? `<div class="px-3 pb-2.5 pt-1.5 border-t border-slate-200/80 space-y-1.5">
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+              ${docInfo.slots.map(slot => `
+                <div class="inline-flex items-center gap-1">
+                  <span class="wb-tag ${slot.tagCls}">${slot.label}</span>
+                  ${renderDoctorMagnet(slot)}
+                </div>`).join('')}
+            </div>
+          </div>`
+        : (isWhereAmIAdmin()
+          ? `<div class="wb-print-hide px-3 pb-2 pt-1 border-t border-slate-200/70 flex items-center justify-between gap-2 font-sans text-[11px] text-slate-500">
+              <span>🩺 醫師名單（HN 下方）：尚未上傳 ${state.year}年${state.month}月 麻醫班表</span>
+              <button type="button" id="btnWbQuickUploadDocJpg" class="px-2.5 py-0.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold transition">📷 上傳麻醫班表 JPG</button>
+            </div>`
+          : '');
+
       const hnInfo = data.hnInfo;
       const hnMagnetHtml = hnInfo.isOff
         ? renderMagnet(hnInfo.name, 'HN 護理長（放假）', {
@@ -18305,7 +19288,7 @@
             </div>
 
             <!-- Fixed Leadership Row: HN (吳郁祺 / 吳郁祺放假) & ERAS (石琬勤 / 郭庭彣) -->
-            <div class="px-3 pb-2.5 flex flex-wrap items-start justify-between gap-3">
+            <div class="px-3 pb-2 flex flex-wrap items-start justify-between gap-3">
               <div class="flex items-center gap-1.5">
                 <span class="wb-tag wb-tag-cream w-[46px]">HN</span>
                 ${hnMagnetHtml}
@@ -18317,6 +19300,9 @@
                 </div>
               </div>
             </div>
+
+            <!-- Anesthesiologist Doctor Roster directly below HN (Order: 值班, 白班1, 白班2, 白班3, 鏡檢; Holiday: 值班 only) -->
+            ${doctorSectionHtml}
 
             <div class="wb-tape-h"></div>
 
@@ -18453,6 +19439,8 @@
       `;
 
       container.innerHTML = boardHtml;
+      const quickDocBtn = document.getElementById('btnWbQuickUploadDocJpg');
+      if (quickDocBtn) quickDocBtn.onclick = () => openDoctorScheduleJpgImportModal(true);
 
       // Sync & bind top toolbar Undo / Reset-Day buttons
       const undoBtn = document.getElementById('btnWbUndoStep');
@@ -18597,6 +19585,11 @@
           getVisibleStaff().forEach(n => pushIfMatch(n.name));
           pushIfMatch(wbCfgNow.hnName);
           (wbCfgNow.erasNames || []).forEach(pushIfMatch);
+          (wbCfgNow.doctorRoster || []).forEach(pushIfMatch);
+          Object.values(state.doctorSchedule || {}).forEach(e => {
+            if (!e) return;
+            ['onCall', 'day1', 'day2', 'day3', 'endo'].forEach(k => pushIfMatch(e[k]));
+          });
 
           if (matchedNames.length === 0) {
             matchBanner.classList.remove('hidden');
@@ -18621,6 +19614,15 @@
               }
               if ((dayData.wbCfg.erasNames || []).some(e => normalizeNameForMatch(e) === targetNorm)) {
                 hit('ERAS', 'fixed', 'ERAS', '', 0);
+              }
+              const docDayNum = parseInt(String(dayData.dateKey || '').split('-')[2], 10);
+              if (docDayNum) {
+                const dInfo = getWhiteboardDoctorDayInfo(docDayNum);
+                dInfo.slots.forEach(sl => {
+                  if (sl.name && normalizeNameForMatch(sl.name) === targetNorm) {
+                    hit(`醫:${sl.label}`, 'fixed', sl.label, '', 0);
+                  }
+                });
               }
               const scanList = (list, loc, cat) => {
                 (list || []).forEach(it => {
@@ -21425,6 +22427,9 @@
         state.officialSchedule = null;
         state.officialCellTags = null;
         state.officialDirty = false;
+        state.whiteboardOverrides = {};
+        state.whiteboardLogs = [];
+        state.doctorSchedule = {};
         state.pLeaveRecords = {};
         state.swapBaseline = null;
         state.swapRecords = [];
@@ -26168,7 +27173,7 @@ service cloud.firestore {
       // 1. Cell-level & per-day map fields (3-way merge per cell key!)
       const mapFields = [
         'schedule', 'preLeaveMarks', 'cellTags', 'cellColors',
-        'dayEvents', 'dayDemandOverrides', 'pLeaveRecords', 'whiteboardOverrides'
+        'dayEvents', 'dayDemandOverrides', 'pLeaveRecords', 'whiteboardOverrides', 'doctorSchedule'
       ];
       mapFields.forEach(f => {
         const res = mergeKeyValueMap3Way(b[f], l[f], r[f]);
